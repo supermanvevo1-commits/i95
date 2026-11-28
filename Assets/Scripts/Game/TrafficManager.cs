@@ -51,7 +51,7 @@ namespace SurviveI95.Game
             player = GetComponent<PlayerCar>();
             var catalog = GameData.LoadVehicles();
             var chapter = GameData.LoadStateTraffic().chapters.Find(c => c.id == chapterId);
-            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, Honk = PlayHorn, ObjectRemoved = ReleaseObject };
+            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, Honk = PlayHorn, ObjectRemoved = ReleaseObject, OncomingRemoved = Release };
             carHorn = MakeHorn(.38f, 415f, 518f); carHornLong = MakeHorn(1.3f, 415f, 518f);
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
@@ -213,7 +213,7 @@ namespace SurviveI95.Game
             bool blink = CarLamps.Blink;
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
             bool night = dayNight != null && dayNight.LampsOn > .5f; // drivers put their lights on about when the street lamps come on
-            foreach (var c in Sim.Cars)
+            for (int side = 0; side < 2; side++) foreach (var c in side == 0 ? Sim.Cars : Sim.Oncoming) // ours, then southbound (6.2b)
             {
                 var v = c.View as View;
                 if (v == null) c.View = v = Acquire(c);

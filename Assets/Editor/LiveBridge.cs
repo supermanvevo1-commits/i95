@@ -81,6 +81,9 @@ namespace SurviveI95.EditorTools
                 case "phonebrake": return PhoneBrakeBench(a.Length > 2 ? F(a, 2) : 1.6f, a.Length > 3 && a[3] == "trace");
                 case "incidentbench": return IncidentBench((IncidentKind)Enum.Parse(typeof(IncidentKind), a[2], true), a.Length > 3 ? (int)F(a, 3) : 20, a.Length > 4 ? (int)F(a, 4) : 60, a.Length > 5 ? (int)F(a, 5) : 1, a.Length > 6 && a[6] == "trace");
                 case "chainbench": return ChainBench(a.Length > 2 ? F(a, 2) : .75f);
+                case "lookbench": return LookBench(a.Length > 2 ? (int)F(a, 2) : 6);
+                case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
+                case "oncoming": { var ts = car.GetComponent<TrafficManager>().Sim; float at = car.Sim.S; foreach (var o in ts.Cars) if (o.Wrecked && o.S > car.Sim.S - 100f) { at = o.S; break; } return ts.OncomingSpread(at); }
                 case "trafficbench": return TrafficBench(F(a, 2), (int)F(a, 3), a.Length > 4 ? F(a, 4) : 31f, a.Length > 5 ? (int)F(a, 5) : 95, a.Length > 6 ? (Season)Enum.Parse(typeof(Season), a[6], true) : Season.Winter, a.Length > 7 ? F(a, 7) : 2f);
                 case "rebuild": if (EditorApplication.isPlaying) return "ERROR stop first"; FloridaSliceBuilder.Build(); return "rebuilt";
                 case "steerbench": // [car] [keyTap keyBuild]: keyboard steering compared across laws, without rendering
@@ -562,7 +565,7 @@ namespace SurviveI95.EditorTools
                 foreach (var c in sim.Cars) if (c.Speed < 3f) { jams++; if (jams % 25 == 1) stops.AppendLine(FormattableString.Invariant($"t={i / 60} {c.Def.id} {c.Kind} s={c.S:F0} d={c.S - anchor:F0} lane={c.Lane} laneCount={sim.LaneCount(c.S)} ahead400={sim.LaneCount(c.S + 400f)} lanes={path.Lanes(c.S):F2} v={c.Speed:F1} desired={c.Desired:F1}")); }
             }
             watch.Stop();
-            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}\n  phones: {sim.PhoneSpread()}\n  crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? "\n  unprovoked: " + string.Join(" ; ", sim.CrashLog) : "")}");
+            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}\n  phones: {sim.PhoneSpread()}\n  southbound: {sim.OncomingSpread(anchor)}\n  crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? "\n  unprovoked: " + string.Join(" ; ", sim.CrashLog) : "")}");
             File.WriteAllText(Path.Combine(Dir, "trafficbench.txt"), res + "\n" + stops);
             return res;
         }
@@ -647,6 +650,48 @@ namespace SurviveI95.EditorTools
             string text = FormattableString.Invariant($"{kind}: started={started}/{runs} withCrash={withCrash} crashes={crashes} chain={chain} unprovoked={unprovoked} closeCalls={near} vehiclesPerCrashScene 1={sizes[1]} 2={sizes[2]} 3={sizes[3]} 4={sizes[4]} 5+={sizes[5]} most={maxVehicles} causes:{causeText}\n  {notes}");
             File.WriteAllText(Path.Combine(Dir, "incidentbench.txt"), text);
             return text;
+        }
+
+        /// <summary>
+        /// 6.2b: southbound traffic passing a crash on our side, against the same road with no crash. A car is wrecked in
+        /// our lanes 250 m ahead of a still window; over 3 minutes, southbound speeds within 60 m of the spot, and how many
+        /// southbound cars got past it per minute.
+        /// </summary>
+        static string LookBench(int runs)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var defs = SurviveI95.Data.GameData.LoadVehicles();
+            var sb = new System.Text.StringBuilder();
+            foreach (bool crash in new[] { false, true })
+            {
+                float speedSum = 0f; int samples = 0, passed = 0;
+                for (int r = 0; r < runs; r++)
+                {
+                    var sim = new TrafficSim(path, defs, chapter, 40 + r) { Target = 50, IncidentsPerHour = 0f, OncomingTarget = 60 };
+                    const float dt = 1f / 60f; float anchor = 30000f + r * 2500f, spot = anchor + 250f;
+                    for (int i = 0; i < 60 * 20; i++) sim.Step(dt, null, anchor, 0f);
+                    if (crash)
+                    {
+                        TrafficCar best = null; foreach (var c in sim.Cars) if (best == null || Mathf.Abs(c.S - spot) < Mathf.Abs(best.S - spot)) best = c;
+                        best.Speed = 0f; sim.ForceWreck(best, .5f); spot = best.S;
+                    }
+                    var before = new System.Collections.Generic.Dictionary<TrafficCar, float>();
+                    for (int i = 0; i < 60 * 180; i++)
+                    {
+                        foreach (var c in sim.Oncoming) before[c] = c.S;
+                        sim.Step(dt, null, anchor, 0f);
+                        foreach (var c in sim.Oncoming)
+                        {
+                            if (before.TryGetValue(c, out float was) && was >= spot && c.S < spot) passed++;
+                            if (i % 30 == 0 && Mathf.Abs(c.S - spot) < 60f) { speedSum += c.Speed; samples++; }
+                        }
+                        if (i % 600 == 0) before.Clear();
+                    }
+                }
+                sb.Append(FormattableString.Invariant($"{(crash ? "crash on our side" : "no crash")}: southbound mph at the spot={speedSum / Mathf.Max(1, samples) * 2.237f:F1} passing per minute={passed / (runs * 3f):F1} | "));
+            }
+            return sb.ToString();
         }
 
         /// <summary>

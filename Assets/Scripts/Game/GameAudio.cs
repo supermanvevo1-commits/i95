@@ -273,7 +273,7 @@ namespace SurviveI95.Game
             }
             // Pick the nearest cars this frame.
             var near = new List<(float d, TrafficCar c, Transform t)>();
-            foreach (var c in traffic.Sim.Cars)
+            for (int side = 0; side < 2; side++) foreach (var c in side == 0 ? traffic.Sim.Cars : traffic.Sim.Oncoming)
             {
                 var t = traffic.RootOf(c); if (t == null) continue;
                 float d = (t.position - ear).sqrMagnitude;

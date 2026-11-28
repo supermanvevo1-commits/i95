@@ -138,6 +138,7 @@ namespace SurviveI95.Sim
             rng = new System.Random(seed);
             phoneRng = new System.Random(seed * 7919 + 13);
             crashRng = new System.Random(seed * 104729 + 7);
+            oncomingRng = new System.Random(seed * 15485863 + 3);
             foreach (var row in chapter.mix)
             {
                 var def = catalog.vehicles.Find(v => v.id == row.id);
@@ -256,7 +257,12 @@ namespace SurviveI95.Sim
 
         void RemoveAt(int i) { var c = Cars[i]; Cars.RemoveAt(i); Detach(c); LogProfile(c); LogAge(c); Removed?.Invoke(c); }
 
-        public void Clear() { for (int i = Cars.Count - 1; i >= 0; i--) RemoveAt(i); }
+        public void Clear()
+        {
+            for (int i = Cars.Count - 1; i >= 0; i--) RemoveAt(i);
+            foreach (var o in Oncoming) OncomingRemoved?.Invoke(o);
+            Oncoming.Clear();
+        }
 
         bool SpotIsClear(float s, int lane, float length)
         {
@@ -379,6 +385,7 @@ namespace SurviveI95.Sim
             StepIncidents(dt, anchor);
             StepObjects(dt, anchor);
             FindScenes();
+            StepOncoming(dt, anchor);
             for (int i = 0; i < Cars.Count; i++)
             {
                 var c = Cars[i];
