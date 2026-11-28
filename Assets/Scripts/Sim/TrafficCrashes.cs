@@ -763,7 +763,7 @@ namespace SurviveI95.Sim
             {
                 float ds = player.S - o.S, dl = player.Lateral - o.Lateral;
                 if (Mathf.Abs(ds) > player.HalfLength + o.Length / 2f || Mathf.Abs(dl) > player.HalfWidth + o.Width / 2f - .1f) continue;
-                if (o.PlayerHit) continue;
+                if (o.PlayerHit || car.Air > o.Height) continue; // sailing over it
                 o.PlayerHit = true;
                 float v = Mathf.Max(0f, player.SpeedS - o.SpeedS);
                 bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.ArrowBoard;

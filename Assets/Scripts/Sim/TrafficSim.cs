@@ -816,7 +816,8 @@ namespace SurviveI95.Sim
         /// </summary>
         public void HitPlayer(DriveSim car)
         {
-            if (car == null || !player.Present) return;
+            if (car == null) return;
+            if (!player.Present) { car.SetGround(0f, 0f, 0f); return; } // on an exit road: the road itself
             const float Bounce = .15f, Friction = .45f;
             for (int k = 0; k < Cars.Count; k++)
             {
@@ -825,6 +826,7 @@ namespace SurviveI95.Sim
                 float overS = player.HalfLength + c.Length / 2f - Mathf.Abs(ds);
                 float overL = player.HalfWidth + c.Width / 2f - Mathf.Abs(dl);
                 if (overS <= 0f || overL <= 0f) continue;
+                if (RideOrClear(c, car, dl)) continue; // a ramp, a roof, or flying over it (6.6)
 
                 float mp = car.Car.mass, mc = c.Mass, mEff = mp * mc / (mp + mc);
                 bool fresh = clock - c.LastPlayerHit > .45f;
@@ -902,6 +904,7 @@ namespace SurviveI95.Sim
                 car.ApplyVehicleHit(sepS, sepL, dvS, dvL, damage, crush, yawKick, impact, -dl);
                 player.S += sepS; player.Lateral += sepL;
             }
+            SetPlayerGround(car);
             PlayerHitsObjects(car);
             PoleBump(car);
         }

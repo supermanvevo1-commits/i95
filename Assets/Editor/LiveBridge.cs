@@ -86,6 +86,9 @@ namespace SurviveI95.EditorTools
                 case "expressbench": return ExpressBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? F(a, 3) : 600f, a.Length > 4 ? F(a, 4) : 31f);
                 case "rush": return car.GetComponent<TrafficManager>().Sim.RushSpread(car.Sim.S);
                 case "rushbench": return RushBench(F(a, 2), a.Length > 3 ? F(a, 3) : 600f, a.Length > 4 ? (int)F(a, 4) : 40, a.Length > 5 ? F(a, 5) : 8f);
+                case "rampahead": // landscape_trailer|rollback [m ahead] [lane] [mph]: a ramp vehicle ahead at a steady speed (6.6)
+                { var tsr2 = car.GetComponent<TrafficManager>().Sim; var rc = tsr2.PlaceRamp(a[2], car.Sim.S + (a.Length > 3 ? F(a, 3) : 120f), a.Length > 4 ? (int)F(a, 4) : 1, (a.Length > 5 ? F(a, 5) : 45f) / 2.237f); return rc == null ? "no such vehicle in the mix" : $"#{rc.Id} {rc.Def.id} lane {rc.Lane} lateral {rc.Lateral:F2} at {rc.Speed * 2.237f:F0} mph"; }
+                case "air": { var ds2 = car.Sim; return FormattableString.Invariant($"air={ds2.Air:F2}m vz={ds2.AirSpeed:F1} pitch={ds2.AirPitch:F0} flying={ds2.Flying} landings={ds2.Landings} lastAir={ds2.LastAirTime:F2}s peak={ds2.LastAirHeight:F2}m landing={ds2.LastLanding:F1}m/s damage={ds2.Damage:F2} launches={car.GetComponent<TrafficManager>().Sim.Launches}"); }
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];

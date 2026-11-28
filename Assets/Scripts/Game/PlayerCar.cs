@@ -734,9 +734,11 @@ namespace SurviveI95.Game
             // drop to a fixed height near sea level, which sank the car through raised road near ramps (creator, 2026-11-20).
             if (Sim.Current == null && spot.y < .6f) spot.y -= GroundDrop(s, lateral);
             if (Sim.Current != null) spot = road.Point(s, lateral);
+            // Up a ramp or in the air (6.6): the whole car rises and pitches with the flight.
+            spot.y += Sim.Air;
             transform.position = spot;
             var tan = road.Tangent(s);
-            transform.rotation = Quaternion.LookRotation(tan, Vector3.up) * Quaternion.Euler(0, theta * Mathf.Rad2Deg, 0);
+            transform.rotation = Quaternion.LookRotation(tan, Vector3.up) * Quaternion.Euler(Sim.AirPitch, theta * Mathf.Rad2Deg, 0);
         }
 
         void LateUpdate()

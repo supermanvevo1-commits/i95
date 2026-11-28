@@ -92,6 +92,7 @@ namespace SurviveI95.Sim
             S = s; Lateral = path.HalfWidth(s) - RoutePath.LaneWidth / 2f;
             Current = null; CurrentJunction = null;
             Theta = Speed = SideSpeed = YawRate = Steer = LateralAccel = LongAccel = LoadShift = 0;
+            Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
             Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
@@ -124,12 +125,65 @@ namespace SurviveI95.Sim
         /// <summary>Counts the times the car rode over something low (a fallen motorcycle): the body jolts front, then rear.</summary>
         public int RunOverBumps;
 
+        // ---------------------------------------------------------------- off the ground (6.6)
+
+        /// <summary>Height of the car above the road (m), its vertical speed (m/s, + up), and the nose angle (degrees, - up).</summary>
+        public float Air, AirSpeed, AirPitch;
+        /// <summary>Seconds in the air on the last flight, the highest it got, and how hard it came down (m/s).</summary>
+        public float LastAirTime, LastAirHeight, LastLanding;
+        public int Landings;
+        float groundH, groundRise, groundPitch, airTime, airPeak;
+        bool flying;
+        public bool Flying => flying;
+
+        /// <summary>What's under the car this step: the surface height, how fast it rises under the car (a ramp moving under
+        /// it), and its slope in degrees. The road is 0, 0, 0; traffic sets a ramp or a roof.</summary>
+        public void SetGround(float height, float rise, float slopeDeg) { groundH = height; groundRise = rise; groundPitch = slopeDeg; }
+
+        /// <summary>
+        /// Up a ramp the car rises with the surface; when the surface stops rising faster than the car, the car leaves it and
+        /// flies, the tires doing nothing until it lands. The nose follows the flight, slowly. A landing harder than about
+        /// 3.5 m/s (a drop of two feet) does damage, more if it comes down nose first; past 7 m/s it knocks the wind out of
+        /// the driver for a moment.
+        /// </summary>
+        void StepVertical(float dt)
+        {
+            if (!flying && Air <= groundH + .02f && AirSpeed <= groundRise + .4f)
+            {
+                Air = groundH; AirSpeed = groundRise;
+                AirPitch = Mathf.MoveTowards(AirPitch, -groundPitch, 90f * dt);
+                return;
+            }
+            if (!flying) { flying = true; airTime = 0f; airPeak = Air; }
+            airTime += dt;
+            AirSpeed -= G * dt;
+            Air += AirSpeed * dt;
+            airPeak = Mathf.Max(airPeak, Air);
+            AirPitch = Mathf.MoveTowards(AirPitch, -Mathf.Atan2(AirSpeed, Mathf.Max(5f, Mathf.Abs(Speed))) * Mathf.Rad2Deg * .6f, 22f * dt);
+            if (Air > groundH) return;
+            // Down.
+            float impact = groundRise - AirSpeed, noseDown = Mathf.Max(0f, AirPitch + groundPitch);
+            Air = groundH; AirSpeed = groundRise; flying = false;
+            Landings++; LastLanding = impact; LastAirTime = airTime; LastAirHeight = airPeak;
+            if (impact > 3.5f)
+            {
+                float hurt = .5f * Mathf.Pow((impact - 3f) / 9f, 2f) * (1f + noseDown / 20f);
+                TakeDamage(hurt, impact, 0f);
+                if (noseDown > 12f) FrontCrush = Mathf.Min(.55f, FrontCrush + noseDown * .006f);
+                Speed *= Mathf.Lerp(1f, .8f, Mathf.InverseLerp(3.5f, 12f, impact));
+                if (impact > 7f) stunned = Mathf.Max(stunned, .5f);
+            }
+            RunOverBumps++; // the body slams onto its springs
+        }
+
         public void Step(RoutePath path, DriveInput input, float dt)
         {
             lastDt = dt;
             var mainRoad = path;
             if (Current != null) path = Current;
             if (stunned > 0f) { stunned -= dt; input.Throttle = 0f; input.Brake = 0f; }
+            // In the air the wheels touch nothing: no throttle, no brakes, no steering grip (6.6).
+            if (flying) { input.Throttle = 0f; input.Brake = 0f; input.Handbrake = false; }
             if (Disabled) input.Throttle = 0f;
             // Bent suspension pulls the car to one side.
             if (Mathf.Abs(Speed) > 2f) input.Steer = Mathf.Clamp(input.Steer + pullDirection * Damage * 0.07f, -1f, 1f);
@@ -137,7 +191,7 @@ namespace SurviveI95.Sim
             OffRoad = Lateral > half + RightShoulder || Lateral < -half - LeftShoulder;
             float edge = Mathf.Abs(Lateral) - half + 0.9f;
             OnRumble = !OffRoad && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
-            float mu = Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
+            float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
             float before = Speed;
 
             UpdateSpeed(input, mu * G, dt);
@@ -160,6 +214,24 @@ namespace SurviveI95.Sim
             Sliding = Mathf.Abs(Speed) > 6f && Mathf.Abs(Beta) > 0.07f;
             ApplyLimits(path);
             CheckJunctions(mainRoad);
+            StepVertical(dt);
+            Ceiling(Current ?? mainRoad);
+        }
+
+        /// <summary>An overpass over the road leaves at least 16 ft (the interstate standard, about 5 m) under its deck: a car
+        /// flying higher than that under one hits it and drops.</summary>
+        void Ceiling(RoutePath path)
+        {
+            if (!flying || Air + 1.4f < 4.9f || path.File.overpasses == null) return;
+            foreach (var o in path.File.overpasses)
+            {
+                if (Mathf.Abs(o.s - S) > 9f) continue;
+                Air = 4.9f - 1.4f; // the roof against the deck
+                if (AirSpeed > 0f) { TakeDamage(.04f + AirSpeed * .02f, AirSpeed, 0f); AirSpeed = -AirSpeed * .2f; }
+                Speed *= .97f;
+                LastHitKind = "overpass";
+                return;
+            }
         }
 
         void UpdateSpeed(DriveInput input, float grip, float dt)
@@ -255,7 +327,7 @@ namespace SurviveI95.Sim
             // Stability control, standard on US cars since 2012: when the rear starts to let go, it brakes one front wheel
             // to pull the car straight, which costs a little speed. The handbrake overrides it, and a crash is too much for it.
             float over = Mathf.Abs(slipR) - EscSlip;
-            if (over > 0f && Car.stability > 0f && !input.Handbrake && stunned <= 0f && v > 8f)
+            if (over > 0f && Car.stability > 0f && !input.Handbrake && stunned <= 0f && v > 8f && !flying)
             {
                 float help = Mathf.Min(1f, over / EscRange) * EscYaw * Car.stability * (1f - Damage);
                 yawAccel += Mathf.Sign(slipR) * help;

@@ -2,7 +2,7 @@
   "chapters": [
     { "id": "florida", "name": "Florida", "note": "RVs, boats, convertibles, retirees and sport bikes.", "mix": [
       {"id":"sedan","weight":20},{"id":"coupe","weight":4},{"id":"hatchback","weight":5},{"id":"convertible","weight":7},{"id":"station_wagon","weight":1},{"id":"luxury","weight":7},
-      {"id":"pickup","weight":8},{"id":"lifted_pickup","weight":3},{"id":"suv","weight":14},{"id":"minivan","weight":4},{"id":"taxi","weight":1},
+      {"id":"pickup","weight":8},{"id":"landscape_trailer","weight":0.5},{"id":"rollback","weight":0.25},{"id":"lifted_pickup","weight":3},{"id":"suv","weight":14},{"id":"minivan","weight":4},{"id":"taxi","weight":1},
       {"id":"semi","weight":8},{"id":"box_truck","weight":3},{"id":"delivery_van","weight":4},{"id":"tanker_gasoline","weight":2},{"id":"tanker_diesel","weight":1},
       {"id":"motorhome","weight":6},{"id":"fifth_wheel","weight":3},{"id":"suv_boat","weight":6},{"id":"motorcycle_cruiser","weight":3},{"id":"motorcycle_sport","weight":3}
     ]},

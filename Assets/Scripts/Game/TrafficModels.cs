@@ -246,6 +246,39 @@ namespace SurviveI95.Game
                     RearPanel(b, W * .8f, .75f, zr);
                     if (wheels) Wheels(b, .36f, hw - .2f, .24f, zr + 2.6f, zf - 1.1f, zf - 3.85f);
                     return;
+                case "landscape_trailer":
+                {
+                    // An open utility trailer with its gate hanging down to the road, a riding mower strapped at the front,
+                    // towed by a pickup. Heights from Sim/VehicleShape, so the ramp you see is the ramp you drive up.
+                    float gate = SurviveI95.Sim.VehicleShape.GateLength, bed = SurviveI95.Sim.VehicleShape.BedHeight;
+                    b.Loft(Dark, R(zr, hw * .92f, SurviveI95.Sim.VehicleShape.GateLow - .06f, SurviveI95.Sim.VehicleShape.GateLow, hw * .92f), R(zr + gate, hw * .92f, bed - .06f, bed, hw * .92f));
+                    for (float gz = zr + .2f; gz < zr + gate; gz += .25f) b.Box(Trim, new Vector3(0, SurviveI95.Sim.VehicleShape.GateLow + (bed - SurviveI95.Sim.VehicleShape.GateLow) * (gz - zr) / gate + .02f, gz), new Vector3(W * .86f, .03f, .04f)); // the gate's mesh rungs
+                    float bedEnd = zr + SurviveI95.Sim.VehicleShape.MowerTo;
+                    b.Box(Trim, new Vector3(0, bed - .08f, (zr + gate + bedEnd) / 2f), new Vector3(W, .16f, bedEnd - zr - gate));
+                    foreach (float s in new[] { -1f, 1f }) b.Box(Dark, new Vector3(s * (hw - .03f), bed + .22f, (zr + gate + bedEnd) / 2f), new Vector3(.05f, .44f, bedEnd - zr - gate));
+                    float mz = zr + (SurviveI95.Sim.VehicleShape.MowerFrom + SurviveI95.Sim.VehicleShape.MowerTo) / 2f;
+                    b.Box(Paint, new Vector3(0, (bed + SurviveI95.Sim.VehicleShape.MowerTop) / 2f, mz), new Vector3(1.3f, SurviveI95.Sim.VehicleShape.MowerTop - bed, SurviveI95.Sim.VehicleShape.MowerTo - SurviveI95.Sim.VehicleShape.MowerFrom - .1f));
+                    b.Box(Dark, new Vector3(0, .45f, zr + (SurviveI95.Sim.VehicleShape.MowerTo + SurviveI95.Sim.VehicleShape.TongueTo) / 2f), new Vector3(.2f, .12f, SurviveI95.Sim.VehicleShape.TongueTo - SurviveI95.Sim.VehicleShape.MowerTo));
+                    RearPanel(b, W * .9f, bed - .1f, zr + gate);
+                    float pz = zr + SurviveI95.Sim.VehicleShape.TongueTo + 2.9f;
+                    Passenger(b, 5.8f, 2f, new Cab { H = 1.88f, Shoulder = 1.16f, RearBase = .4f, RearRoof = .42f, FrontRoof = .64f, FrontBase = .73f }, pz);
+                    b.Box(Dark, new Vector3(0, 1.16f, pz - 5.8f * .3f), new Vector3(2f * .78f, .03f, 5.8f * .34f));
+                    if (wheels) { Wheels(b, .33f, hw - .14f, .2f, zr + 3f); Wheels(b, .4f, .9f, .23f, pz - 1.75f, pz + 1.75f); }
+                    return;
+                }
+                case "rollback":
+                {
+                    // A rollback tow truck with its bed tilted back to the road, the front of the bed up over the cab.
+                    float top = SurviveI95.Sim.VehicleShape.RollbackHigh, low = SurviveI95.Sim.VehicleShape.RollbackLow, len = SurviveI95.Sim.VehicleShape.RollbackBed;
+                    TruckCab(b, W * .95f, zf - 4f, 4f, SurviveI95.Sim.VehicleShape.RollbackCab);
+                    b.Box(Dark, new Vector3(0, .7f, 0f), new Vector3(W * .7f, .3f, L - 1f));
+                    b.Loft(Trim, R(zr, hw, low - .1f, low, hw), R(zr + len, hw, top - .1f, top, hw));
+                    b.Box(Dark, new Vector3(0, 1.6f, zr + len * .7f), new Vector3(.35f, 1.6f, .35f)); // the tilt ram
+                    b.Box(Trim, new Vector3(0, SurviveI95.Sim.VehicleShape.RollbackCab + .08f, zf - 3f), new Vector3(W * .7f, .12f, .2f)); // light bar
+                    RearPanel(b, W, low + .25f, zr);
+                    if (wheels) Wheels(b, .5f, hw - .3f, .4f, zr + 2.6f, zr + 3.8f, zf - 1.4f);
+                    return;
+                }
                 case "motorcycle_cruiser":
                 case "motorcycle_sport":
                 {
@@ -279,8 +312,8 @@ namespace SurviveI95.Game
             return b.Done(d.id + "_lamp", 1);
         }
 
-        static float LampHeight(VehicleDefinition d) => d.id == "lifted_pickup" ? 1.32f : d.category == "motorcycle" ? .86f : d.lengthM > 6.8f ? 1.05f : d.id == "pickup" || d.id == "suv" || d.id == "minivan" ? .9f : .72f;
-        static float FrontLampHeight(VehicleDefinition d) => d.id == "lifted_pickup" ? 1.2f : d.category == "motorcycle" ? .98f : d.lengthM > 6.8f && d.id != "suv_boat" && d.id != "fifth_wheel" ? .84f : d.id == "pickup" || d.id == "suv" || d.id == "minivan" || d.id == "suv_boat" || d.id == "fifth_wheel" ? .78f : .58f;
+        static float LampHeight(VehicleDefinition d) => d.id == "landscape_trailer" ? .5f : d.id == "rollback" ? .4f : d.id == "lifted_pickup" ? 1.32f : d.category == "motorcycle" ? .86f : d.lengthM > 6.8f ? 1.05f : d.id == "pickup" || d.id == "suv" || d.id == "minivan" ? .9f : .72f;
+        static float FrontLampHeight(VehicleDefinition d) => d.id == "lifted_pickup" ? 1.2f : d.category == "motorcycle" ? .98f : d.lengthM > 6.8f && d.id != "suv_boat" && d.id != "fifth_wheel" && d.id != "landscape_trailer" ? .84f : d.id == "pickup" || d.id == "suv" || d.id == "minivan" || d.id == "suv_boat" || d.id == "fifth_wheel" || d.id == "landscape_trailer" ? .78f : .58f;
 
         public static Set Create(VehicleDefinition d)
         {
