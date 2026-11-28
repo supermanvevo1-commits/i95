@@ -51,7 +51,7 @@ namespace SurviveI95.Game
             player = GetComponent<PlayerCar>();
             var catalog = GameData.LoadVehicles();
             var chapter = GameData.LoadStateTraffic().chapters.Find(c => c.id == chapterId);
-            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, Honk = PlayHorn };
+            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, Honk = PlayHorn, ObjectRemoved = ReleaseObject };
             carHorn = MakeHorn(.38f, 415f, 518f); carHornLong = MakeHorn(1.3f, 415f, 518f);
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
@@ -251,6 +251,89 @@ namespace SurviveI95.Game
             }
             UpdateBeams(playerS, night);
             UpdateWreckSmoke(playerS);
+            UpdateObjects(road, t);
+        }
+
+        // ---------------------------------------------------------------- things in the road (6.2)
+
+        readonly Dictionary<RoadObjectKind, Stack<GameObject>> objectPool = new Dictionary<RoadObjectKind, Stack<GameObject>>();
+        Material rubber, aluminum, fabric, plywood, cardboard, crateWood, gatorSkin, rim;
+
+        void UpdateObjects(RoutePath road, float t)
+        {
+            foreach (var o in Sim.RoadObjects)
+            {
+                if (!(o.View is GameObject g)) o.View = g = AcquireObject(o.Kind);
+                float s = Mathf.Lerp(o.PrevS, o.S, t), lat = Mathf.Lerp(o.PrevLateral, o.Lateral, t);
+                var rot = Quaternion.LookRotation(road.Tangent(s), Vector3.up) * Quaternion.Euler(0f, Mathf.LerpAngle(o.PrevYaw * Mathf.Rad2Deg, o.Yaw * Mathf.Rad2Deg, t), 0f);
+                g.transform.SetPositionAndRotation(road.Point(s, lat) + Vector3.up * .01f, rot);
+            }
+        }
+
+        GameObject AcquireObject(RoadObjectKind k)
+        {
+            if (!objectPool.TryGetValue(k, out var stack)) objectPool[k] = stack = new Stack<GameObject>();
+            var g = stack.Count > 0 ? stack.Pop() : MakeObject(k);
+            g.SetActive(true);
+            return g;
+        }
+
+        void ReleaseObject(RoadObject o)
+        {
+            if (o.View is GameObject g) { g.SetActive(false); objectPool[o.Kind].Push(g); o.View = null; }
+        }
+
+        /// <summary>Simple shapes for now, at real sizes: x across the road, z along it, y up.</summary>
+        GameObject MakeObject(RoadObjectKind k)
+        {
+            if (rubber == null)
+            {
+                var lit = Find("Universal Render Pipeline/Lit");
+                rubber = Surface(lit, new Color(.03f, .03f, .032f), .25f); rim = Surface(lit, new Color(.45f, .46f, .47f), .5f, .6f);
+                aluminum = Surface(lit, new Color(.62f, .64f, .66f), .55f, .7f); fabric = Surface(lit, new Color(.78f, .77f, .72f), .1f);
+                plywood = Surface(lit, new Color(.66f, .52f, .34f), .2f); cardboard = Surface(lit, new Color(.5f, .37f, .22f), .12f);
+                crateWood = Surface(lit, new Color(.42f, .31f, .19f), .15f); gatorSkin = Surface(lit, new Color(.11f, .13f, .085f), .45f); // wet and dark
+            }
+            var root = new GameObject("Road" + k);
+            root.transform.SetParent(this.root, false);
+            void Part(PrimitiveType type, Vector3 size, Vector3 at, Material m)
+            {
+                var p = GameObject.CreatePrimitive(type);
+                Destroy(p.GetComponent<Collider>());
+                p.transform.SetParent(root.transform, false);
+                p.transform.localScale = size; p.transform.localPosition = at;
+                var r = p.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            switch (k)
+            {
+                case RoadObjectKind.Tread: // a strip peeled off a truck tire, curling at one end
+                    Part(PrimitiveType.Cube, new Vector3(.26f, .025f, 1.1f), new Vector3(0f, .013f, -.15f), rubber);
+                    Part(PrimitiveType.Cube, new Vector3(.26f, .025f, .4f), new Vector3(.05f, .07f, .55f), rubber);
+                    break;
+                case RoadObjectKind.Tire:
+                    Part(PrimitiveType.Cylinder, new Vector3(.72f, .12f, .72f), new Vector3(0f, .12f, 0f), rubber);
+                    Part(PrimitiveType.Cylinder, new Vector3(.42f, .125f, .42f), new Vector3(0f, .12f, 0f), rim);
+                    break;
+                case RoadObjectKind.Ladder: // an aluminum extension ladder off a work truck
+                    Part(PrimitiveType.Cube, new Vector3(.05f, .07f, 3f), new Vector3(-.2f, .035f, 0f), aluminum);
+                    Part(PrimitiveType.Cube, new Vector3(.05f, .07f, 3f), new Vector3(.2f, .035f, 0f), aluminum);
+                    for (float z = -1.35f; z <= 1.36f; z += .3f) Part(PrimitiveType.Cube, new Vector3(.4f, .03f, .035f), new Vector3(0f, .04f, z), aluminum);
+                    break;
+                case RoadObjectKind.Mattress: Part(PrimitiveType.Cube, new Vector3(1.4f, .22f, 1.9f), new Vector3(0f, .11f, 0f), fabric); break;
+                case RoadObjectKind.Plywood: Part(PrimitiveType.Cube, new Vector3(1.2f, .02f, 2.4f), new Vector3(0f, .01f, 0f), plywood); break;
+                case RoadObjectKind.Box: Part(PrimitiveType.Cube, new Vector3(.5f, .45f, .6f), new Vector3(0f, .225f, 0f), cardboard); break;
+                case RoadObjectKind.Crate: Part(PrimitiveType.Cube, new Vector3(1f, .8f, 1.1f), new Vector3(0f, .4f, 0f), crateWood); break;
+                case RoadObjectKind.Gator: // about 3 m nose to tail, low and dark
+                    Part(PrimitiveType.Cube, new Vector3(.5f, .28f, 1.3f), new Vector3(0f, .17f, 0f), gatorSkin);
+                    Part(PrimitiveType.Cube, new Vector3(.32f, .17f, .5f), new Vector3(0f, .13f, .88f), gatorSkin);
+                    Part(PrimitiveType.Cube, new Vector3(.2f, .11f, .34f), new Vector3(0f, .1f, 1.28f), gatorSkin);
+                    Part(PrimitiveType.Cube, new Vector3(.3f, .2f, .6f), new Vector3(0f, .12f, -.92f), gatorSkin);
+                    Part(PrimitiveType.Cube, new Vector3(.16f, .12f, .65f), new Vector3(0f, .08f, -1.5f), gatorSkin);
+                    foreach (var x in new[] { -.32f, .32f }) foreach (var z in new[] { -.45f, .45f })
+                        Part(PrimitiveType.Cube, new Vector3(.14f, .1f, .22f), new Vector3(x, .05f, z), gatorSkin);
+                    break;
+            }
+            return root;
         }
     
         // The nearest cars with their lights on throw real light ahead of them; the rest only show their lamps.

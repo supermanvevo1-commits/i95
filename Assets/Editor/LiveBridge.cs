@@ -79,7 +79,9 @@ namespace SurviveI95.EditorTools
                 case "stop": PlayerCar.AutoDriver = null; EditorApplication.isPlaying = false; return "stopping";
                 case "lanesort": TrafficSim.LaneSorting = a[2] == "on"; return "lane sorting " + a[2];
                 case "phonebrake": return PhoneBrakeBench(a.Length > 2 ? F(a, 2) : 1.6f, a.Length > 3 && a[3] == "trace");
-                case "trafficbench": return TrafficBench(F(a, 2), (int)F(a, 3), a.Length > 4 ? F(a, 4) : 31f, a.Length > 5 ? (int)F(a, 5) : 95, a.Length > 6 ? (Season)Enum.Parse(typeof(Season), a[6], true) : Season.Winter);
+                case "incidentbench": return IncidentBench((IncidentKind)Enum.Parse(typeof(IncidentKind), a[2], true), a.Length > 3 ? (int)F(a, 3) : 20, a.Length > 4 ? (int)F(a, 4) : 60, a.Length > 5 ? (int)F(a, 5) : 1, a.Length > 6 && a[6] == "trace");
+                case "chainbench": return ChainBench(a.Length > 2 ? F(a, 2) : .75f);
+                case "trafficbench": return TrafficBench(F(a, 2), (int)F(a, 3), a.Length > 4 ? F(a, 4) : 31f, a.Length > 5 ? (int)F(a, 5) : 95, a.Length > 6 ? (Season)Enum.Parse(typeof(Season), a[6], true) : Season.Winter, a.Length > 7 ? F(a, 7) : 2f);
                 case "rebuild": if (EditorApplication.isPlaying) return "ERROR stop first"; FloridaSliceBuilder.Build(); return "rebuilt";
                 case "steerbench": // [car] [keyTap keyBuild]: keyboard steering compared across laws, without rendering
                     if (a.Length > 4) { DriveSim.KeyTap = F(a, 3); DriveSim.KeyBuild = F(a, 4); }
@@ -292,8 +294,36 @@ namespace SurviveI95.EditorTools
                 {
                     var ts = car.GetComponent<TrafficManager>().Sim;
                     foreach (var o in ts.Cars)
-                        if (o.Id == (int)F(a, 2)) return FormattableString.Invariant($"onPhone={o.OnPhone} left={o.PhoneLeft:F1} eyesDown={o.EyesDown} offLane={o.Lateral - ts.LaneCenter(o.S, o.Lane):F2} mph={o.Speed * DriveSim.MetersPerSecondToMph:F1} desiredMph={o.Desired * DriveSim.MetersPerSecondToMph:F1} lane={o.Lane} gap={o.S - car.Sim.S:F0} accel={o.Accel:F2}");
+                        if (o.Id == (int)F(a, 2)) return FormattableString.Invariant($"onPhone={o.OnPhone} left={o.PhoneLeft:F1} eyesDown={o.EyesDown} offLane={o.Lateral - ts.LaneCenter(o.S, o.Lane):F2} mph={o.Speed * DriveSim.MetersPerSecondToMph:F1} desiredMph={o.Desired * DriveSim.MetersPerSecondToMph:F1} lane={o.Lane} gap={o.S - car.Sim.S:F0} accel={o.Accel:F2} wrecked={o.Wrecked} pullingOver={o.PullingOver} cause={o.Cause} rubberneck={o.Rubberneck:F2}");
                     return "no such car";
+                }
+                // Crashes between other drivers (6.2)
+                case "crashes": { var ts = car.GetComponent<TrafficManager>().Sim; return ts.CrashSpread() + " | last: " + ts.LastIncident + (ts.CrashLog.Count > 0 ? " | unprovoked: " + string.Join(" ; ", ts.CrashLog) : ""); }
+                case "incident": // kind [distance ahead m]: sets one off now (rearend, sideswipe, runoff, debris, gator, spill)
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim;
+                    var kind = (IncidentKind)Enum.Parse(typeof(IncidentKind), a[2], true);
+                    return ts.StartIncident(kind, car.Sim.S, a.Length > 3 ? F(a, 3) : 250f);
+                }
+                case "dropobject": // kind distance lane: puts an object in the road (tread, tire, ladder, mattress, plywood, box, crate, gator)
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim;
+                    var o = ts.PlaceObject((RoadObjectKind)Enum.Parse(typeof(RoadObjectKind), a[2], true), car.Sim.S + F(a, 3), a.Length > 4 ? (int)F(a, 4) : 1);
+                    return $"{o.Kind} at {o.S - car.Sim.S:F0} m, lateral {o.Lateral:F1}";
+                }
+                case "objects": { var ts = car.GetComponent<TrafficManager>().Sim; var sb = new System.Text.StringBuilder(); foreach (var o in ts.RoadObjects) sb.Append(FormattableString.Invariant($"[{o.Kind} d={o.S - car.Sim.S:F0} lat={o.Lateral:F1} {(o.Walking ? "walking" : "")}] ")); return sb.Length == 0 ? "none" : sb.ToString(); }
+                case "objview": // where each road object is drawn, against the road point it should be at
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim; var sb = new System.Text.StringBuilder();
+                    foreach (var o in ts.RoadObjects) sb.Append($"[{o.Kind} view={(o.View is GameObject g ? g.transform.position + (g.activeInHierarchy ? " on" : " off") : "none")} road={car.Path.Point(o.S, o.Lateral)}] ");
+                    return sb.Length == 0 ? "none" : sb.ToString();
+                }
+                case "incidentrate": { var ts = car.GetComponent<TrafficManager>().Sim; ts.IncidentsPerHour = F(a, 2); return "incidents per hour " + ts.IncidentsPerHour; }
+                case "wrecks": // the wrecks and stopped cars near the player, with their causes
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim; var sb = new System.Text.StringBuilder();
+                    foreach (var o in ts.Cars) if ((o.Wrecked || o.PullingOver || o.Incident != 0) && Mathf.Abs(o.S - car.Sim.S) < 1300f) sb.Append(FormattableString.Invariant($"[#{o.Id} {o.Def.id} d={o.S - car.Sim.S:F0} lat={o.Lateral:F1} {(o.Wrecked ? "wrecked" : o.PullingOver ? "pulling over" : "")} {o.Speed * 2.237f:F0}mph cause={o.Cause} inc={o.Incident}] "));
+                    return sb.Length == 0 ? "none" : sb.ToString();
                 }
                 case "tailstats": { var ts = car.GetComponent<TrafficManager>().Sim; return $"runOvers={ts.RunOvers} maxRidden={ts.MaxRidden:F1}s backSeen={ts.BackPlayerSeen} ridden={ts.RiddenSeen} taps={ts.TailTapsGiven} brakeChecks={ts.TailBrakeChecks} slowdowns={ts.TailSlowdowns} yields={ts.Yields} crashes={ts.CrashesWithPlayer} pullovers={ts.PullOvers} | {ts.LastHit}"; }
                 case "cruise": // mph lane: stays in lane and brakes for traffic, like a careful driver
@@ -506,11 +536,11 @@ namespace SurviveI95.EditorTools
         }
 
         // Runs traffic with no rendering and no player, following a moving window down the whole route.
-        static string TrafficBench(float seconds, int cars, float windowMs, int seed, Season season = Season.Winter)
+        static string TrafficBench(float seconds, int cars, float windowMs, int seed, Season season = Season.Winter, float incidentsPerHour = 2f)
         {
             var path = RoutePath.Load("miami_ftl");
             var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
-            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, seed) { Target = cars, Season = season };
+            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, seed) { Target = cars, Season = season, IncidentsPerHour = incidentsPerHour };
             const float dt = 1f / 60f;
             float anchor = 400f, top = path.Length - 1500f, minGapAll = 999f; int steps = Mathf.RoundToInt(seconds / dt), under = 0, totalCars = 0, jams = 0;
             var stops = new System.Text.StringBuilder(); int campers = 0, campersLeft = 0, trucks = 0, trucksLeft = 0;
@@ -532,7 +562,7 @@ namespace SurviveI95.EditorTools
                 foreach (var c in sim.Cars) if (c.Speed < 3f) { jams++; if (jams % 25 == 1) stops.AppendLine(FormattableString.Invariant($"t={i / 60} {c.Def.id} {c.Kind} s={c.S:F0} d={c.S - anchor:F0} lane={c.Lane} laneCount={sim.LaneCount(c.S)} ahead400={sim.LaneCount(c.S + 400f)} lanes={path.Lanes(c.S):F2} v={c.Speed:F1} desired={c.Desired:F1}")); }
             }
             watch.Stop();
-            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}\n  phones: {sim.PhoneSpread()}");
+            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}\n  phones: {sim.PhoneSpread()}\n  crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? "\n  unprovoked: " + string.Join(" ; ", sim.CrashLog) : "")}");
             File.WriteAllText(Path.Combine(Dir, "trafficbench.txt"), res + "\n" + stops);
             return res;
         }
@@ -573,9 +603,91 @@ namespace SurviveI95.EditorTools
                     if (braking && !around) { minGap = Mathf.Min(minGap, gap); maxDecel = Mathf.Max(maxDecel, -back.Accel); if (onset < 0f && back.Accel < -1.1f) onset = t - Settle; }
                     if (braking && t > Settle + 12f) break;
                 }
-                sb.Append(FormattableString.Invariant($"lookDown={look:F0}s: gapAtStart={startGap:F1}m ({startGap / Mathf.Max(1f, startV):F1}s) brakesAfter={onset:F2}s hardest={maxDecel / 9.81f:F2}g closest={minGap:F1}m{(around ? " (went around)" : "")} crashes={sim.UnprovokedCrashes + sim.ChainCrashes} scares={sim.PhoneScares} | "));
+                sb.Append(FormattableString.Invariant($"lookDown={look:F0}s: gapAtStart={startGap:F1}m ({startGap / Mathf.Max(1f, startV):F1}s) brakesAfter={onset:F2}s hardest={maxDecel / 9.81f:F2}g closest={minGap:F1}m{(around ? " (went around)" : "")} crashes={sim.TrafficCrashes} scares={sim.PhoneScares} | "));
             }
             return $"headway {headway:F1}s: " + sb;
+        }
+
+        /// <summary>
+        /// 6.2: sets off one kind of incident again and again in ordinary traffic (no player, nothing else scheduled) and
+        /// counts what came of it: crashes, how many vehicles each drew in, chain crashes, close calls.
+        /// </summary>
+        static string IncidentBench(IncidentKind kind, int runs, int cars, int seed, bool trace = false)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var defs = SurviveI95.Data.GameData.LoadVehicles();
+            int started = 0, withCrash = 0, crashes = 0, chain = 0, unprovoked = 0, vehicles = 0, near = 0, maxVehicles = 0;
+            var sizes = new int[6]; var notes = new System.Text.StringBuilder(); var causes = new System.Collections.Generic.Dictionary<string, int>();
+            for (int r = 0; r < runs; r++)
+            {
+                var sim = new TrafficSim(path, defs, chapter, seed * 1000 + r) { Target = cars, IncidentsPerHour = 0f, LogAll = trace };
+                const float dt = 1f / 60f, v = 31f;
+                float anchor = 3000f + r * 1700f % (path.Length - 9000f);
+                for (int i = 0; i < 60 * 40; i++) { anchor += v * dt; sim.Step(dt, null, anchor, v); }
+                string res = "";
+                for (int tries = 0; tries < 30; tries++)
+                {
+                    res = sim.StartIncident(kind, anchor, 450f);
+                    if (!res.StartsWith("no ")) break;
+                    for (int i = 0; i < 60 * 2; i++) { anchor += v * dt; sim.Step(dt, null, anchor, v); }
+                }
+                if (res.StartsWith("no ")) continue;
+                started++;
+                for (int i = 0; i < 60 * 90; i++) { anchor += v * dt; sim.Step(dt, null, anchor, v); }
+                var inc = sim.IncidentSizes;
+                if (sim.TrafficCrashes > 0) withCrash++;
+                foreach (var line in sim.CrashLog) if (notes.Length < 6000) notes.Append((trace ? "[" : "[UNPROVOKED ") + line + "] ");
+                crashes += sim.TrafficCrashes; chain += sim.ChainCrashes; unprovoked += sim.UnprovokedCrashes; near += sim.NearMisses;
+                foreach (var kv in sim.CrashCauses) { causes.TryGetValue(kv.Key.ToString(), out int n); causes[kv.Key.ToString()] = n + kv.Value; }
+                foreach (var kv in inc) { sizes[Mathf.Min(5, kv.Value)]++; vehicles += kv.Value; maxVehicles = Mathf.Max(maxVehicles, kv.Value); }
+                if (r < 6) notes.Append($"[{res} -> crashes {sim.TrafficCrashes}] ");
+            }
+            var causeText = new System.Text.StringBuilder(); foreach (var kv in causes) causeText.Append($" {kv.Key}={kv.Value}");
+            string text = FormattableString.Invariant($"{kind}: started={started}/{runs} withCrash={withCrash} crashes={crashes} chain={chain} unprovoked={unprovoked} closeCalls={near} vehiclesPerCrashScene 1={sizes[1]} 2={sizes[2]} 3={sizes[3]} 4={sizes[4]} 5+={sizes[5]} most={maxVehicles} causes:{causeText}\n  {notes}");
+            File.WriteAllText(Path.Combine(Dir, "incidentbench.txt"), text);
+            return text;
+        }
+
+        /// <summary>
+        /// 6.2: a column of five sedans at one following distance; the first one stops dead (it hits something). Who behind
+        /// gets stopped in time? Run at 0.8, 1.0, 1.5, 2.0 and 2.5 s, for drivers of the given attention.
+        /// </summary>
+        static string ChainBench(float attention)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var defs = SurviveI95.Data.GameData.LoadVehicles();
+            var sedan = defs.vehicles.Find(v => v.id == "sedan");
+            var sb = new System.Text.StringBuilder();
+            foreach (float h in new[] { .8f, 1f, 1.5f, 2f, 2.5f })
+            {
+                var sim = new TrafficSim(path, defs, chapter, 11) { Target = 0, IncidentsPerHour = 0f };
+                const float dt = 1f / 60f, v0 = 29f, s0 = 42300f;
+                sim.Step(dt, null, s0, v0);
+                var column = new TrafficCar[5];
+                for (int k = 0; k < 5; k++)
+                {
+                    var c = sim.Create(sedan, DriverKind.Normal, s0 + (4 - k) * (v0 * h + 3f + 4.8f), 1, v0, TrafficSim.FindProfile("everyday"));
+                    c.Desired = v0; c.HoldDesired = true; c.StayInLane = true; c.TestHeadway = h; c.PhoneShare = 0f;
+                    c.Traits = new DriverTraits { Attention = attention, Aggression = .5f, LaneDiscipline = .8f }; c.Skill = .75f; c.AgeBand = AgeBand.Adult;
+                    column[k] = c;
+                }
+                for (int i = 0; i < 60 * 8; i++) sim.Step(dt, null, column[2].S, v0);
+                // The lead hits something solid: most of its speed gone at once, then it skids.
+                var lead = column[0];
+                lead.Speed *= .3f; sim.ForceWreck(lead, .4f);
+                var stopGaps = new float[5]; for (int k = 1; k < 5; k++) stopGaps[k] = 999f;
+                for (int i = 0; i < 60 * 15; i++)
+                {
+                    sim.Step(dt, null, column[2].S, column[2].Speed);
+                    for (int k = 1; k < 5; k++) stopGaps[k] = Mathf.Min(stopGaps[k], column[k - 1].S - column[k].S - 4.8f);
+                }
+                sb.Append(FormattableString.Invariant($"{h:F1}s: "));
+                for (int k = 1; k < 5; k++) sb.Append(column[k].Involved ? $"car{k + 1}=HIT({column[k].Speed * 2.237f:F0}) " : FormattableString.Invariant($"car{k + 1}=stopped({stopGaps[k]:F1}m) "));
+                sb.Append($"crashes={sim.TrafficCrashes} | ");
+            }
+            return $"attention {attention:F2}: " + sb;
         }
 
         // Lists separate mesh pieces around the center console, used to locate parts fused into larger meshes.

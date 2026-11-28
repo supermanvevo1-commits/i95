@@ -242,6 +242,7 @@ namespace SurviveI95.Game
         class Voice { public AudioSource tires, motor; public AudioLowPassFilter lp; public TrafficCar car; public Transform t; public bool passed; }
         readonly List<Voice> voices = new List<Voice>();
         readonly HashSet<TrafficCar> wrecked = new HashSet<TrafficCar>();
+        bool bumpHooked;
         TrafficManager traffic;
 
         Voice NewVoice()
@@ -264,6 +265,12 @@ namespace SurviveI95.Game
             if (traffic == null) traffic = GetComponent<TrafficManager>();
             if (traffic == null || traffic.Sim == null) return;
             var ear = Listener;
+            // A knock between two other cars that both drive away from it (6.2): the lighter crunch.
+            if (!bumpHooked)
+            {
+                bumpHooked = true;
+                traffic.Sim.Bumped += (c, dv) => { var bt = traffic.RootOf(c); if (bt != null && (bt.position - Listener).sqrMagnitude < 400f * 400f) Crash(bt.position, dv * 2.237f, false); };
+            }
             // Pick the nearest cars this frame.
             var near = new List<(float d, TrafficCar c, Transform t)>();
             foreach (var c in traffic.Sim.Cars)
