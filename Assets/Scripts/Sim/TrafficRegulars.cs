@@ -103,6 +103,15 @@ namespace SurviveI95.Sim
             return $"{L()}{L()}{L()} {L()}{rng.Next(10)}{rng.Next(10)}";
         }
 
+        public enum ChaseStyle { Skilled, Hothead, Sloppy }
+
+        /// <summary>How an angry driver chases (6.0b): by skill first, then temper. A skilled driver weaves through traffic
+        /// to reach the player, makes their point and leaves; a hothead sits on the bumper; a bad driver weaves badly.</summary>
+        public static ChaseStyle Style(Regular r) => r.Skill < .4f ? ChaseStyle.Sloppy : r.Skill >= .7f && r.Traits.Aggression < .8f ? ChaseStyle.Skilled : ChaseStyle.Hothead;
+
+        bool Chasing(TrafficCar c) => c.Regular != null && !c.Wrecked && c.Regular.Level >= 2 && Chases(c.Regular) && Mathf.Abs(player.S - c.S) < 300f;
+        public int Peels;
+
         static bool Chases(Regular r) => r.Kind == DriverKind.Normal || r.Kind == DriverKind.Tailgater || r.Kind == DriverKind.Weaver;
         // An angry driver keeps up with the player, up to about 18 mph past their usual speed.
         float ChaseSpeed(Regular r, float target, float s) => Mathf.Min(CruiseAt(r, s) + MphToMs(18f), Mathf.Max(CruiseAt(r, s), target + 3f));
@@ -308,6 +317,7 @@ namespace SurviveI95.Sim
             if (r == null || c.Wrecked) return Free;
             float dS = player.S - c.S; // positive: the player is ahead
             c.Desired = CruiseFor(r, c.S);
+            if (c.PeelLeft > 0f) { c.PeelLeft -= dt; c.Desired = Mathf.Max(c.Desired, player.SpeedS + 9f); }
             if (Mathf.Abs(dS) > 300f) { c.FlippedOff = c.CutIn = c.RamNoticed = false; c.AlongsideTime = 0f; return Free; }
 
             if (r.Announce && Mathf.Abs(dS) < 150f)
@@ -351,6 +361,13 @@ namespace SurviveI95.Sim
                     c.RamCooldown = Rand(3.5f, 6f); c.RamAt = clock; Rams++;
                     if (!c.RamNoticed) { c.RamNoticed = true; Notice?.Invoke($"The {r.Name} swerves into you!"); }
                 }
+                // A skilled driver is done once they've made their point: they floor it and are gone.
+                if (Style(r) == ChaseStyle.Skilled && c.FlippedOff && c.AlongsideTime > 1.8f)
+                {
+                    r.Anger = Mathf.Min(r.Anger, .3f); c.PeelLeft = 12f; c.AlongsideTime = 0f; Peels++;
+                    Notice?.Invoke($"The {r.Name} guns it and weaves off ahead.");
+                    return Free;
+                }
                 if (c.AlongsideTime > 3.5f) c.CutIn = true;
                 // Hold position beside the player.
                 c.Desired = player.SpeedS + 6f;
@@ -391,7 +408,8 @@ namespace SurviveI95.Sim
             }
 
             // Behind the player: ride their bumper, or come up beside them.
-            if (chases) c.WantLane = lvl >= 3 ? NextTo(pLane, c) : pLane;
+            // A hothead would rather sit on the bumper than pull alongside, until they're out for blood.
+            if (chases) c.WantLane = lvl >= 3 && (Style(r) != ChaseStyle.Hothead || lvl >= 4) ? NextTo(pLane, c) : pLane;
             c.TightFollow = true;
             if (lvl >= 4 && chases && leadPlayer && gap < 25f && clock - c.LastPlayerHit > 2.5f)
             {

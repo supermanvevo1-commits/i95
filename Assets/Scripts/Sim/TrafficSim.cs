@@ -74,6 +74,8 @@ namespace SurviveI95.Sim
         internal float RamAt = -10f, RamAccel = float.NaN, SinceChange = 99f, BlockSpeed, BlockLeft, ShoveLeft, ShoveDir;
         internal int WantLane = -1;
         internal bool AngryFlash, CutIn, FlippedOff, RamNoticed, TightFollow;
+        /// <summary>Seconds left of a skilled chaser speeding off after getting their gesture in (6.0b).</summary>
+        internal float PeelLeft;
 
         public bool Changing => ChangeDuration > 0f && ChangeTime < ChangeDuration;
         public int PaintIndex => Paint;
@@ -104,6 +106,7 @@ namespace SurviveI95.Sim
         public readonly List<TrafficCar> Cars = new List<TrafficCar>();
         public Action<TrafficCar> Removed;
         public int Target = 40;
+        public int ChaserCrashes;
         public int CrashesWithPlayer, ChainCrashes, UnprovokedCrashes, LaneChanges, LaneChangesSignaled, Spawned;
 
         public TrafficSim(RoutePath path, VehicleCatalog catalog, ChapterTraffic chapter, int seed)
@@ -596,6 +599,8 @@ namespace SurviveI95.Sim
             float front = ((urgent ? 4f : 7f) + c.Speed * Mathf.Lerp(.55f, .28f, boldness)) * judge;
             // Closing in on the player is the whole point for someone with a grudge.
             if (scanLeadPlayer && c.WantLane == lane && c.Regular != null && c.Regular.Level >= 2) front = 4f + c.Speed * .12f;
+            // Weaving after the player: a skilled driver threads gaps they can read; a bad one squeezes into ones they can't.
+            else if (Chasing(c)) { var st = Style(c.Regular); judge *= st == ChaseStyle.Skilled ? .7f : st == ChaseStyle.Sloppy ? .45f : 1f; front = ((urgent ? 4f : 7f) + c.Speed * Mathf.Lerp(.55f, .28f, boldness)) * judge; }
             else if (leadV < c.Speed && gap / Mathf.Max(.1f, c.Speed - leadV) < 3.5f) return false;
             if (gap < front) return false;
             float rear = ((urgent ? 5f : 8f) + backV * Mathf.Lerp(.5f, .25f, boldness) + Mathf.Max(0f, backV - c.Speed) * 2.4f) * judge;
@@ -620,7 +625,7 @@ namespace SurviveI95.Sim
             c.Lane = lane; c.PendingLane = -1; c.SinceChange = 0f; c.Changes++;
             c.ChangeTime = 0f;
             c.ChangeDuration = c.Kind == DriverKind.Truck ? 5.5f : (c.Kind == DriverKind.Weaver ? 1.9f : Mathf.Lerp(3.8f, 2.4f, c.Traits.Aggression)) * Mathf.Lerp(.8f, 1.05f, c.Skill);
-            float wait = c.Regular != null && c.Regular.Level >= 2 ? 1.2f : c.Kind == DriverKind.Weaver ? 2.5f : c.Kind == DriverKind.Tailgater ? 5f : c.Kind == DriverKind.Camper ? 1.5f : Mathf.Lerp(11f, 5f, c.Traits.Aggression);
+            float wait = Chasing(c) ? (Style(c.Regular) == ChaseStyle.Hothead ? 3f : Style(c.Regular) == ChaseStyle.Skilled ? .5f : .9f) : c.Regular != null && c.Regular.Level >= 2 ? 1.2f : c.Kind == DriverKind.Weaver ? 2.5f : c.Kind == DriverKind.Tailgater ? 5f : c.Kind == DriverKind.Camper ? 1.5f : Mathf.Lerp(11f, 5f, c.Traits.Aggression);
             c.Cooldown = c.ChangeDuration + Rand(wait * .6f, wait * 1.5f);
             // With another lane closing just beyond this one, there is no time to dawdle.
             if (!float.IsInfinity(LaneEnd(c.S, lane, LaneEndLook))) c.Cooldown = c.ChangeDuration + .4f;
@@ -662,7 +667,7 @@ namespace SurviveI95.Sim
             else { c.ShoveLeft = 0f; c.OffsetVelocity += ((c.ShoulderOffset - c.Offset) * 3f - c.OffsetVelocity * 3.2f) * dt; }
             c.Offset += c.OffsetVelocity * dt;
             // Everyone sways a little in the lane; inattentive and unskilled drivers sway more, and now and then drift onto the line.
-            float drift = Mathf.Sin(clock * .55f + c.Phase) * ((1f - c.Traits.Attention) * .32f + (1f - c.Skill) * .2f) + WanderOffset(c, dt);
+            float drift = Mathf.Sin(clock * .55f + c.Phase) * ((1f - c.Traits.Attention) * .32f + (1f - c.Skill) * .2f + (Chasing(c) && Style(c.Regular) == ChaseStyle.Sloppy ? .45f : 0f)) + WanderOffset(c, dt);
             float lat = LaneCenter(c.S, c.Lane) + from + drift + c.Offset;
             float side = (lat - c.Lateral) / Mathf.Max(.001f, dt);
             c.Lateral = lat;
@@ -686,7 +691,9 @@ namespace SurviveI95.Sim
                     var b = Cars[j];
                     if (b.S - a.S >= (a.Length + b.Length) / 2f) break;
                     if (Mathf.Abs(a.Lateral - b.Lateral) >= (a.Width + b.Width) / 2f) continue;
-                    if (!a.Wrecked && !b.Wrecked && !a.Involved && !b.Involved) UnprovokedCrashes++;
+                    // An angry driver weaving after the player who clips someone is not an unprovoked crash: the player set it off.
+                    if (!a.Wrecked && !b.Wrecked && !a.Involved && !b.Involved && (Chasing(a) || Chasing(b))) { ChaserCrashes++; a.Involved = b.Involved = true; }
+                    else if (!a.Wrecked && !b.Wrecked && !a.Involved && !b.Involved) UnprovokedCrashes++;
                     else if (!(a.Wrecked && b.Wrecked)) ChainCrashes++;
                     Pair(a, b);
                 }

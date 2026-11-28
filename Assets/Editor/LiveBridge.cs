@@ -429,7 +429,13 @@ namespace SurviveI95.EditorTools
                     c.Temper = 4;
                     var reg = ts.Grudge(c, Grievance.CutOff, 0f);
                     reg.Anger = F(a, 3);
-                    return $"{reg.Name} anger {reg.Anger:F2} level {reg.Level}";
+                    if (a.Length > 4) { reg.Skill = c.Skill = F(a, 4); } // optional: driver skill 0-1, picks the chase style (6.0b)
+                    return $"{reg.Name} anger {reg.Anger:F2} level {reg.Level} skill {reg.Skill:F2} style {TrafficSim.Style(reg)}";
+                }
+                case "chasestats":
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim;
+                    return $"peels {ts.Peels} chaserCrashes {ts.ChaserCrashes} unprovoked {ts.UnprovokedCrashes} chain {ts.ChainCrashes} rams {ts.Rams} brakeChecks {ts.BrakeChecks}";
                 }
                 case "trafficspawn": // vehicleId kind distanceAhead laneFromRight mph
                 {
