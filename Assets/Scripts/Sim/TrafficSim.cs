@@ -100,6 +100,8 @@ namespace SurviveI95.Sim
         /// <summary>95 Express (6.4): wants in at the next gap, wants out, is cutting through the poles; until where they stay in.</summary>
         internal bool WantsIn, WantsOut, CutPoles;
         internal float ExpressUntil, GapDecided = -1f;
+        /// <summary>Stopped in traffic: seconds before they notice the car ahead has moved off (6.5).</summary>
+        internal float StartWait = -1f;
         /// <summary>Drifting out of the lane toward the edge (+1 right, -1 left) until the rumble strip wakes them.</summary>
         internal int RunOff, SeenObject, LastObject;
 
@@ -274,12 +276,12 @@ namespace SurviveI95.Sim
         {
             float lat = LaneCenter(s, lane);
             foreach (var o in Cars)
-                if (Mathf.Abs(o.S - s) < (o.Length + length) / 2f + 45f && Mathf.Abs(o.Lateral - lat) < 3f) return false;
-            if (player.Present && Mathf.Abs(player.S - s) < 60f && Mathf.Abs(player.Lateral - lat) < 3f) return false;
+                if (Mathf.Abs(o.S - s) < (o.Length + length) / 2f + SpawnClearance && Mathf.Abs(o.Lateral - lat) < 3f) return false;
+            if (player.Present && Mathf.Abs(player.S - s) < Mathf.Lerp(60f, 15f, Jam) && Mathf.Abs(player.Lateral - lat) < 3f) return false;
             return true;
         }
 
-        bool TrySpawn(float s, float anchorSpeed, bool behindPlayer)
+        bool TrySpawn(float s, float anchorSpeed, bool behindPlayer, bool filling = false)
         {
             if (s < RouteStart || s > path.Length - RouteMargin) return false;
             var def = PickVehicle(s);
@@ -298,6 +300,8 @@ namespace SurviveI95.Sim
             if (!float.IsInfinity(LaneEnd(s, lane, LaneEndLook + 300f))) { if (lane + 1 >= lanes || !float.IsInfinity(LaneEnd(s, lane + 1, LaneEndLook + 300f))) return false; lane++; } // a closed right lane
             if (!SpotIsClear(s, lane, def.lengthM)) return false;
             var c = Create(def, kind, s, lane, -1f, profile);
+            // At the speed of the traffic it joins (6.5); not at all if the car behind couldn't stop for it.
+            if (!filling && !MatchSpeed(c)) { RemoveAt(Cars.IndexOf(c)); return false; }
             // Cars behind must be able to catch up, or they would sit out of sight forever.
             if (behindPlayer && c.Desired < anchorSpeed + 2f) { RemoveAt(Cars.IndexOf(c)); return false; }
             return true;
@@ -309,8 +313,9 @@ namespace SurviveI95.Sim
             {
                 float s = anchor + Rand(-Behind * .7f, Ahead * .92f);
                 // Cars behind need room to see a parked player and stop.
-                if (s > anchor + 70f || s < anchor - 260f) TrySpawn(s, 0f, false);
+                if (s > anchor + 70f || s < anchor - 260f) TrySpawn(s, 0f, false, true);
             }
+            SettleSpeeds();
         }
 
         void Manage(float anchor, float anchorSpeed)
@@ -373,6 +378,7 @@ namespace SurviveI95.Sim
         public void Step(float dt, DriveSim car, float anchorS = 0f, float anchorSpeedNoCar = 0f)
         {
             clock += dt; tick++;
+            StepRush();
             float anchorSpeed = anchorSpeedNoCar;
             float anchor = car != null ? ReadPlayer(car, out anchorSpeed) : anchorS;
             lastDt = dt;
@@ -503,6 +509,9 @@ namespace SurviveI95.Sim
             // Something lying in the road (6.2): seen in time it's a lane to leave (and, if big, a stop to make).
             float objectGap = ObjectAhead(c, i, dt, out bool brakeFor, out int avoid);
             if (brakeFor && objectGap < gap) { gap = objectGap; leadV = 0f; leader = null; leadPlayer = false; }
+            // Rush hour: the jam past the window ahead (6.5).
+            float jamGap = JamAhead(c, out float jamV);
+            if (jamGap < gap) { gap = jamGap; leadV = jamV; leader = null; leadPlayer = false; }
 
             // Reactions lag by a moment, more for an inattentive driver, and more again with a phone in hand (6.1).
             c.ReactionLeft -= dt;
@@ -544,6 +553,7 @@ namespace SurviveI95.Sim
             if (c.SuddenLeft > 0f) { c.SuddenLeft -= dt; a = Mathf.Min(a, c.SuddenAccel); } // braking hard for a missed exit (6.2)
             if (c.Alert) a = Mathf.Min(a, -.8f); // trouble ahead: off the gas
             a = Mathf.Min(a, LetIn(c, i)); // making room for someone whose lane ends (6.3)
+            a = SlowStart(c, a, dt);
             if (endGap < 160f) a = Mathf.Min(a, AccelFor(c, endGap, 0f));
             if (c.StartledLeft > 0f) a = Mathf.Min(a, -2.5f);
             a = Mathf.Min(a, cap);

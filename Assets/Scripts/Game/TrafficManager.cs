@@ -15,6 +15,8 @@ namespace SurviveI95.Game
         public string chapterId = "florida";
         public int carCount = 40;
         public int seed = 95;
+        /// <summary>Beyond this, cars are drawn in batches with their simpler model and no shadow (6.5).</summary>
+        public float batchDistance = 150f;
 
         static readonly Color[] Paints =
         {
@@ -51,7 +53,7 @@ namespace SurviveI95.Game
             player = GetComponent<PlayerCar>();
             var catalog = GameData.LoadVehicles();
             var chapter = GameData.LoadStateTraffic().chapters.Find(c => c.id == chapterId);
-            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, Honk = PlayHorn, ObjectRemoved = ReleaseObject, OncomingRemoved = Release };
+            Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, BaseTarget = carCount, Honk = PlayHorn, ObjectRemoved = ReleaseObject, OncomingRemoved = Release };
             carHorn = MakeHorn(.38f, 415f, 518f); carHornLong = MakeHorn(1.3f, 415f, 518f);
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
@@ -76,7 +78,7 @@ namespace SurviveI95.Game
             return m;
         }
 
-        static Material Glow(Color c) { var m = new Material(Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", c); return m; }
+        static Material Glow(Color c) { var m = new Material(Find("Universal Render Pipeline/Unlit")) { enableInstancing = true }; m.SetColor("_BaseColor", c); return m; }
 
         void MakeMaterials()
         {
@@ -108,8 +110,13 @@ namespace SurviveI95.Game
             if (Sim == null) return;
             // What other drivers can see and hear from the player.
             Sim.PlayerSignal = player.Signal; Sim.PlayerHorn = player.Honking; Sim.PlayerFlash = player.HighBeams;
+            // Rush hour follows the game clock (6.5).
+            if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
+            if (dayNight != null) Sim.DayMinutes = dayNight.Minutes;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             Sim.Step(Time.fixedDeltaTime, player.Sim);
             Sim.HitPlayer(player.Sim);
+            SimMs = Mathf.Lerp(SimMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
         }
 
         View Acquire(TrafficCar c)
@@ -210,16 +217,18 @@ namespace SurviveI95.Game
         void Update()
         {
             if (Sim == null) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             RoutePath road = player.Path;
             float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             float playerS = player.Sim.Current == null ? player.Sim.S : player.Sim.CurrentJunction.divergeS + player.Sim.S;
             bool blink = CarLamps.Blink;
+            // In dense traffic only the nearest cars (about 25) cast shadows: each shadow redraws the car (6.5).
+            shadowReach = Mathf.Clamp(ShadowDistance * 25f / Mathf.Max(1f, nearCount * ShadowDistance / Mathf.Max(1f, batchDistance)), 45f, ShadowDistance);
+            nearCount = 0;
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
             bool night = dayNight != null && dayNight.LampsOn > .5f; // drivers put their lights on about when the street lamps come on
             for (int side = 0; side < 2; side++) foreach (var c in side == 0 ? Sim.Cars : Sim.Oncoming) // ours, then southbound (6.2b)
             {
-                var v = c.View as View;
-                if (v == null) c.View = v = Acquire(c);
                 float s = Mathf.Lerp(c.PrevS, c.S, t), lat = Mathf.Lerp(c.PrevLateral, c.Lateral, t);
                 var rot = Quaternion.LookRotation(road.Tangent(s), Vector3.up) * Quaternion.Euler(0, Mathf.LerpAngle(c.PrevYaw, c.Yaw, t) * Mathf.Rad2Deg, 0);
                 // A bike that goes down topples over in about half a second (falling faster as it goes) toward the side it was
@@ -229,16 +238,21 @@ namespace SurviveI95.Game
                 if (bike && c.DownAt >= 0f) { float fall = Mathf.Clamp01((Sim.Clock - c.DownAt) / .55f); rot *= Quaternion.Euler(0f, 0f, -c.DownSide * 82f * fall * fall); }
                 else if (bike) rot *= Quaternion.Euler(0f, 0f, -c.Wobble * 55f);
                 else if (c.Wrecked) rot *= Quaternion.Euler((c.Id % 3 - 1) * 2.5f, 0f, ((c.Id & 1) == 0 ? 1f : -1f) * 3.5f);
-                v.Root.transform.SetPositionAndRotation(road.Point(s, lat) + (c.Wrecked && !bike ? Vector3.down * .06f : Vector3.zero), rot);
-
+                var pos = road.Point(s, lat) + (c.Wrecked && !bike ? Vector3.down * .06f : Vector3.zero);
                 float distance = Mathf.Abs(s - playerS);
-                bool far = distance > TrafficSim.FarDistance;
+                bool far = distance > batchDistance;
+                // Far away, a car is no scene object at all: it goes into a batch drawn in one go (6.5).
+                if (far) { if (c.View != null) Release(c); Batch(c, pos, rot, night); continue; }
+                var v = c.View as View;
+                if (v == null) c.View = v = Acquire(c);
+                v.Root.transform.SetPositionAndRotation(pos, rot);
                 if (far != v.IsFar || !v.Used)
                 {
                     v.IsFar = far; v.Used = true;
                     v.Filter.sharedMesh = far ? v.Set.Far : v.Set.Near;
                 }
-                var shadow = distance > ShadowDistance ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                nearCount++;
+                var shadow = distance > shadowReach ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 if (v.Renderer.shadowCastingMode != shadow) v.Renderer.shadowCastingMode = shadow;
 
                 bool lamps = !far;
@@ -252,9 +266,89 @@ namespace SurviveI95.Game
                 bool phoneLit = night && !far && c.OnPhone && !c.Wrecked;
                 if (phoneLit != v.PhoneLit) { v.PhoneLit = phoneLit; v.Renderer.sharedMaterials = MaterialsFor(c, phoneLit); }
             }
+            DrawBatches();
             UpdateBeams(playerS, night);
             UpdateWreckSmoke(playerS);
             UpdateObjects(road, t);
+            ViewMs = Mathf.Lerp(ViewMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
+        }
+
+        /// <summary>For tests: milliseconds spent stepping traffic (per physics step) and placing it (per frame), smoothed.</summary>
+        public float SimMs, ViewMs;
+        int nearCount; float shadowReach = ShadowDistance;
+        public float ShadowReach => shadowReach;
+
+        // ---------------------------------------------------------------- distant cars (6.5)
+
+        /// <summary>Distant cars of one model and paint, and their lamps, drawn together each frame with GPU instancing, so a
+        /// jam of hundreds costs a few draws instead of hundreds of scene objects.</summary>
+        class FarBatch { public Mesh Mesh; public Material[] Mats; public readonly List<Matrix4x4> At = new List<Matrix4x4>(); }
+        readonly Dictionary<VehicleDefinition, FarBatch[]> farCars = new Dictionary<VehicleDefinition, FarBatch[]>();
+        readonly Dictionary<Mesh, List<Matrix4x4>> farBrakes = new Dictionary<Mesh, List<Matrix4x4>>(), farTails = new Dictionary<Mesh, List<Matrix4x4>>(), farHeads = new Dictionary<Mesh, List<Matrix4x4>>();
+        public int FarDrawn { get; private set; }
+        public int FarCalls { get; private set; }
+        public int FarTris { get; private set; }
+
+        void Batch(TrafficCar c, Vector3 pos, Quaternion rot, bool night)
+        {
+            if (!farCars.TryGetValue(c.Def, out var row)) farCars[c.Def] = row = new FarBatch[Paints.Length + 1];
+            int k = c.Def.id == "taxi" ? Paints.Length : Tone(c.PaintIndex % Paints.Length);
+            var b = row[k] ??= new FarBatch { Mesh = TwoPart(c.Def.id), Mats = new[] { MaterialsFor(c, false)[0], paintMaterials[0][2] } };
+            var m = Matrix4x4.TRS(pos, rot, Vector3.one);
+            b.At.Add(m);
+            var set = sets[c.Def.id];
+            // A jam ahead is a river of brake lights; at night tail lamps and headlights too.
+            if (c.Braking) Add(farBrakes, set.Brake, m);
+            else if (night && !c.NoLights && !c.Wrecked) Add(farTails, set.Brake, m);
+            if (night && !c.NoLights && !c.Wrecked) Add(farHeads, set.HighBeam, m);
+        }
+
+        // Far off, similar paints share a batch: white and silver, the grays and black, the blues and the green, red, tan.
+        static int Tone(int paint) => paint == 1 || paint == 11 ? 0 : paint == 3 || paint == 5 ? 4 : paint == 8 || paint == 10 ? 7 : paint;
+
+        readonly Dictionary<string, Mesh> twoPart = new Dictionary<string, Mesh>();
+        /// <summary>The distant model with only two parts, the paint and everything else (glass, trim, lamps) in one dark part:
+        /// two draws per batch instead of six.</summary>
+        Mesh TwoPart(string id)
+        {
+            if (twoPart.TryGetValue(id, out var m)) return m;
+            var far = sets[id].Far;
+            m = Instantiate(far); m.name = far.name + " (two parts)";
+            var rest = new List<int>();
+            for (int i = 1; i < far.subMeshCount; i++) rest.AddRange(far.GetTriangles(i));
+            var paint = far.GetTriangles(0);
+            m.subMeshCount = 2; m.SetTriangles(paint, 0); m.SetTriangles(rest, 1);
+            twoPart[id] = m;
+            return m;
+        }
+
+        static void Add(Dictionary<Mesh, List<Matrix4x4>> d, Mesh mesh, Matrix4x4 m)
+        {
+            if (mesh == null) return;
+            if (!d.TryGetValue(mesh, out var l)) d[mesh] = l = new List<Matrix4x4>();
+            l.Add(m);
+        }
+
+        /// <summary>For tests: draw the batched distant cars (off shows what they cost).</summary>
+        public bool drawFar = true;
+
+        void DrawBatches()
+        {
+            int n = 0, calls = 0, tris = 0;
+            if (!drawFar) { foreach (var row in farCars.Values) foreach (var b in row) b?.At.Clear(); foreach (var d in new[] { farBrakes, farTails, farHeads }) foreach (var l in d.Values) l.Clear(); return; }
+            foreach (var row in farCars.Values)
+                foreach (var b in row)
+                {
+                    if (b == null || b.At.Count == 0) continue;
+                    n += b.At.Count;
+                    int subs = Mathf.Min(b.Mesh.subMeshCount, b.Mats.Length);
+                    for (int i = 0; i < subs; i++) { if (b.Mesh.GetIndexCount(i) == 0) continue; Graphics.DrawMeshInstanced(b.Mesh, i, b.Mats[i], b.At, null, ShadowCastingMode.Off, false); calls++; tris += (int)b.Mesh.GetIndexCount(i) / 3 * b.At.Count; }
+                    b.At.Clear();
+                }
+            foreach (var kv in farBrakes) { if (kv.Value.Count > 0) Graphics.DrawMeshInstanced(kv.Key, 0, red, kv.Value, null, ShadowCastingMode.Off, false); kv.Value.Clear(); }
+            foreach (var kv in farTails) { if (kv.Value.Count > 0) Graphics.DrawMeshInstanced(kv.Key, 0, tailGlow, kv.Value, null, ShadowCastingMode.Off, false); kv.Value.Clear(); }
+            foreach (var kv in farHeads) { if (kv.Value.Count > 0) Graphics.DrawMeshInstanced(kv.Key, 0, lowGlow, kv.Value, null, ShadowCastingMode.Off, false); kv.Value.Clear(); }
+            FarDrawn = n; FarCalls = calls; FarTris = tris;
         }
 
         // ---------------------------------------------------------------- things in the road (6.2)

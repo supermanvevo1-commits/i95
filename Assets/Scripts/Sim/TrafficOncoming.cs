@@ -43,7 +43,7 @@ namespace SurviveI95.Sim
             int lanes = LaneCount(s);
             int lane = truck ? oncomingRng.Next(0, Mathf.Min(2, lanes)) : Mathf.Min(lanes - 1, (int)(Mathf.Pow(OR(0f, 1f), 1.2f) * lanes));
             float lat = SouthLane(s, lane);
-            foreach (var o in Oncoming) if (Mathf.Abs(o.S - s) < 45f && Mathf.Abs(o.Lateral - lat) < 2f) return null;
+            foreach (var o in Oncoming) if (Mathf.Abs(o.S - s) < Mathf.Lerp(45f, 8f, SouthJam) && Mathf.Abs(o.Lateral - lat) < 2f) return null;
             // Faster toward the median, as on our side; trucks a little under the limit.
             float habit = truck ? OR(-6f, 2f) : OR(-3f, 9f) + lane * 1.5f;
             var c = new TrafficCar
@@ -54,7 +54,7 @@ namespace SurviveI95.Sim
                 Traits = new DriverTraits { Attention = OR(.5f, 1f), Aggression = OR(.1f, .7f), LaneDiscipline = .8f }
             };
             c.NoLights = (c.Paint * 31 + c.Id * 17) % 1000 < 12;
-            c.Desired = CruiseAt(def, habit, s); c.Speed = c.Desired;
+            c.Desired = CruiseAt(def, habit, s); c.Speed = Mathf.Min(c.Desired, SouthJamSpeed(lane, s));
             c.PrevS = s; c.PrevLateral = lat;
             Oncoming.Add(c);
             return c;
@@ -98,7 +98,7 @@ namespace SurviveI95.Sim
                 }
                 int lanes = LaneCount(c.S);
                 if (c.Lane >= lanes) c.Lane = lanes - 1; // a lane that ends: slide over (they rarely end where cars are)
-                c.Desired = CruiseAt(c.Def, c.SpeedHabit, c.S);
+                c.Desired = Mathf.Min(CruiseAt(c.Def, c.SpeedHabit, c.S), SouthJamSpeed(c.Lane, c.S)); // their own rush hour (6.5)
                 // A crash scene on our side, ahead of them: everyone over there slows to look.
                 c.Rubberneck = 0f;
                 foreach (var sc in scenes)
@@ -117,6 +117,17 @@ namespace SurviveI95.Sim
                 c.Lateral = Mathf.MoveTowards(c.Lateral, want, 1.2f * dt);
                 c.Yaw = Mathf.PI;
             }
+        }
+
+        /// <summary>In their rush hour, the speed the southbound jam allows here: waves that run back up their road (toward higher s)
+        /// at about 5 m/s, a few minutes apart.</summary>
+        float SouthJamSpeed(int lane, float s)
+        {
+            if (SouthJam <= 0f) return float.PositiveInfinity;
+            float free = MphToMs(65f), slow = MphToMs(15f), base_ = Mathf.Lerp(free, slow, SouthJam);
+            float phase = (clock - s / 5f) / 150f + lane * .13f;
+            float wave = Mathf.Sin(phase * Mathf.PI * 2f) + .35f * Mathf.Sin(phase * 3.2f * Mathf.PI * 2f);
+            return Mathf.Max(0f, base_ + wave * base_ * .85f * SouthJam);
         }
 
         /// <summary>For tests: how many southbound cars to keep; 0 empties that side now.</summary>

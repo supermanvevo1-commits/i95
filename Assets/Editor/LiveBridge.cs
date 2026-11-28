@@ -84,6 +84,8 @@ namespace SurviveI95.EditorTools
                 case "lookbench": return LookBench(a.Length > 2 ? (int)F(a, 2) : 6);
                 case "express": return car.GetComponent<TrafficManager>().Sim.ExpressSpread();
                 case "expressbench": return ExpressBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? F(a, 3) : 600f, a.Length > 4 ? F(a, 4) : 31f);
+                case "rush": return car.GetComponent<TrafficManager>().Sim.RushSpread(car.Sim.S);
+                case "rushbench": return RushBench(F(a, 2), a.Length > 3 ? F(a, 3) : 600f, a.Length > 4 ? (int)F(a, 4) : 40, a.Length > 5 ? F(a, 5) : 8f);
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
@@ -261,7 +263,11 @@ namespace SurviveI95.EditorTools
                     return $"fps={fpsN / Mathf.Max(.001f, fpsDt):F1} frames={fpsN} seconds={fpsDt:F1}";
                 case "shot": return Shot(a[2]);
                 case "traffic": return TrafficStatus(car);
-                case "trafficcount": car.GetComponent<TrafficManager>().Sim.Target = (int)F(a, 2); return "traffic target " + a[2];
+                case "trafficcount": { var tsc = car.GetComponent<TrafficManager>().Sim; tsc.BaseTarget = 0; tsc.Target = (int)F(a, 2); tsc.OncomingTarget = Mathf.RoundToInt(tsc.Target * .85f); return "traffic target " + a[2] + " (the clock no longer sets it; rushlevel brings it back)"; }
+                case "rushlevel": { var tsr = car.GetComponent<TrafficManager>(); tsr.Sim.BaseTarget = tsr.carCount; tsr.Sim.LevelOverride = F(a, 2); return "traffic level " + a[2] + (F(a, 2) <= 0f ? " (from the clock)" : " times midday"); }
+                case "batchdistance": car.GetComponent<TrafficManager>().batchDistance = F(a, 2); return "batch beyond " + a[2] + " m";
+                case "drawfar": car.GetComponent<TrafficManager>().drawFar = a[2] == "on"; return "draw far " + a[2];
+                case "fardrawn": { var tmf = car.GetComponent<TrafficManager>(); return FormattableString.Invariant($"distant cars drawn in batches: {tmf.FarDrawn} in {tmf.FarCalls} draws, {tmf.FarTris / 1000} k triangles, sim {tmf.SimMs:F2} ms a step, placing {tmf.ViewMs:F2} ms a frame, physics steps per second {1f / Time.fixedDeltaTime:F0}, shadows to {tmf.ShadowReach:F0} m"); }
                 case "tailgate": // seconds lane: rides the bumper of whatever is ahead at that many seconds of gap, braking a quarter second late, as a person would
                 {
                     var tm = car.GetComponent<TrafficManager>();
@@ -656,6 +662,36 @@ namespace SurviveI95.EditorTools
             return text;
         }
 
+        /// <summary>
+        /// 6.5: traffic at a rush-hour level (a multiple of the midday count) with the window crawling at the given speed,
+        /// as the player would in it. Samples the speeds near the window every 10 s: how slow, how many stopped, how much it
+        /// swings (stop-and-go), and what it costs to simulate.
+        /// </summary>
+        static string RushBench(float level, float seconds, int baseCars, float windowMs)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, 17) { BaseTarget = baseCars, LevelOverride = level, IncidentsPerHour = 0f };
+            const float dt = 1f / 60f; float anchor = 30000f;
+            var speeds = new System.Collections.Generic.List<float>(); int stoppedSamples = 0, samples = 0, carsMax = 0;
+            var watch = System.Diagnostics.Stopwatch.StartNew(); int steps = Mathf.RoundToInt(seconds / dt);
+            for (int i = 0; i < steps; i++)
+            {
+                // The window rides with the traffic around it, as a player stuck in it would (windowMs is where it starts).
+                if (i % 30 == 0 && i > 0) { float wsp = 0f; int wn = 0; foreach (var c in sim.Cars) if (Mathf.Abs(c.S - anchor) < 60f) { wsp += c.Speed; wn++; } if (wn > 0) windowMs = Mathf.Lerp(windowMs, wsp / wn, .3f); }
+                anchor += windowMs * dt;
+                sim.Step(dt, null, anchor, windowMs);
+                carsMax = Mathf.Max(carsMax, sim.Cars.Count + sim.Oncoming.Count);
+                if (i < 60 * 60 || i % 600 != 0) continue;
+                float sp = 0f; int n = 0;
+                foreach (var c in sim.Cars) if (Mathf.Abs(c.S - anchor) < 150f) { sp += c.Speed; n++; samples++; if (c.Speed < 1f) stoppedSamples++; }
+                if (n > 0) speeds.Add(sp / n * 2.237f);
+            }
+            watch.Stop();
+            float lo = 999f, hi = 0f, sum = 0f; foreach (var v in speeds) { lo = Mathf.Min(lo, v); hi = Mathf.Max(hi, v); sum += v; }
+            var trace = new System.Text.StringBuilder(); for (int k = 0; k < speeds.Count && k < 40; k++) trace.Append(speeds[k].ToString("F0")).Append(' ');
+            return FormattableString.Invariant($"level={level:F1} target={sim.Target} cars={sim.Cars.Count} south={sim.Oncoming.Count} (max both {carsMax}) jam={sim.Jam:F2} window={windowMs * 2.237f:F0}mph: speed near the window avg={sum / Mathf.Max(1, speeds.Count):F0} min={lo:F0} max={hi:F0} mph, stopped {100f * stoppedSamples / Mathf.Max(1, samples):F0}% | every 10 s: {trace}| msPerStep={watch.Elapsed.TotalMilliseconds / steps:F3} | crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? " | " + string.Join(" ; ", sim.CrashLog) : "")}");
+        }
         /// <summary>
         /// 6.4: traffic along the 95 Express stretch with the window moving at the given speed (m/s; slow means a jam to price),
         /// sampling the toll, speeds in and out of the express lanes, entries, exits and cuts through the poles.
