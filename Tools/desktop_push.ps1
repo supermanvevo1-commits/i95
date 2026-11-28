@@ -6,6 +6,11 @@ Add-Type @"
 using System; using System.Runtime.InteropServices;
 public class W { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+[DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }
 "@
 $p = Get-Process GitHubDesktop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
@@ -14,12 +19,23 @@ if (-not $p) {
   Start-Process $exe.FullName; Start-Sleep 8
   $p = Get-Process GitHubDesktop | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 }
-# Alt tap lets this process take the foreground.
-[W]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [W]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
-[W]::ShowWindow($p.MainWindowHandle, 3) | Out-Null
-[W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
-Start-Sleep 2
-if ($Send) { [System.Windows.Forms.SendKeys]::SendWait("^p"); Start-Sleep 8 }
+$h = $p.MainWindowHandle
+# Windows often refuses to hand the foreground over; joining the current foreground thread's input and an Alt tap get around it.
+$front = $false
+for ($try = 0; $try -lt 3 -and -not $front; $try++) {
+  $t1 = [W]::GetWindowThreadProcessId([W]::GetForegroundWindow(), [IntPtr]::Zero); $t2 = [W]::GetCurrentThreadId()
+  [W]::AttachThreadInput($t2, $t1, $true) | Out-Null
+  [W]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [W]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
+  [W]::ShowWindow($h, 6) | Out-Null; [W]::ShowWindow($h, 9) | Out-Null; [W]::ShowWindow($h, 3) | Out-Null
+  [W]::BringWindowToTop($h) | Out-Null
+  [W]::SetForegroundWindow($h) | Out-Null
+  [W]::AttachThreadInput($t2, $t1, $false) | Out-Null
+  Start-Sleep 2
+  # Only press Ctrl+P if GitHub Desktop really is in front: in Unity, Ctrl+P toggles Play mode.
+  $front = [W]::GetForegroundWindow() -eq $h
+}
+"GitHub Desktop in front: $front"
+if ($Send -and $front) { [System.Windows.Forms.SendKeys]::SendWait("^p"); Start-Sleep 8 }
 $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)

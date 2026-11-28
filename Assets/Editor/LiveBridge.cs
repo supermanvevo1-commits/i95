@@ -78,6 +78,7 @@ namespace SurviveI95.EditorTools
                 case "play": EditorApplication.isPlaying = true; return "entering play";
                 case "stop": PlayerCar.AutoDriver = null; EditorApplication.isPlaying = false; return "stopping";
                 case "lanesort": TrafficSim.LaneSorting = a[2] == "on"; return "lane sorting " + a[2];
+                case "phonebrake": return PhoneBrakeBench(a.Length > 2 ? F(a, 2) : 1.6f, a.Length > 3 && a[3] == "trace");
                 case "trafficbench": return TrafficBench(F(a, 2), (int)F(a, 3), a.Length > 4 ? F(a, 4) : 31f, a.Length > 5 ? (int)F(a, 5) : 95, a.Length > 6 ? (Season)Enum.Parse(typeof(Season), a[6], true) : Season.Winter);
                 case "rebuild": if (EditorApplication.isPlaying) return "ERROR stop first"; FloridaSliceBuilder.Build(); return "rebuilt";
                 case "steerbench": // [car] [keyTap keyBuild]: keyboard steering compared across laws, without rendering
@@ -276,6 +277,23 @@ namespace SurviveI95.EditorTools
                         return input;
                     };
                     return "tailgating at " + headway + " s";
+                }
+                case "phones": return car.GetComponent<TrafficManager>().Sim.PhoneSpread();
+                case "phoneahead": // [seconds] [max distance]: puts the nearest car ahead on the phone (6.1)
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim; TrafficCar best = null;
+                    float within = a.Length > 3 ? F(a, 3) : 150f;
+                    foreach (var o in ts.Cars) if (!o.Wrecked && o.Def.category != "motorcycle" && o.S > car.Sim.S + 8f && o.S < car.Sim.S + within && (best == null || o.S < best.S)) best = o;
+                    if (best == null) return "no car ahead";
+                    ts.ForcePhone(best, a.Length > 2 ? F(a, 2) : 60f);
+                    return $"car {best.Id} {best.Def.id} lane {best.Lane} {best.S - car.Sim.S:F0} m ahead is on the phone";
+                }
+                case "phonecar": // id: what that driver is doing right now
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim;
+                    foreach (var o in ts.Cars)
+                        if (o.Id == (int)F(a, 2)) return FormattableString.Invariant($"onPhone={o.OnPhone} left={o.PhoneLeft:F1} eyesDown={o.EyesDown} offLane={o.Lateral - ts.LaneCenter(o.S, o.Lane):F2} mph={o.Speed * DriveSim.MetersPerSecondToMph:F1} desiredMph={o.Desired * DriveSim.MetersPerSecondToMph:F1} lane={o.Lane} gap={o.S - car.Sim.S:F0} accel={o.Accel:F2}");
+                    return "no such car";
                 }
                 case "tailstats": { var ts = car.GetComponent<TrafficManager>().Sim; return $"runOvers={ts.RunOvers} maxRidden={ts.MaxRidden:F1}s backSeen={ts.BackPlayerSeen} ridden={ts.RiddenSeen} taps={ts.TailTapsGiven} brakeChecks={ts.TailBrakeChecks} slowdowns={ts.TailSlowdowns} yields={ts.Yields} crashes={ts.CrashesWithPlayer} pullovers={ts.PullOvers} | {ts.LastHit}"; }
                 case "cruise": // mph lane: stays in lane and brakes for traffic, like a careful driver
@@ -514,9 +532,50 @@ namespace SurviveI95.EditorTools
                 foreach (var c in sim.Cars) if (c.Speed < 3f) { jams++; if (jams % 25 == 1) stops.AppendLine(FormattableString.Invariant($"t={i / 60} {c.Def.id} {c.Kind} s={c.S:F0} d={c.S - anchor:F0} lane={c.Lane} laneCount={sim.LaneCount(c.S)} ahead400={sim.LaneCount(c.S + 400f)} lanes={path.Lanes(c.S):F2} v={c.Speed:F1} desired={c.Desired:F1}")); }
             }
             watch.Stop();
-            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}");
+            string res = FormattableString.Invariant($"seconds={seconds:F0} target={cars} avgCars={totalCars / Mathf.Max(1f, seconds):F1} under90pct={under} unprovoked={sim.UnprovokedCrashes} chain={sim.ChainCrashes} stoppedCarSamples={jams} laneChanges={sim.LaneChanges} signaled={sim.LaneChangesSignaled} spawned={sim.Spawned} msPerStep={watch.Elapsed.TotalMilliseconds / steps:F4} campersInLeftLane={100f * campersLeft / Mathf.Max(1, campers):F0}pct trucksInLeftLane={100f * trucksLeft / Mathf.Max(1, trucks):F1}pct\n  lanes: {sim.LaneSpeeds()}\n  ages: {sim.AgeSpread()}\n  plates: {sim.PlateSpread()}\n  profiles: {sim.ProfileSpread()}\n  phones: {sim.PhoneSpread()}");
             File.WriteAllText(Path.Combine(Dir, "trafficbench.txt"), res + "\n" + stops);
             return res;
+        }
+
+        /// <summary>
+        /// 6.1: a car ahead brakes hard (5 m/s², from 56 to 30 mph) while the driver behind, following at the given headway,
+        /// watches the road or has just looked down at the phone for 1, 2 or 3 s. Reports when they first brake, how hard, and
+        /// the closest they come. No rendering, no player.
+        /// </summary>
+        static string PhoneBrakeBench(float headway, bool trace = false)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var defs = SurviveI95.Data.GameData.LoadVehicles();
+            var sedan = defs.vehicles.Find(v => v.id == "sedan");
+            var sb = new System.Text.StringBuilder();
+            foreach (float look in new[] { 0f, 1f, 2f, 3f })
+            {
+                var sim = new TrafficSim(path, defs, chapter, 5) { Target = 0 };
+                const float dt = 1f / 60f, v0 = 25f, s0 = 42400f;
+                sim.Step(dt, null, s0, v0); // the first step clears and fills the window, so cars go in after it
+                var lead = sim.Create(sedan, DriverKind.Normal, s0 + v0 * headway + 4.8f, 1, v0, TrafficSim.FindProfile("everyday"));
+                var back = sim.Create(sedan, DriverKind.Normal, s0, 1, v0, TrafficSim.FindProfile("everyday"));
+                // The follower's own following distance comes from aggression (Headway in TrafficSim): solved for the asked headway.
+                float aggr = Mathf.Clamp01((1.75f + .25f * .35f - headway) / .85f);
+                foreach (var c in new[] { lead, back }) { c.Desired = c == back ? v0 * 1.12f : v0; c.HoldDesired = true; c.StayInLane = true; c.Traits = new DriverTraits { Attention = .75f, Aggression = aggr, LaneDiscipline = .8f }; c.Skill = .75f; c.PhoneShare = 0f; }
+                const float Settle = 12f; // the follower settles into their own following distance first
+                float t = 0f, onset = -1f, minGap = 999f, maxDecel = 0f, leadV = v0, startGap = 0f, startV = v0; bool braking = false, around = false;
+                for (int i = 0; i < 60 * 30; i++, t += dt)
+                {
+                    if (!braking && t >= Settle) { braking = true; startGap = lead.S - back.S - 4.8f; startV = back.Speed; if (look > 0f) sim.ForcePhone(back, 30f, look); }
+                    sim.Step(dt, null, back.S, back.Speed);
+                    if (braking) leadV = Mathf.Max(13.4f, leadV - 5f * dt); // a sudden slowdown ahead: 56 to 30 mph at half a g
+                    lead.Speed = leadV; lead.Braking = braking;
+                    float gap = lead.S - back.S - 4.8f;
+                    if (trace && look >= 3f && braking && i % 12 == 0) sb.Append(FormattableString.Invariant($"[t={t - Settle:F1} gap={gap:F1} close={back.Speed - lead.Speed:F1} a={back.Accel:F1} down={back.EyesDown} lat={back.Lateral - lead.Lateral:F2}] "));
+                    if (Mathf.Abs(back.Lateral - lead.Lateral) > 1.8f) around = true; // steered into the next lane instead
+                    if (braking && !around) { minGap = Mathf.Min(minGap, gap); maxDecel = Mathf.Max(maxDecel, -back.Accel); if (onset < 0f && back.Accel < -1.1f) onset = t - Settle; }
+                    if (braking && t > Settle + 12f) break;
+                }
+                sb.Append(FormattableString.Invariant($"lookDown={look:F0}s: gapAtStart={startGap:F1}m ({startGap / Mathf.Max(1f, startV):F1}s) brakesAfter={onset:F2}s hardest={maxDecel / 9.81f:F2}g closest={minGap:F1}m{(around ? " (went around)" : "")} crashes={sim.UnprovokedCrashes + sim.ChainCrashes} scares={sim.PhoneScares} | "));
+            }
+            return $"headway {headway:F1}s: " + sb;
         }
 
         // Lists separate mesh pieces around the center console, used to locate parts fused into larger meshes.

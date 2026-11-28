@@ -27,7 +27,7 @@ namespace SurviveI95.Game
         {
             public GameObject Root; public MeshFilter Filter; public MeshRenderer Renderer;
             public GameObject SignalLeft, SignalRight, Brake, High, Tail, Low;
-            public TrafficModels.Set Set; public bool IsFar, Used;
+            public TrafficModels.Set Set; public bool IsFar, Used, PhoneLit;
             public AudioSource Horn;
             public void Lamp(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
         }
@@ -37,8 +37,8 @@ namespace SurviveI95.Game
         Transform root;
         readonly Dictionary<string, TrafficModels.Set> sets = new Dictionary<string, TrafficModels.Set>();
         readonly Dictionary<string, Stack<View>> free = new Dictionary<string, Stack<View>>();
-        Material[][] paintMaterials;
-        Material[] taxi;
+        Material[][] paintMaterials, phoneMaterials;
+        Material[] taxi, taxiPhone;
         Material amber, red, white, tailGlow, lowGlow;
         DayNight dayNight; readonly Light[] beams = new Light[10];
         AudioClip carHorn, carHornLong, airHorn, airHornLong;
@@ -83,10 +83,19 @@ namespace SurviveI95.Game
             var trim = Surface(lit, new Color(.72f, .73f, .74f), .55f, .2f);
             var head = Surface(lit, new Color(.85f, .86f, .8f), .8f);
             var tail = Surface(lit, new Color(.3f, .015f, .02f), .7f);
-            Material[] Set(Material paint) => new[] { paint, glass, dark, trim, head, tail };
-            paintMaterials = new Material[Paints.Length][];
-            for (int i = 0; i < Paints.Length; i++) paintMaterials[i] = Set(Surface(lit, Paints[i], .62f, .1f));
-            taxi = Set(Surface(lit, new Color(.85f, .55f, .03f), .62f, .1f));
+            // At night a phone screen lights the cabin a cold blue-white you can see through the glass (6.1).
+            var phoneGlass = Surface(lit, new Color(.05f, .07f, .09f), .9f);
+            phoneGlass.EnableKeyword("_EMISSION"); phoneGlass.SetColor("_EmissionColor", new Color(.022f, .038f, .075f)); // faint: a screen, not a dome light
+            phoneGlass.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            Material[] Set(Material paint, Material g) => new[] { paint, g, dark, trim, head, tail };
+            paintMaterials = new Material[Paints.Length][]; phoneMaterials = new Material[Paints.Length][];
+            for (int i = 0; i < Paints.Length; i++)
+            {
+                var paint = Surface(lit, Paints[i], .62f, .1f);
+                paintMaterials[i] = Set(paint, glass); phoneMaterials[i] = Set(paint, phoneGlass);
+            }
+            var taxiPaint = Surface(lit, new Color(.85f, .55f, .03f), .62f, .1f);
+            taxi = Set(taxiPaint, glass); taxiPhone = Set(taxiPaint, phoneGlass);
             amber = Glow(CarLamps.Amber); red = Glow(CarLamps.Red); white = Glow(CarLamps.White); // the same lit colors as the player car
             tailGlow = Glow(CarLamps.DimRed); lowGlow = Glow(CarLamps.White * .8f); // lights on at night: tail lamps dimmer than the brake
         }
@@ -105,10 +114,13 @@ namespace SurviveI95.Game
             if (!free.TryGetValue(c.Def.id, out var stack)) free[c.Def.id] = stack = new Stack<View>();
             View v = stack.Count > 0 ? stack.Pop() : Make(c);
             v.Root.SetActive(true);
-            v.Used = false;
-            v.Renderer.sharedMaterials = c.Def.id == "taxi" ? taxi : paintMaterials[c.PaintIndex % paintMaterials.Length];
+            v.Used = false; v.PhoneLit = false;
+            v.Renderer.sharedMaterials = MaterialsFor(c, false);
             return v;
         }
+
+        Material[] MaterialsFor(TrafficCar c, bool phone) =>
+            c.Def.id == "taxi" ? (phone ? taxiPhone : taxi) : (phone ? phoneMaterials : paintMaterials)[c.PaintIndex % paintMaterials.Length];
 
         View Make(TrafficCar c)
         {
@@ -234,6 +246,8 @@ namespace SurviveI95.Game
                 bool lightsOn = night && !c.NoLights && !c.Wrecked;
                 v.Lamp(v.Tail, lightsOn && !c.Braking); // the brake lamp is the brighter one over it
                 v.Lamp(v.Low, lightsOn && !c.FlashingHighBeams);
+                bool phoneLit = night && !far && c.OnPhone && !c.Wrecked;
+                if (phoneLit != v.PhoneLit) { v.PhoneLit = phoneLit; v.Renderer.sharedMaterials = MaterialsFor(c, phoneLit); }
             }
             UpdateBeams(playerS, night);
             UpdateWreckSmoke(playerS);

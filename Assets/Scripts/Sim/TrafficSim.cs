@@ -45,6 +45,8 @@ namespace SurviveI95.Sim
         public float SpeedHabit;
         /// <summary>Keeps Desired as set, ignoring the limit. For tests that place a car at a fixed speed.</summary>
         public bool HoldDesired;
+        /// <summary>For tests: never changes lanes.</summary>
+        public bool StayInLane;
         /// <summary>Who tends to drive this kind of vehicle, which shifted this driver's traits.</summary>
         public DriverProfile Profile;
         internal float RaceLeft, TapLeft, Age, GapSum;
@@ -76,6 +78,14 @@ namespace SurviveI95.Sim
         internal bool AngryFlash, CutIn, FlippedOff, RamNoticed, TightFollow;
         /// <summary>Seconds left of a skilled chaser speeding off after getting their gesture in (6.0b).</summary>
         internal float PeelLeft;
+        /// <summary>On the phone (6.1): seconds left of this stretch of texting. EyesDown while looking at the screen.</summary>
+        public float PhoneLeft;
+        public bool EyesDown;
+        public bool OnPhone => PhoneLeft > 0f;
+        /// <summary>Share of their driving time this driver spends on the phone (0 for most).</summary>
+        public float PhoneShare;
+        internal float PhoneNext, PhoneGlance, PhoneDrift, PhoneDriftTarget, PhoneDriftRate, PhoneHeldAccel, PhoneHeard, PhoneSlow = 1f;
+        internal bool PhoneHold, PhoneSeen, PhoneJerk;
 
         public bool Changing => ChangeDuration > 0f && ChangeTime < ChangeDuration;
         public int PaintIndex => Paint;
@@ -113,6 +123,7 @@ namespace SurviveI95.Sim
         {
             this.path = path;
             rng = new System.Random(seed);
+            phoneRng = new System.Random(seed * 7919 + 13);
             foreach (var row in chapter.mix)
             {
                 var def = catalog.vehicles.Find(v => v.id == row.id);
@@ -212,6 +223,7 @@ namespace SurviveI95.Sim
             c.Desired = CruiseAt(def, c.SpeedHabit, s);
             if (kind == DriverKind.Camper && rng.NextDouble() > .33) c.Patience = Rand(10f, 45f);
             c.Temper = PickTemper(def, kind, c.Traits, profile.temper);
+            PickPhone(c);
             c.Speed = speed >= 0f ? speed : c.Desired;
             c.Lateral = LaneCenter(s, lane);
             c.PrevS = c.S; c.PrevLateral = c.Lateral;
@@ -440,17 +452,17 @@ namespace SurviveI95.Sim
                 float push = backPlayer ? 1f + (PlayerHorn ? 2f : 0f) + (PlayerFlash ? 1.5f : 0f) : 1f;
                 c.Pressured = backGap < Mathf.Max(12f, c.Speed * .9f) && backV > c.Speed - 1f ? c.Pressured + dt * push : Mathf.Max(0f, c.Pressured - dt * .5f);
             }
-            else Yielding(c, backGap, backV, backPlayer, dt);
-            Tailgated(c, backGap, backPlayer, dt);
+            else if (!c.EyesDown) Yielding(c, backGap, backV, backPlayer, dt); // looking at the phone, nobody checks the mirror
+            if (!c.EyesDown) Tailgated(c, backGap, backPlayer, dt);
             if (Mathf.Abs(c.Lateral - laneCenter) > .4f)
             {
                 Scan(i, c.Lateral, c.Width, out float g2, out float v2, out _, out _, out var l2);
                 if (g2 < gap) { gap = g2; leadV = v2; leader = l2; leadPlayer = scanLeadPlayer; }
             }
 
-            // Reactions lag by a moment, more for an inattentive driver.
+            // Reactions lag by a moment, more for an inattentive driver, and more again with a phone in hand (6.1).
             c.ReactionLeft -= dt;
-            if (c.ReactionLeft <= 0f || c.SeenLeadSpeed < 0f) { c.SeenLeadSpeed = float.IsInfinity(gap) ? -1f : leadV; c.ReactionLeft = .1f + (1f - c.Traits.Attention) * .7f; }
+            if ((c.ReactionLeft <= 0f && !c.EyesDown) || c.SeenLeadSpeed < 0f) { c.SeenLeadSpeed = float.IsInfinity(gap) ? -1f : leadV; c.ReactionLeft = .1f + (1f - c.Traits.Attention) * .7f + (c.OnPhone ? .5f : 0f); }
             float seen = c.SeenLeadSpeed >= 0f ? c.SeenLeadSpeed : leadV;
 
             // A lane that ends behaves like a parked car at its end.
@@ -466,6 +478,8 @@ namespace SurviveI95.Sim
             if (!c.HoldDesired) c.Desired = c.Regular != null ? CruiseFor(c.Regular, c.S) : CruiseAt(c, c.S);
             // Slowing down on a tailgater to make the point (regulars with a grudge do this in Personal).
             if (c.Regular == null && c.BlockLeft > 0f) { c.BlockLeft -= dt; c.Desired = Mathf.Min(c.Desired, c.BlockSpeed); }
+            StepPhone(c, i, dt, near);
+            if (c.OnPhone && !c.HoldDesired) c.Desired *= c.PhoneSlow; // texting drivers drift a few mph under their usual pace
             if (c.PullingOver) PullOver(c, dt);
             else if (near) cap = Personal(c, gap, leadPlayer, backGap, backPlayer, dt);
             if (near) Challenge(c, dt);
@@ -475,6 +489,7 @@ namespace SurviveI95.Sim
             if (!float.IsInfinity(gap) && gap < 80f && c.Speed > 15f) { c.GapSum += gap / c.Speed; c.GapSamples++; }
 
             float a = c.TightFollow && leadPlayer ? Idm(c.Speed, c.Desired, MaxAccel(c), 2.6f, .35f, 1.5f, gap, seen) : AccelFor(c, gap, seen);
+            a = PhoneAccel(c, a);
             a = BrakeTaps(c, a, dt);
             if (c.TailTapLeft > 0f) { c.TailTapLeft -= dt; a = Mathf.Min(a, -1.8f); } // a warning tap: brake lights, a little slowing
             if (endGap < 160f) a = Mathf.Min(a, AccelFor(c, endGap, 0f));
@@ -486,7 +501,11 @@ namespace SurviveI95.Sim
 
             // However distracted, the car in front eventually gets through to them.
             float closing = c.Speed - leadV;
-            if (!ramming && !float.IsInfinity(gap) && (gap < c.Speed * .22f + 1f || (closing > 1f && gap / closing < 1.7f))) a = Mathf.Min(a, -Mathf.Lerp(5f, 8.5f, Mathf.Clamp01(closing / 14f)));
+            if (!ramming && !float.IsInfinity(gap) && (gap < c.Speed * .22f + 1f || (closing > 1f && gap / closing < 1.7f)))
+            {
+                a = Mathf.Min(a, -Mathf.Lerp(5f, 8.5f, Mathf.Clamp01(closing / 14f)));
+                if (c.OnPhone && closing > 3f) PhoneScare(c); // a near miss puts the phone down
+            }
             if (near) Judge(c, a, gap, leadPlayer, backGap, backPlayer, dt);
 
             c.Accel = Mathf.Clamp(a, -9f, MaxAccel(c));
@@ -518,6 +537,7 @@ namespace SurviveI95.Sim
             }
             c.Signal = 0;
             if (c.Cooldown > 0f) return;
+            if (c.OnPhone && !laneEnding || c.StayInLane) return; // a texter stays put unless their lane is running out
 
             int lanes = LaneCount(c.S);
             int maxLane = (int)MaxLaneFor(c.Kind, lanes);
@@ -667,7 +687,7 @@ namespace SurviveI95.Sim
             else { c.ShoveLeft = 0f; c.OffsetVelocity += ((c.ShoulderOffset - c.Offset) * 3f - c.OffsetVelocity * 3.2f) * dt; }
             c.Offset += c.OffsetVelocity * dt;
             // Everyone sways a little in the lane; inattentive and unskilled drivers sway more, and now and then drift onto the line.
-            float drift = Mathf.Sin(clock * .55f + c.Phase) * ((1f - c.Traits.Attention) * .32f + (1f - c.Skill) * .2f + (Chasing(c) && Style(c.Regular) == ChaseStyle.Sloppy ? .45f : 0f)) + WanderOffset(c, dt);
+            float drift = Mathf.Sin(clock * .55f + c.Phase) * ((1f - c.Traits.Attention) * .32f + (1f - c.Skill) * .2f + (Chasing(c) && Style(c.Regular) == ChaseStyle.Sloppy ? .45f : 0f)) + WanderOffset(c, dt) + c.PhoneDrift;
             float lat = LaneCenter(c.S, c.Lane) + from + drift + c.Offset;
             float side = (lat - c.Lateral) / Mathf.Max(.001f, dt);
             c.Lateral = lat;
