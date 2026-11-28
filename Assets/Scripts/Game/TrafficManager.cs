@@ -55,6 +55,9 @@ namespace SurviveI95.Game
             carHorn = MakeHorn(.38f, 415f, 518f); carHornLong = MakeHorn(1.3f, 415f, 518f);
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
+            // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
+            var trip = GetComponent<Trip>(); if (trip != null) Sim.TollCharged = trip.PayToll;
+            if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
             MakeMaterials();
             // Build every model up front: making one mid-drive would show up as a hitch.
             foreach (var row in chapter.mix)

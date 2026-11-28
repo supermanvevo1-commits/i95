@@ -35,6 +35,10 @@ for ($try = 0; $try -lt 3 -and -not $front; $try++) {
   $front = [W]::GetForegroundWindow() -eq $h
 }
 "GitHub Desktop in front: $front"
+# The Alt tap above can leave Alt held down; then Ctrl+P arrives as Ctrl+Alt+P, which opens GitHub Desktop's pull request
+# preview instead of pushing (seen 2026-11-28). Release Alt (both sides), Ctrl and Shift before pressing anything.
+foreach ($k in 0x12, 0xA4, 0xA5, 0x11, 0x10) { [W]::keybd_event([byte]$k, 0, 2, [UIntPtr]::Zero) }
+Start-Sleep -Milliseconds 200
 if ($Send -and $front) { [System.Windows.Forms.SendKeys]::SendWait("^p"); Start-Sleep 8 }
 $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height

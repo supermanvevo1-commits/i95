@@ -82,6 +82,8 @@ namespace SurviveI95.EditorTools
                 case "incidentbench": return IncidentBench((IncidentKind)Enum.Parse(typeof(IncidentKind), a[2], true), a.Length > 3 ? (int)F(a, 3) : 20, a.Length > 4 ? (int)F(a, 4) : 60, a.Length > 5 ? (int)F(a, 5) : 1, a.Length > 6 && a[6] == "trace");
                 case "chainbench": return ChainBench(a.Length > 2 ? F(a, 2) : .75f);
                 case "lookbench": return LookBench(a.Length > 2 ? (int)F(a, 2) : 6);
+                case "express": return car.GetComponent<TrafficManager>().Sim.ExpressSpread();
+                case "expressbench": return ExpressBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? F(a, 3) : 600f, a.Length > 4 ? F(a, 4) : 31f);
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
@@ -654,6 +656,27 @@ namespace SurviveI95.EditorTools
             return text;
         }
 
+        /// <summary>
+        /// 6.4: traffic along the 95 Express stretch with the window moving at the given speed (m/s; slow means a jam to price),
+        /// sampling the toll, speeds in and out of the express lanes, entries, exits and cuts through the poles.
+        /// </summary>
+        static string ExpressBench(int cars, float seconds, float windowMs)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, 33) { Target = cars, IncidentsPerHour = 0f };
+            if (path.Express.Count == 0) return "no 95 Express on this road";
+            const float dt = 1f / 60f; float anchor = path.Express[0].From + 800f, tollSum = 0f, tollMax = 0f; int n = 0, wrongSide = 0;
+            for (int i = 0; i < Mathf.RoundToInt(seconds / dt); i++)
+            {
+                anchor += windowMs * dt;
+                if (anchor > path.Express[0].To - 1500f) anchor = path.Express[0].From + 800f;
+                sim.Step(dt, null, anchor, windowMs);
+                if (i % 600 != 0 || i == 0) continue;
+                n++; tollSum += sim.Toll; tollMax = Mathf.Max(tollMax, sim.Toll);
+            }
+            return FormattableString.Invariant($"cars={cars} window={windowMs * 2.237f:F0}mph: toll avg=${tollSum / Mathf.Max(1, n):0.00} max=${tollMax:0.00} | {sim.ExpressSpread()} | crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? " | " + string.Join(" ; ", sim.CrashLog) : "")}");
+        }
         /// <summary>
         /// 6.3: traffic through one work zone, the window held just before it, for that many seconds. Samples how many are
         /// inside, their speed, anyone still in the closed lane, a queue before the taper, crashes.

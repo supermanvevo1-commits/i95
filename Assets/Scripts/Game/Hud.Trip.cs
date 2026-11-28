@@ -74,7 +74,7 @@ namespace SurviveI95.Game
                 ("Arrived", $"{trip.Clock(trip.ArriveMinutes)}  (expected {trip.Due})"),
                 ("Drive", $"{Mathf.FloorToInt(trip.ArriveMinutes)} min {Mathf.FloorToInt(trip.ArriveMinutes * 60f % 60f):00} s  ·  {trip.Miles:0.0} mi  ·  avg {avg} mph  ·  top {trip.TopMph:0}"),
                 ("Crashes", trip.Crashes == 0 ? "None" : trip.Crashes.ToString() + (trip.Missed ? "  ·  missed the exit" : "")),
-                ("Gas", $"{trip.GallonsUsed:0.00} gal  ·  ${gasCost:0.00} at ${trip.Plan.gasPrice:0.00}"),
+                (trip.Tolls > 0f ? "Gas and tolls" : "Gas", $"{trip.GallonsUsed:0.00} gal  ·  ${gasCost:0.00} at ${trip.Plan.gasPrice:0.00}" + (trip.Tolls > 0f ? $"  ·  95 Express ${trip.Tolls:0.00}" : "")),
                 ("If a trooper had clocked you", trip.Ticket(out _)),
                 ("Money left", $"${trip.Money:0.00}" + (fine <= 0f ? "" : trip.Money - fine >= 0f ? $"   (${trip.Money - fine:0.00} after that ticket)" : $"   (that ticket: ${fine - trip.Money:0.00} short)")),
             };

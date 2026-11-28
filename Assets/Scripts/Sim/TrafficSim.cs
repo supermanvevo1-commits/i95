@@ -97,6 +97,9 @@ namespace SurviveI95.Sim
         internal float EvadedAt = -99f, CauseLeft, SurpriseLeft, SurpriseHeld, SuddenLeft, SuddenAccel, RunOffRate, ObjectReact;
         internal object SurpriseFrom;
         internal bool WasDown, Hurry, Alert;
+        /// <summary>95 Express (6.4): wants in at the next gap, wants out, is cutting through the poles; until where they stay in.</summary>
+        internal bool WantsIn, WantsOut, CutPoles;
+        internal float ExpressUntil, GapDecided = -1f;
         /// <summary>Drifting out of the lane toward the edge (+1 right, -1 left) until the rumble strip wakes them.</summary>
         internal int RunOff, SeenObject, LastObject;
 
@@ -240,6 +243,7 @@ namespace SurviveI95.Sim
             if (kind == DriverKind.Camper && rng.NextDouble() > .33) c.Patience = Rand(10f, 45f);
             c.Temper = PickTemper(def, kind, c.Traits, profile.temper);
             PickPhone(c);
+            if (RunAt(s) != null && lane >= FirstExpressLane(s)) c.ExpressUntil = s + CR(3000f, 16000f); // already in the toll lanes
             c.Speed = speed >= 0f ? speed : c.Desired;
             c.Lateral = LaneCenter(s, lane);
             c.PrevS = c.S; c.PrevLateral = c.Lateral;
@@ -286,6 +290,9 @@ namespace SurviveI95.Sim
             if (kind == DriverKind.Camper && lanes >= 2) lane = lanes - 1;
             else if (kind == DriverKind.Truck) lane = rng.Next(0, Mathf.Min(2, lanes));
             else lane = Mathf.Min(lanes - 1, (int)(Mathf.Pow(Rand(0f, 1f), 1.25f) * lanes));
+            // On 95 Express, the toll lanes get their share of drivers (more when the regular lanes crawl), and a left-lane camper
+            // camps in the leftmost regular lane: nobody pays to sit at 55 (6.4).
+            if (RunAt(s) != null && lane >= FirstExpressLane(s) && (kind == DriverKind.Camper || !Chance(.2f + .5f * Congestion))) lane = Mathf.Max(0, FirstExpressLane(s) - 1);
             // A lane that ends right here would make the driver's first move an emergency.
             while (lane > 0 && !float.IsInfinity(LaneEnd(s, lane, LaneEndLook + 300f))) lane--;
             if (!float.IsInfinity(LaneEnd(s, lane, LaneEndLook + 300f))) { if (lane + 1 >= lanes || !float.IsInfinity(LaneEnd(s, lane + 1, LaneEndLook + 300f))) return false; lane++; } // a closed right lane
@@ -390,6 +397,7 @@ namespace SurviveI95.Sim
             StepObjects(dt, anchor);
             FindScenes();
             StepOncoming(dt, anchor);
+            StepExpress(dt, anchor);
             for (int i = 0; i < Cars.Count; i++)
             {
                 var c = Cars[i];
@@ -523,6 +531,7 @@ namespace SurviveI95.Sim
             WatchScenes(c, i, dt, ref avoid);
             if (avoid >= 0 && c.WantLane < 0 && !c.PullingOver) c.WantLane = avoid;
             StepRunOff(c, dt);
+            ExpressPlan(c, i, dt);
             // For tests: how long this driver has been around, and the gap they keep when following at speed.
             c.Age += dt;
             if (!float.IsInfinity(gap) && gap < 80f && c.Speed > 15f) { c.GapSum += gap / c.Speed; c.GapSamples++; }
@@ -595,6 +604,7 @@ namespace SurviveI95.Sim
                 int to = c.Lane + dir;
                 if (to < 0 || to > maxLane) continue;
                 if (!float.IsInfinity(LaneEnd(c.S, to, LaneEndLook))) continue; // never into a lane that ends (or is closed) ahead
+                if (!ExpressAllows(c, to)) continue; // the 95 Express poles (6.4)
                 if (!Allowed(c, i, to, laneEnding || c.Hurry, out float newAccel)) continue;
                 float score = Score(c, dir, newAccel - currentAccel, laneEnding, lanes);
                 if (score > bestScore) { bestScore = score; best = to; }
@@ -688,6 +698,7 @@ namespace SurviveI95.Sim
 
         void StartChange(TrafficCar c, int lane)
         {
+            int was = c.Lane;
             c.ChangeFrom = c.Lateral - LaneCenter(c.S, lane);
             c.Lane = lane; c.PendingLane = -1; c.SinceChange = 0f; c.Changes++;
             c.ChangeTime = 0f;
@@ -698,6 +709,7 @@ namespace SurviveI95.Sim
             if (!float.IsInfinity(LaneEnd(c.S, lane, LaneEndLook))) c.Cooldown = c.ChangeDuration + .4f;
             LaneChanges++;
             if (c.Signal != 0) LaneChangesSignaled++;
+            ExpressCrossed(c, was, lane);
         }
 
         // --------------------------------------------------------------- motion
@@ -881,6 +893,7 @@ namespace SurviveI95.Sim
                 player.S += sepS; player.Lateral += sepL;
             }
             PlayerHitsObjects(car);
+            PoleBump(car);
         }
 
         public int PullOvers, RunOvers;

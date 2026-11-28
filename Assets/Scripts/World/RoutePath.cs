@@ -14,6 +14,15 @@ namespace SurviveI95.World
 
     public class RouteJunction { public float divergeS, mergeS; public RoutePath road; }
 
+    /// <summary>A stretch of 95 Express (6.4): the two left lanes, the gaps in the poles (from, to) and the toll gantries.</summary>
+    public class ExpressRun
+    {
+        public float From, To;
+        public readonly System.Collections.Generic.List<Vector2> Gaps = new System.Collections.Generic.List<Vector2>();
+        public readonly System.Collections.Generic.List<float> Gantries = new System.Collections.Generic.List<float>();
+        public bool InGap(float s) { foreach (var g in Gaps) if (s >= g.x && s <= g.y) return true; return false; }
+    }
+
     /// <summary>
     /// A lane closed for road work (6.3), laid out as the MUTCD and FDOT's standard plans do for a freeway: warning signs
     /// from about 1,500 ft out, a flashing arrow board, a taper of drums L = W x S feet long (12 ft lane x 65 mph = 780 ft),
@@ -100,6 +109,40 @@ namespace SurviveI95.World
             foreach (var l in Limits) { if (l.s > s) break; mph = l.mph; }
             foreach (var z in WorkZones) if (s >= z.LimitFrom && s <= z.End) return Mathf.Min(mph, z.LimitMph(mph));
             return mph;
+        }
+
+        System.Collections.Generic.List<ExpressRun> express;
+        /// <summary>Stretches where the two left lanes are 95 Express toll lanes (6.4).</summary>
+        public System.Collections.Generic.List<ExpressRun> Express => express ??= FindExpress();
+
+        /// <summary>
+        /// 95 Express runs the length of I-95 from Miami into Palm Beach County: the two left lanes, behind a line of flexible
+        /// poles, wherever the road has four lanes or more. Drivers get in and out only at gaps in the poles, a few miles apart;
+        /// a toll gantry stands a little past each way in.
+        /// </summary>
+        System.Collections.Generic.List<ExpressRun> FindExpress()
+        {
+            var list = new System.Collections.Generic.List<ExpressRun>();
+            if (IsRamp) return list;
+            const float MinRun = 3000f, Gap = 500f, Between = 4500f;
+            float from = -1f;
+            for (float s = 0f; s <= Length; s += 20f)
+            {
+                bool four = s < Length - 20f && Mathf.FloorToInt(Lanes(s) + .2f) >= 4;
+                if (four && from < 0f) from = s;
+                if (four || from < 0f) continue;
+                if (s - from >= MinRun)
+                {
+                    var run = new ExpressRun { From = from, To = s };
+                    // A way in at the start, then a gap every few miles, and the run's last stretch open so everyone can get out.
+                    for (float g = from; g < s - Gap - 600f; g += Between) run.Gaps.Add(new Vector2(g, g + Gap));
+                    run.Gaps.Add(new Vector2(s - 450f, s));
+                    foreach (var gap in run.Gaps) if (gap.y + 250f < s - 450f) run.Gantries.Add(gap.y + 250f);
+                    list.Add(run);
+                }
+                from = -1f;
+            }
+            return list;
         }
 
         System.Collections.Generic.List<WorkZone> workZones;
@@ -404,7 +447,7 @@ namespace SurviveI95.World
 
         public void LoadJunctions(RouteExitFile data)
         {
-            Junctions.Clear(); guardrail = null; workZones = null; // zones keep clear of exits, so they're placed after them
+            Junctions.Clear(); guardrail = null; workZones = null; express = null; // zones keep clear of exits, so they're placed after them
             foreach (var row in data.items)
             {
                 var pts = new System.Collections.Generic.List<Vector3>();

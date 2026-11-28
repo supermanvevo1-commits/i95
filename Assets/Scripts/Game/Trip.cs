@@ -34,7 +34,10 @@ namespace SurviveI95.Game
         public float GallonsUsed { get; private set; }
         public float TankGal => car.Sim.Car.tankGal > 0f ? car.Sim.Car.tankGal : 15f;
         public float FuelFraction => Mathf.Clamp01(Gallons / TankGal);
-        public float Money => Plan.budget - GallonsUsed * Plan.gasPrice;
+        public float Money => Plan.budget - GallonsUsed * Plan.gasPrice - Tolls;
+        /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
+        public float Tolls { get; private set; }
+        public void PayToll(float amount) => Tolls += amount;
         public bool Arrived { get; private set; }
         public float ArriveMinutes { get; private set; }
         public string Line { get; private set; } public float LineUntil { get; private set; }
@@ -73,7 +76,7 @@ namespace SurviveI95.Game
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
             Arrived = missed = false; elapsed = 0f; Miles = TopMph = WorstOver = 0f; Crashes = 0; overFor = 0f;
-            Gallons = TankGal * Plan.startFuel; GallonsUsed = 0f; car.OutOfGas = false;
+            Gallons = TankGal * Plan.startFuel; GallonsUsed = 0f; Tolls = 0f; car.OutOfGas = false;
             said.Clear(); lastSaid = -99f; Line = null; lastImpacts = car.Sim.ImpactCount; lastS = car.Sim.S;
             dest = FindExit(Plan.exit, 0f);
             Aim();
