@@ -5,12 +5,12 @@ using UnityEngine;
 namespace SurviveI95.Sim
 {
     /// <summary>Why a driver is braking hard or lost control (6.2). Every crash traces back to one of these; None is a bug.</summary>
-    public enum CrashCause { None, Phone, SuddenBrake, BlindSpot, Drowsy, Debris, Gator, Spill, Player, Chaser, Rubberneck, Drifting }
+    public enum CrashCause { None, Phone, SuddenBrake, BlindSpot, Drowsy, Debris, Gator, Spill, Player, Chaser, Rubberneck, Drifting, WorkZone }
 
     /// <summary>What the incident schedule can set off, in the creator's game weights (VISION.md).</summary>
     public enum IncidentKind { RearEnd, Sideswipe, RunOff, Debris, Gator, Spill }
 
-    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator }
+    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator, Drum, ArrowBoard, Sign }
 
     /// <summary>Something lying (or walking) on the road: a lost load, a tire tread, an alligator.</summary>
     public class RoadObject
@@ -19,12 +19,15 @@ namespace SurviveI95.Sim
         public float S, Lateral, Yaw, PrevS, PrevLateral, PrevYaw, Length, Width, Height;
         public bool Walking;
         public object View;
+        /// <summary>Work zone devices (6.3): which way the arrow points (+1 right, -1 left; 0 on a sign: a white limit sign), and
+        /// a sign's words. Moved once something knocked it.</summary>
+        public int Dir; public string Text; public bool Moved;
         internal bool PlayerHit, Announced;
         /// <summary>The vehicle it came off, as a notice would name it ("silver pickup"), or null.</summary>
         internal string From;
         internal float SpeedS, SpeedLat, YawRate, PauseLeft;
         /// <summary>Worth stopping for when there's no way around: it can wreck a car. Treads and empty boxes get driven over.</summary>
-        public bool Big => Kind != RoadObjectKind.Tread && Kind != RoadObjectKind.Box;
+        public bool Big => Kind != RoadObjectKind.Tread && Kind != RoadObjectKind.Box && Kind != RoadObjectKind.Sign;
     }
 
     /// <summary>
@@ -68,7 +71,7 @@ namespace SurviveI95.Sim
         readonly HashSet<long> counted = new HashSet<long>();
         /// <summary>For tests: how many vehicles each crash so far drew in.</summary>
         public IReadOnlyDictionary<int, int> IncidentSizes => incidentSize;
-        float crashNoticeAt = -99f;
+        float crashNoticeAt = -99f, hitNoticeAt = -99f;
 
         struct Scene { public float S, Lateral, Weight, Span; }
         readonly List<Scene> scenes = new List<Scene>();
@@ -318,8 +321,9 @@ namespace SurviveI95.Sim
         {
             float speedFactor = Mathf.InverseLerp(5f, 30f, c.Speed);
             float harm = Harm(o.Kind) * (IsBike(c) ? 2.2f : 1f) * speedFactor;
-            bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator;
-            o.SpeedS = Mathf.Max(o.SpeedS, c.Speed * (heavy ? .35f : .7f)); o.SpeedLat += CR(-1.8f, 1.8f); o.YawRate += CR(-3f, 3f);
+            bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.ArrowBoard;
+            o.Moved = true;
+            o.SpeedS = Mathf.Max(o.SpeedS, c.Speed * (heavy ? .25f : .7f)); o.SpeedLat += CR(-1.8f, 1.8f); o.YawRate += CR(-3f, 3f);
             o.Walking = false;
             if (heavy) c.Speed = Mathf.Max(0f, c.Speed - CR(1f, 3f));
             if (c.Wrecked) return;
@@ -341,27 +345,34 @@ namespace SurviveI95.Sim
         }
 
         static float Harm(RoadObjectKind k) => k == RoadObjectKind.Tread ? .04f : k == RoadObjectKind.Tire ? .2f : k == RoadObjectKind.Ladder ? .4f : k == RoadObjectKind.Mattress ? .15f
-            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : 0f;
+            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : k == RoadObjectKind.ArrowBoard ? .35f : k == RoadObjectKind.Sign ? .03f : 0f;
 
-        RoadObject AddObject(RoadObjectKind kind, CrashCause cause, float s, float lat)
+        /// <summary>Real sizes, then the space it covers on the road at its angle (along the road, across it).</summary>
+        static void Size(RoadObject o)
         {
-            var o = new RoadObject { Id = ++objectIds, Kind = kind, Cause = cause, S = s, Lateral = lat, PrevS = s, PrevLateral = lat, Yaw = CR(-.6f, .6f) };
-            switch (kind)
+            switch (o.Kind)
             {
                 case RoadObjectKind.Tread: o.Length = 1.4f; o.Width = .3f; o.Height = .04f; break;
                 case RoadObjectKind.Tire: o.Length = .72f; o.Width = .72f; o.Height = .24f; break;
-                case RoadObjectKind.Ladder: o.Length = 3f; o.Width = .45f; o.Height = .1f; o.Yaw = CR(-1.4f, 1.4f); break;
+                case RoadObjectKind.Ladder: o.Length = 3f; o.Width = .45f; o.Height = .1f; break;
                 case RoadObjectKind.Mattress: o.Length = 1.9f; o.Width = 1.4f; o.Height = .22f; break;
                 case RoadObjectKind.Plywood: o.Length = 2.4f; o.Width = 1.2f; o.Height = .02f; break;
                 case RoadObjectKind.Box: o.Length = .6f; o.Width = .5f; o.Height = .45f; break;
                 case RoadObjectKind.Crate: o.Length = 1.1f; o.Width = 1f; o.Height = .8f; break;
-                case RoadObjectKind.Gator: o.Length = 3f; o.Width = .55f; o.Height = .35f; o.Yaw = -Mathf.PI / 2f; break;
+                case RoadObjectKind.Gator: o.Length = .55f; o.Width = 3f; o.Height = .35f; return; // crossing: its length lies across the lanes
+                case RoadObjectKind.Drum: o.Length = .6f; o.Width = .6f; o.Height = .95f; break;
+                case RoadObjectKind.ArrowBoard: o.Length = 3.2f; o.Width = 2f; o.Height = 2.6f; break;
+                case RoadObjectKind.Sign: o.Length = .3f; o.Width = 1.3f; o.Height = 2.4f; break;
             }
-            // Something lying across the lane covers more of it.
             float c = Mathf.Abs(Mathf.Cos(o.Yaw)), sn = Mathf.Abs(Mathf.Sin(o.Yaw));
             float len = o.Length * c + o.Width * sn, wid = o.Length * sn + o.Width * c;
-            if (kind != RoadObjectKind.Gator) { o.Length = len; o.Width = wid; }
-            else { o.Length = o.Width; o.Width = 3f; } // crossing: its length lies across the lanes
+            o.Length = len; o.Width = wid;
+        }
+
+        RoadObject AddObject(RoadObjectKind kind, CrashCause cause, float s, float lat)
+        {
+            var o = new RoadObject { Id = ++objectIds, Kind = kind, Cause = cause, S = s, Lateral = lat, PrevS = s, PrevLateral = lat, Yaw = kind == RoadObjectKind.Ladder ? CR(-1.4f, 1.4f) : kind == RoadObjectKind.Gator ? -Mathf.PI / 2f : CR(-.6f, .6f) };
+            Size(o);
             RoadObjects.Add(o);
             return o;
         }
@@ -675,7 +686,7 @@ namespace SurviveI95.Sim
             if (cause == CrashCause.None || LogAll)
             {
                 if (cause == CrashCause.None) UnprovokedCrashes++;
-                if (CrashLog.Count < 30) CrashLog.Add(cause + " " +System.FormattableString.Invariant($"{kind} t={clock:F0} {striker.Def.id}#{striker.Id} {striker.Kind} v={striker.Speed:F1} a={striker.Accel:F1} lane={striker.Lane} chg={striker.Changing} wr={striker.Wrecked} lat={striker.Lateral:F1} -> {struck.Def.id}#{struck.Id} {struck.Kind} v={struck.Speed:F1} a={struck.Accel:F1} lane={struck.Lane} chg={struck.Changing} wr={struck.Wrecked} lat={struck.Lateral:F1} closing={closing:F1} surprise={striker.SurpriseLeft:F2}"));
+                if (CrashLog.Count < 30) CrashLog.Add(cause + " " +System.FormattableString.Invariant($"{kind} t={clock:F0} s={striker.S:F0} {striker.Def.id}#{striker.Id} {striker.Kind} v={striker.Speed:F1} a={striker.Accel:F1} lane={striker.Lane} chg={striker.Changing} wr={striker.Wrecked} lat={striker.Lateral:F1} -> {struck.Def.id}#{struck.Id} {struck.Kind} v={struck.Speed:F1} a={struck.Accel:F1} lane={struck.Lane} chg={struck.Changing} wr={struck.Wrecked} lat={struck.Lateral:F1} closing={closing:F1} surprise={striker.SurpriseLeft:F2}"));
             }
             else if (cause == CrashCause.Chaser && !chain) ChaserCrashes++;
             if (chain) ChainCrashes++;
@@ -742,7 +753,7 @@ namespace SurviveI95.Sim
         }
 
         static string Article(RoadObjectKind k) => k == RoadObjectKind.Tread ? "a tire tread" : k == RoadObjectKind.Tire ? "a tire" : k == RoadObjectKind.Ladder ? "a ladder"
-            : k == RoadObjectKind.Mattress ? "a mattress" : k == RoadObjectKind.Plywood ? "a sheet of plywood" : k == RoadObjectKind.Box ? "a box" : k == RoadObjectKind.Crate ? "a crate" : "an alligator";
+            : k == RoadObjectKind.Mattress ? "a mattress" : k == RoadObjectKind.Plywood ? "a sheet of plywood" : k == RoadObjectKind.Box ? "a box" : k == RoadObjectKind.Crate ? "a crate" : k == RoadObjectKind.Drum ? "a construction drum" : k == RoadObjectKind.ArrowBoard ? "the arrow board" : k == RoadObjectKind.Sign ? "a work zone sign" : "an alligator";
 
         // ------------------------------------------------------------ the player meeting road objects
 
@@ -755,14 +766,16 @@ namespace SurviveI95.Sim
                 if (o.PlayerHit) continue;
                 o.PlayerHit = true;
                 float v = Mathf.Max(0f, player.SpeedS - o.SpeedS);
-                bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator;
+                bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.ArrowBoard;
+                o.Moved = true;
                 float dv = heavy ? Mathf.Min(3f, v * .08f) : o.Big ? Mathf.Min(1.2f, v * .03f) : .2f;
                 float damage = Harm(o.Kind) * .12f * Mathf.InverseLerp(5f, 35f, v);
                 float yaw = (dl >= 0f ? 1f : -1f) * Harm(o.Kind) * Mathf.InverseLerp(5f, 35f, v) * .8f;
                 o.SpeedS = Mathf.Max(o.SpeedS, player.SpeedS * (heavy ? .35f : .7f)); o.SpeedLat += CR(-1.5f, 1.5f); o.YawRate += CR(-3f, 3f); o.Walking = false;
                 car.ApplyVehicleHit(0f, 0f, -dv, 0f, damage, 0f, yaw, Mathf.Max(2.5f, dv * 4f), -dl);
                 car.RunOverBumps++;
-                Notice?.Invoke($"You hit {Article(o.Kind)}.");
+                // Plowing through a row of drums is one notice, not twenty.
+                if (clock - hitNoticeAt > 4f) { hitNoticeAt = clock; Notice?.Invoke($"You hit {Article(o.Kind)}."); }
             }
         }
 

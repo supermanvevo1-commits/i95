@@ -263,7 +263,7 @@ namespace SurviveI95.Game
         {
             foreach (var o in Sim.RoadObjects)
             {
-                if (!(o.View is GameObject g)) o.View = g = AcquireObject(o.Kind);
+                if (!(o.View is GameObject g)) o.View = g = TrafficSim.IsZoneDevice(o.Kind) ? MakeDevice(o) : AcquireObject(o.Kind);
                 float s = Mathf.Lerp(o.PrevS, o.S, t), lat = Mathf.Lerp(o.PrevLateral, o.Lateral, t);
                 var rot = Quaternion.LookRotation(road.Tangent(s), Vector3.up) * Quaternion.Euler(0f, Mathf.LerpAngle(o.PrevYaw * Mathf.Rad2Deg, o.Yaw * Mathf.Rad2Deg, t), 0f);
                 g.transform.SetPositionAndRotation(road.Point(s, lat) + Vector3.up * .01f, rot);
@@ -280,7 +280,84 @@ namespace SurviveI95.Game
 
         void ReleaseObject(RoadObject o)
         {
-            if (o.View is GameObject g) { g.SetActive(false); objectPool[o.Kind].Push(g); o.View = null; }
+            if (!(o.View is GameObject g)) return;
+            o.View = null;
+            if (TrafficSim.IsZoneDevice(o.Kind)) { devicePool.TryGetValue(DeviceKey(o), out var st); if (st == null) devicePool[DeviceKey(o)] = st = new Stack<GameObject>(); g.SetActive(false); st.Push(g); return; }
+            g.SetActive(false); objectPool[o.Kind].Push(g);
+        }
+
+        // ---------------------------------------------------------------- work zones (6.3)
+
+        readonly Dictionary<string, Stack<GameObject>> devicePool = new Dictionary<string, Stack<GameObject>>();
+        Material drumOrange, drumWhite, signOrange, signWhite, post, boardBlack, arrowLit, trailer;
+        Font signFont;
+        static string DeviceKey(RoadObject o) => o.Kind + "|" + o.Dir + "|" + o.Text;
+
+        /// <summary>Drums (orange and white reflective bands on a black base), the flashing arrow board on its trailer, and
+        /// the orange diamond warning signs and white limit sign on posts.</summary>
+        GameObject MakeDevice(RoadObject o)
+        {
+            if (devicePool.TryGetValue(DeviceKey(o), out var st) && st.Count > 0) { var pooled = st.Pop(); pooled.SetActive(true); return pooled; }
+            if (drumOrange == null)
+            {
+                var lit = Find("Universal Render Pipeline/Lit");
+                drumOrange = Surface(lit, new Color(.95f, .32f, .02f), .5f); drumWhite = Surface(lit, new Color(.92f, .92f, .9f), .55f);
+                signOrange = Surface(lit, new Color(1f, .45f, .02f), .35f); signWhite = Surface(lit, new Color(.93f, .93f, .92f), .35f);
+                post = Surface(lit, new Color(.5f, .5f, .52f), .4f, .5f); boardBlack = Surface(lit, new Color(.03f, .03f, .03f), .3f);
+                trailer = Surface(lit, new Color(.85f, .55f, .05f), .4f); arrowLit = Glow(CarLamps.Amber);
+                signFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+            var root = new GameObject("Work" + o.Kind);
+            root.transform.SetParent(this.root, false);
+            GameObject Part(PrimitiveType type, Vector3 size, Vector3 at, Material m, Vector3 euler = default)
+            {
+                var p = GameObject.CreatePrimitive(type);
+                Destroy(p.GetComponent<Collider>());
+                p.transform.SetParent(root.transform, false);
+                p.transform.localScale = size; p.transform.localPosition = at; p.transform.localEulerAngles = euler;
+                var r = p.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
+                return p;
+            }
+            switch (o.Kind)
+            {
+                case RoadObjectKind.Drum:
+                    Part(PrimitiveType.Cylinder, new Vector3(.75f, .05f, .75f), new Vector3(0f, .05f, 0f), boardBlack); // the ballast ring
+                    float[] bands = { .1f, .3f, .5f, .7f };
+                    for (int b = 0; b < 4; b++) Part(PrimitiveType.Cylinder, new Vector3(.56f, .1f, .56f), new Vector3(0f, bands[b] + .1f, 0f), b % 2 == 0 ? drumOrange : drumWhite);
+                    Part(PrimitiveType.Cylinder, new Vector3(.5f, .03f, .5f), new Vector3(0f, .92f, 0f), drumOrange);
+                    break;
+                case RoadObjectKind.ArrowBoard:
+                {
+                    Part(PrimitiveType.Cube, new Vector3(1.6f, .8f, 2.6f), new Vector3(0f, .7f, .3f), trailer);
+                    Part(PrimitiveType.Cube, new Vector3(.08f, 1.6f, .08f), new Vector3(0f, 1.6f, -.6f), post);
+                    // The panel faces oncoming traffic (toward -z) with the arrow pointing the way to merge.
+                    Part(PrimitiveType.Cube, new Vector3(2.4f, 1.2f, .08f), new Vector3(0f, 2.3f, -.65f), boardBlack);
+                    float d = o.Dir;
+                    for (int k = 0; k < 7; k++) Part(PrimitiveType.Cube, new Vector3(.16f, .16f, .04f), new Vector3((-.9f + k * .26f) * d, 2.3f, -.7f), arrowLit);
+                    Part(PrimitiveType.Cube, new Vector3(.16f, .16f, .04f), new Vector3(.64f * d, 2.56f, -.7f), arrowLit);
+                    Part(PrimitiveType.Cube, new Vector3(.16f, .16f, .04f), new Vector3(.64f * d, 2.04f, -.7f), arrowLit);
+                    Part(PrimitiveType.Cube, new Vector3(.16f, .16f, .04f), new Vector3(.4f * d, 2.74f, -.7f), arrowLit);
+                    Part(PrimitiveType.Cube, new Vector3(.16f, .16f, .04f), new Vector3(.4f * d, 1.86f, -.7f), arrowLit);
+                    break;
+                }
+                case RoadObjectKind.Sign:
+                {
+                    bool diamond = o.Dir != 0;
+                    Part(PrimitiveType.Cube, new Vector3(.08f, 2.2f, .08f), new Vector3(0f, 1.1f, .05f), post);
+                    if (diamond) Part(PrimitiveType.Cube, new Vector3(1.15f, 1.15f, .03f), new Vector3(0f, 2.55f, 0f), signOrange, new Vector3(0f, 0f, 45f));
+                    else Part(PrimitiveType.Cube, new Vector3(1.2f, 1.5f, .03f), new Vector3(0f, 2.55f, 0f), signWhite);
+                    // The words, black, facing the drivers who come up on it.
+                    var text = new GameObject("Text");
+                    text.transform.SetParent(root.transform, false);
+                    text.transform.localPosition = new Vector3(0f, 2.55f, -.03f);
+                    var tm = text.AddComponent<TextMesh>();
+                    tm.font = signFont; tm.text = o.Text; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
+                    tm.fontSize = 48; tm.characterSize = diamond ? .04f : .034f; tm.color = Color.black; tm.fontStyle = FontStyle.Bold; tm.lineSpacing = .9f;
+                    text.GetComponent<MeshRenderer>().sharedMaterial = signFont.material;
+                    break;
+                }
+            }
+            return root;
         }
 
         /// <summary>Simple shapes for now, at real sizes: x across the road, z along it, y up.</summary>

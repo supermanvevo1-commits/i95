@@ -82,6 +82,8 @@ namespace SurviveI95.EditorTools
                 case "incidentbench": return IncidentBench((IncidentKind)Enum.Parse(typeof(IncidentKind), a[2], true), a.Length > 3 ? (int)F(a, 3) : 20, a.Length > 4 ? (int)F(a, 4) : 60, a.Length > 5 ? (int)F(a, 5) : 1, a.Length > 6 && a[6] == "trace");
                 case "chainbench": return ChainBench(a.Length > 2 ? F(a, 2) : .75f);
                 case "lookbench": return LookBench(a.Length > 2 ? (int)F(a, 2) : 6);
+                case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
+                case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
                 case "oncoming": { var ts = car.GetComponent<TrafficManager>().Sim; float at = car.Sim.S; foreach (var o in ts.Cars) if (o.Wrecked && o.S > car.Sim.S - 100f) { at = o.S; break; } return ts.OncomingSpread(at); }
                 case "trafficbench": return TrafficBench(F(a, 2), (int)F(a, 3), a.Length > 4 ? F(a, 4) : 31f, a.Length > 5 ? (int)F(a, 5) : 95, a.Length > 6 ? (Season)Enum.Parse(typeof(Season), a[6], true) : Season.Winter, a.Length > 7 ? F(a, 7) : 2f);
@@ -650,6 +652,37 @@ namespace SurviveI95.EditorTools
             string text = FormattableString.Invariant($"{kind}: started={started}/{runs} withCrash={withCrash} crashes={crashes} chain={chain} unprovoked={unprovoked} closeCalls={near} vehiclesPerCrashScene 1={sizes[1]} 2={sizes[2]} 3={sizes[3]} 4={sizes[4]} 5+={sizes[5]} most={maxVehicles} causes:{causeText}\n  {notes}");
             File.WriteAllText(Path.Combine(Dir, "incidentbench.txt"), text);
             return text;
+        }
+
+        /// <summary>
+        /// 6.3: traffic through one work zone, the window held just before it, for that many seconds. Samples how many are
+        /// inside, their speed, anyone still in the closed lane, a queue before the taper, crashes.
+        /// </summary>
+        static string ZoneBench(int cars, int zoneIndex, float seconds)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, 21) { Target = cars, IncidentsPerHour = 0f, LogAll = true };
+            if (path.WorkZones.Count == 0) return "no work zones on this road";
+            var z = path.WorkZones[Mathf.Clamp(zoneIndex, 0, path.WorkZones.Count - 1)];
+            const float dt = 1f / 60f; float anchor = z.Start - 200f;
+            int samples = 0, inside = 0, inClosed = 0, queued = 0, maxQueue = 0; float speed = 0f, before = 0f; int beforeN = 0;
+            int closed = z.ClosedLane(sim.LaneCount(z.Start));
+            for (int i = 0; i < Mathf.RoundToInt(seconds / dt); i++)
+            {
+                sim.Step(dt, null, anchor, 0f);
+                if (i < 60 * 30 || i % 60 != 0) continue; // let it settle first
+                samples++; int q = 0;
+                foreach (var c in sim.Cars)
+                {
+                    if (c.S > z.TaperEnd && c.S < z.End) { inside++; speed += c.Speed; if (c.Lane == closed && !c.Changing && !c.Wrecked) inClosed++; }
+                    if (c.S > z.Start - 400f && c.S < z.TaperEnd && c.Speed < 4f) q++;
+                    if (c.S > z.Start - 1100f && c.S < z.Start - 700f) { before += c.Speed; beforeN++; }
+                }
+                queued += q; maxQueue = Mathf.Max(maxQueue, q);
+            }
+            int moved = 0, devices = 0; foreach (var o in sim.RoadObjects) if (TrafficSim.IsZoneDevice(o.Kind)) { devices++; if (o.Moved) moved++; }
+            return FormattableString.Invariant($"laneEnd0@-300={sim.TestLaneEnd(z.Start - 300f, 0):F0} laneEnd1={sim.TestLaneEnd(z.Start - 300f, 1):F0} lanes={sim.LaneCount(z.Start)} {(z.Side > 0 ? "left" : "right")} lane closed {z.Start:F0}-{z.End:F0}, limit {path.LimitMph(z.Start + 500f):F0} (before {path.LimitMph(z.Start - 800f):F0}): speed before={before / Mathf.Max(1, beforeN) * 2.237f:F0} mph, inside={speed / Mathf.Max(1, inside) * 2.237f:F0} mph, cars inside avg={inside / Mathf.Max(1f, samples):F1}, stuck in closed lane={inClosed}, stopped before the taper avg={queued / Mathf.Max(1f, samples):F1} max={maxQueue}, devices={devices} knocked={moved} | crashes: {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? " | " + string.Join(" ; ", sim.CrashLog) : "")}");
         }
 
         /// <summary>

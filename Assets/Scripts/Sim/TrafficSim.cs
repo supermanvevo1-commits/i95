@@ -158,9 +158,10 @@ namespace SurviveI95.Sim
         /// <summary>Where this lane ends within the distance ahead, or infinity if it carries on.</summary>
         float LaneEnd(float s, int lane, float distance)
         {
+            float zone = ZoneLaneEnd(s, lane, distance); // a lane closed for road work (6.3)
             for (float d = 40f; d <= distance; d += 40f)
-                if (lane >= LaneCount(s + d)) return s + d;
-            return float.PositiveInfinity;
+                if (lane >= LaneCount(s + d)) return Mathf.Min(zone, s + d);
+            return zone;
         }
 
         // --------------------------------------------------------------- creating drivers
@@ -260,6 +261,7 @@ namespace SurviveI95.Sim
         public void Clear()
         {
             for (int i = Cars.Count - 1; i >= 0; i--) RemoveAt(i);
+            ClearObjects();
             foreach (var o in Oncoming) OncomingRemoved?.Invoke(o);
             Oncoming.Clear();
         }
@@ -286,6 +288,7 @@ namespace SurviveI95.Sim
             else lane = Mathf.Min(lanes - 1, (int)(Mathf.Pow(Rand(0f, 1f), 1.25f) * lanes));
             // A lane that ends right here would make the driver's first move an emergency.
             while (lane > 0 && !float.IsInfinity(LaneEnd(s, lane, LaneEndLook + 300f))) lane--;
+            if (!float.IsInfinity(LaneEnd(s, lane, LaneEndLook + 300f))) { if (lane + 1 >= lanes || !float.IsInfinity(LaneEnd(s, lane + 1, LaneEndLook + 300f))) return false; lane++; } // a closed right lane
             if (!SpotIsClear(s, lane, def.lengthM)) return false;
             var c = Create(def, kind, s, lane, -1f, profile);
             // Cars behind must be able to catch up, or they would sit out of sight forever.
@@ -382,6 +385,7 @@ namespace SurviveI95.Sim
                 Cars[k + 1] = c;
             }
 
+            StepZones(anchor);
             StepIncidents(dt, anchor);
             StepObjects(dt, anchor);
             FindScenes();
@@ -530,6 +534,7 @@ namespace SurviveI95.Sim
             if (c.TailTapLeft > 0f) { c.TailTapLeft -= dt; a = Mathf.Min(a, -1.8f); } // a warning tap: brake lights, a little slowing
             if (c.SuddenLeft > 0f) { c.SuddenLeft -= dt; a = Mathf.Min(a, c.SuddenAccel); } // braking hard for a missed exit (6.2)
             if (c.Alert) a = Mathf.Min(a, -.8f); // trouble ahead: off the gas
+            a = Mathf.Min(a, LetIn(c, i)); // making room for someone whose lane ends (6.3)
             if (endGap < 160f) a = Mathf.Min(a, AccelFor(c, endGap, 0f));
             if (c.StartledLeft > 0f) a = Mathf.Min(a, -2.5f);
             a = Mathf.Min(a, cap);
@@ -589,7 +594,7 @@ namespace SurviveI95.Sim
             {
                 int to = c.Lane + dir;
                 if (to < 0 || to > maxLane) continue;
-                if (dir > 0 && !float.IsInfinity(LaneEnd(c.S, to, LaneEndLook))) continue;
+                if (!float.IsInfinity(LaneEnd(c.S, to, LaneEndLook))) continue; // never into a lane that ends (or is closed) ahead
                 if (!Allowed(c, i, to, laneEnding || c.Hurry, out float newAccel)) continue;
                 float score = Score(c, dir, newAccel - currentAccel, laneEnding, lanes);
                 if (score > bestScore) { bestScore = score; best = to; }
@@ -600,7 +605,7 @@ namespace SurviveI95.Sim
 
         float Score(TrafficCar c, int dir, float gain, bool laneEnding, int lanes)
         {
-            if (laneEnding && dir < 0) return 10f + gain;
+            if (laneEnding) return dir == MergeDir(c) ? 10f + gain : -1f; // out of the ending lane, on the side with lanes left
             if (c.WantLane >= 0) return c.WantLane != c.Lane && Math.Sign(c.WantLane - c.Lane) == dir ? 2.5f + gain * .2f : -1f;
             // Moving over for someone faster: right is the only way, even into a slightly slower lane.
             if (c.YieldFor > 0f && c.Kind != DriverKind.Camper && c.Kind != DriverKind.Truck) return dir < 0 && gain > -.8f ? 3f + gain : -1f;

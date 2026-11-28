@@ -13,6 +13,26 @@ namespace SurviveI95.World
     }
 
     public class RouteJunction { public float divergeS, mergeS; public RoutePath road; }
+
+    /// <summary>
+    /// A lane closed for road work (6.3), laid out as the MUTCD and FDOT's standard plans do for a freeway: warning signs
+    /// from about 1,500 ft out, a flashing arrow board, a taper of drums L = W x S feet long (12 ft lane x 65 mph = 780 ft),
+    /// drums every S feet in the taper and 2S along the closed lane, and the limit 10 mph lower through the zone.
+    /// </summary>
+    public class WorkZone
+    {
+        /// <summary>Where the taper begins, and where the lane opens again.</summary>
+        public float Start, End;
+        /// <summary>+1: the left lane is closed; -1: the right lane.</summary>
+        public int Side;
+        public const float Taper = 238f;
+        public float TaperEnd => Start + Taper;
+        public float LimitFrom => Start - 150f;
+        public float LimitMph(float posted) => Mathf.Max(45f, posted - 10f);
+        public int ClosedLane(int lanes) => Side > 0 ? lanes - 1 : 0;
+        /// <summary>For the sim: which devices are already on the road.</summary>
+        public int Placed;
+    }
     [Serializable] public class RouteExitRow { public float divergeS, mergeS; public float[] xyz; }
     [Serializable] public class RouteExitFile { public RouteExitRow[] items; }
     [Serializable] public class RouteObstacle { public float s, lat, halfS, halfLat; public string kind; }
@@ -72,13 +92,59 @@ namespace SurviveI95.World
         public RouteLimit[] Limits { get; private set; } = new RouteLimit[0];
         public const float DefaultLimitMph = 65f, RampLimitMph = 45f;
 
-        /// <summary>The posted speed limit at this point, in mph.</summary>
+        /// <summary>The posted speed limit at this point, in mph. A work zone posts its own, lower one (6.3).</summary>
         public float LimitMph(float s)
         {
             if (IsRamp) return RampLimitMph;
             float mph = Limits.Length > 0 ? Limits[0].mph : DefaultLimitMph;
             foreach (var l in Limits) { if (l.s > s) break; mph = l.mph; }
+            foreach (var z in WorkZones) if (s >= z.LimitFrom && s <= z.End) return Mathf.Min(mph, z.LimitMph(mph));
             return mph;
+        }
+
+        System.Collections.Generic.List<WorkZone> workZones;
+        /// <summary>Lane closures for road work along this road, sorted by distance (6.3).</summary>
+        public System.Collections.Generic.List<WorkZone> WorkZones => workZones ??= FindWorkZones();
+
+        /// <summary>
+        /// Long-term work zones like the ones on I-95 in South Florida: a stretch with one lane closed behind drums, on a part
+        /// of the road with the same lane count and no exit close enough to tangle with the merge. About one every 18 km,
+        /// alternating the left and the right lane. Placed from the road itself, so the same road always has the same zones.
+        /// </summary>
+        System.Collections.Generic.List<WorkZone> FindWorkZones()
+        {
+            var list = new System.Collections.Generic.List<WorkZone>();
+            if (IsRamp) return list;
+            const float Signs = 500f, Work = 1000f, Spacing = 12000f;
+            float next = 8000f;
+            for (float s = next; s < Length - 4000f; s += 50f)
+            {
+                if (s < next) continue;
+                int lanesAt = Mathf.FloorToInt(Lanes(s) + .2f);
+                if (lanesAt < 3) continue;
+                // Alternate sides where the road allows; a right-lane closure needs a stretch clear of exits, which this
+                // part of Miami seldom has, so it falls back to the left lane (where the long-term median work is anyway).
+                int want = list.Count % 2 == 0 ? 1 : -1;
+                int found = 0;
+                foreach (int side in new[] { want, -want })
+                {
+                    float work = side > 0 ? Work : 800f;
+                    float from = s - Signs, to = s + work + 200f;
+                    bool ok = true;
+                    for (float t = from; t <= to && ok; t += 20f) if (Mathf.FloorToInt(Lanes(t) + .2f) != lanesAt) ok = false;
+                    // Exits leave and join on the right: a left-lane closure can run past them, a right-lane one can't. Every
+                    // exit on the map counts, not only the drivable ones: its lane starts a few hundred meters before the gore.
+                    if (side < 0) foreach (var j in Junctions) if (j.divergeS > from - 100f && j.divergeS < to + 50f || j.mergeS > from - 100f && j.mergeS < to + 50f) ok = false;
+                    if (side < 0 && File.exits != null) foreach (var e in File.exits) if (e.s > from - 150f && e.s < to + 400f) ok = false;
+                    if (!ok) continue;
+                    list.Add(new WorkZone { Start = s, End = s + work, Side = side });
+                    found = side;
+                    break;
+                }
+                if (found == 0) continue;
+                next = s + Spacing;
+            }
+            return list;
         }
 
         public RoutePath(RouteFile file, int xzRadius = 14, int yRadius = 50, bool isRamp = false)
@@ -338,7 +404,7 @@ namespace SurviveI95.World
 
         public void LoadJunctions(RouteExitFile data)
         {
-            Junctions.Clear(); guardrail = null;
+            Junctions.Clear(); guardrail = null; workZones = null; // zones keep clear of exits, so they're placed after them
             foreach (var row in data.items)
             {
                 var pts = new System.Collections.Generic.List<Vector3>();
