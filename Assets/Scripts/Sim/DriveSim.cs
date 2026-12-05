@@ -31,6 +31,15 @@ namespace SurviveI95.Sim
         public float freeMph, pull;
         /// <summary>Fuel: tank size in US gallons and the EPA city and highway ratings.</summary>
         public float tankGal, mpgCity, mpgHwy;
+        /// <summary>The real figures the sheet is tuned to (7.1): 0-60 mph in seconds and 60-0 mph in feet.</summary>
+        public float test060, test600;
+
+        /// <summary>Every vehicle's sheet, for the stats bench.</summary>
+        public static List<CarHandling> All()
+        {
+            var asset = Resources.Load<TextAsset>("Data/car_handling");
+            return asset == null ? new List<CarHandling>() : JsonUtility.FromJson<Table>(asset.text).cars;
+        }
 
         [Serializable] class Table { public List<CarHandling> cars = new List<CarHandling>(); }
 

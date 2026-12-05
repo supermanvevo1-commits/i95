@@ -72,6 +72,7 @@ namespace SurviveI95.EditorTools
                 case "ping": return "ok";
                 case "laneaudit": return LaneAudit.Run(Path.Combine(Dir, "audit.txt"));
                 case "crashbench": return CrashBench.Run(Path.Combine(Dir, "crashbench.txt")); // scripted crashes with one traffic vehicle (6.0)
+                case "statsheet": return DriveSmokeTest.Sheet(a.Length > 2 && a[2] == "tune", Path.Combine(Application.dataPath, "..", "Docs", "VEHICLES.md"));
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
                 case "islands": return Islands();
                 case "refresh": AssetDatabase.Refresh(); return "refreshing";

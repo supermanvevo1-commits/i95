@@ -22,6 +22,62 @@ namespace SurviveI95.EditorTools
             if (file != null) System.IO.File.WriteAllText(file, log.ToString());
         }
 
+        // ---------------------------------------------------------------- the stats sheet (7.1)
+
+        /// <summary>0-60 time (s, or -1 if it never gets there in two minutes), 60-0 distance (ft), the top speed it settles at
+        /// (mph), and the steadiest cornering it holds at 45 mph with the wheel held over (g).</summary>
+        static void Measure(RoutePath path, CarHandling car, out float t60, out float ft60, out float top, out float corner)
+        {
+            var s = new DriveSim(car); s.Reset(path, 300f);
+            float t = 0f; t60 = -1f;
+            while (t < 150f) { s.Step(path, new DriveInput { Throttle = 1f }, Dt); t += Dt; s.Lateral = path.HalfWidth(s.S) - RoutePath.LaneWidth * 1.5f; s.Theta = s.SideSpeed = s.YawRate = 0f; if (t60 < 0f && s.Speed * Mph >= 60f) t60 = t; if (t60 > 0f && t > t60 + 60f) break; if (s.S > path.Length - 500f) s.S = 300f; }
+            top = s.Speed * Mph;
+            s = new DriveSim(car); s.Reset(path, 300f); s.Speed = 60f / Mph;
+            float start = s.S; while (s.Speed > .25f) { s.Step(path, new DriveInput { Brake = 1f }, Dt); s.Theta = s.SideSpeed = s.YawRate = 0f; }
+            ft60 = (s.S - start) * 3.281f;
+            var q = new DriveSim(car); q.Reset(path, 2000f); q.Lateral = 0; q.Speed = 45f / Mph;
+            corner = 0f;
+            for (int i = 0; i < 150; i++) { q.Step(path, new DriveInput { Steer = q.SteerFor(car.gripG * 9.81f * 1.05f), Throttle = .4f }, Dt); if (i > 60) corner = Mathf.Max(corner, Mathf.Abs(q.LateralAccel) / 9.81f); }
+        }
+
+        /// <summary>
+        /// Every vehicle's sheet measured against the real figures it's based on. With tune on, the engine (accel) and the
+        /// brakes are searched until 0-60 and 60-0 come out right (the brakes can't stop shorter than the tires allow), and the
+        /// tuned numbers are listed for the data file. Writes Docs/VEHICLES.md for the creator.
+        /// </summary>
+        public static string Sheet(bool tune, string mdFile)
+        {
+            var path = RoutePath.Load(FloridaSliceBuilder.RouteId);
+            var md = new System.Text.StringBuilder();
+            md.AppendLine("# Vehicle stats (7.1)");
+            md.AppendLine();
+            md.AppendLine("Every vehicle in the game, measured on the drive bench (`statsheet` in the live bridge) against the real figures its numbers are tuned to. Class figures from US road tests and federal rules; the vehicles are fictional, no real makes. Traffic drives by these from 7.6. Tire grip is the real skidpad figure each car is set to; a measured skidpad test comes with 7.2, and motorcycles corner properly once they lean (7.5).");
+            md.AppendLine();
+            md.AppendLine("| Vehicle | Weight | Wheelbase | 0-60 mph (real) | 60-0 mph (real) | Top speed | Tire grip (skidpad) | Fuel |");
+            md.AppendLine("|---|---|---|---|---|---|---|---|");
+            var tuned = new System.Text.StringBuilder(); var worst = new System.Text.StringBuilder();
+            foreach (var car in CarHandling.All())
+            {
+                if (tune && car.test060 > 0f)
+                {
+                    float lo = .2f, hi = 14f;
+                    for (int k = 0; k < 18; k++) { car.accel = (lo + hi) / 2f; Measure(path, car, out float a60, out _, out _, out _); if (a60 < 0f || a60 > car.test060) lo = car.accel; else hi = car.accel; }
+                    car.accel = Mathf.Round((lo + hi) / 2f * 100f) / 100f;
+                    lo = 1f; hi = 14f;
+                    for (int k = 0; k < 16; k++) { car.brake = (lo + hi) / 2f; Measure(path, car, out _, out float f60, out _, out _); if (f60 > car.test600) lo = car.brake; else hi = car.brake; }
+                    car.brake = Mathf.Round((lo + hi) / 2f * 100f) / 100f;
+                    tuned.Append(System.FormattableString.Invariant($"{car.id}: accel {car.accel} brake {car.brake}; "));
+                }
+                Measure(path, car, out float t60, out float ft60, out float top, out float corner);
+                float off60 = car.test060 > 0f && t60 > 0f ? Mathf.Abs(t60 - car.test060) / car.test060 : 0f, offB = car.test600 > 0f ? Mathf.Abs(ft60 - car.test600) / car.test600 : 0f;
+                if (off60 > .05f || offB > .05f) worst.Append(System.FormattableString.Invariant($"{car.id} 0-60 {t60:F1}/{car.test060} 60-0 {ft60:F0}/{car.test600}; "));
+                md.AppendLine(System.FormattableString.Invariant($"| {car.name} | {car.mass * 2.2046f:N0} lb ({car.mass:F0} kg) | {car.wheelbase:F2} m | {t60:F1} s ({car.test060} s) | {ft60:F0} ft ({car.test600} ft) | {top:F0} mph | {car.gripG:F2} g | {car.tankGal:F0} gal, {car.mpgCity:F0}/{car.mpgHwy:F0} mpg |"));
+            }
+            md.AppendLine();
+            foreach (var car in CarHandling.All()) md.AppendLine($"- **{car.name}**: {car.basis}");
+            if (mdFile != null) System.IO.File.WriteAllText(mdFile, md.ToString());
+            return (tune ? "tuned: " + tuned + "\n" : "") + "more than 5% off: " + (worst.Length == 0 ? "none" : worst.ToString());
+        }
         static void Bench(RoutePath path, string id)
         {
             var car = CarHandling.Load(id);
