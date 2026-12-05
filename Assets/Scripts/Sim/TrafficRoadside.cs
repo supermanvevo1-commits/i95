@@ -104,7 +104,7 @@ namespace SurviveI95.Sim
             for (int i = 0; i < 3; i++) Put(RoadObjectKind.Drum, rear - 45f + i * 14f, hw + 2.6f - i * .8f);
             if (kind == RoadsideKind.Mowing)
             {
-                Put(RoadObjectKind.Sign, at - 320f, hw + 3.75f, "MOWING\nAHEAD", 1); // on the grass, clear of a car on the shoulder
+                Put(RoadObjectKind.Sign, at - 320f, hw + 4.4f, "MOWING\nAHEAD", 1); // on the grass, clear of a car on the shoulder
                 Put(RoadObjectKind.Tractor, at + 35f, hw + 7.5f);
                 MowingScenes++;
             }

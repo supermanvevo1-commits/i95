@@ -304,7 +304,7 @@ namespace SurviveI95.Sim
                 o.S += o.SpeedS * dt; o.SpeedS = Mathf.MoveTowards(o.SpeedS, 0f, (o.Kind == RoadObjectKind.Mattress ? 5f : 7f) * dt);
                 o.Lateral += o.SpeedLat * dt; o.SpeedLat = Mathf.MoveTowards(o.SpeedLat, 0f, 4f * dt);
                 o.Yaw += o.YawRate * dt; o.YawRate = Mathf.MoveTowards(o.YawRate, 0f, 3f * dt);
-                if (o.Kind != RoadObjectKind.Tractor && o.Kind != RoadObjectKind.DisabledCar) o.Lateral = Mathf.Clamp(o.Lateral, -hw - 1.6f, hw + 3.4f); // the crews' tractor and the towed car sit out in the grass
+                if (o.Kind != RoadObjectKind.Tractor && o.Kind != RoadObjectKind.DisabledCar && !(o.Kind == RoadObjectKind.Sign && !o.Moved)) o.Lateral = Mathf.Clamp(o.Lateral, -hw - 1.6f, hw + 3.4f); // the crews' tractor and the towed car sit out in the grass
             }
             // Cars running over or into them.
             foreach (var o in RoadObjects)
