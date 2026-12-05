@@ -399,6 +399,7 @@ namespace SurviveI95.Sim
             }
 
             StepZones(anchor);
+            StepRoadside(dt, anchor);
             StepIncidents(dt, anchor);
             StepObjects(dt, anchor);
             StepFires(dt, anchor);

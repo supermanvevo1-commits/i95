@@ -125,6 +125,7 @@ namespace SurviveI95.Sim
             RoadObjects.Clear();
             zonePlaced.Clear();
             Fires.Clear();
+            Roadside.Clear();
         }
 
         /// <summary>For tests: the work zones on this road, and how traffic is moving through the nearest one.</summary>

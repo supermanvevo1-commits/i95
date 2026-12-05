@@ -93,6 +93,8 @@ namespace SurviveI95.EditorTools
                 case "tankerfire": { var tsf = car.GetComponent<TrafficManager>().Sim; return tsf.ForceTankerFire(car.Sim.S + (a.Length > 2 ? F(a, 2) : 300f)); } // [m ahead]: a tanker burns there (6.7)
                 case "firebench": return FireBench(a.Length > 2 ? (int)F(a, 2) : 60);
                 case "fires": return car.GetComponent<TrafficManager>().Sim.FireSpread(car.Sim.S);
+                case "roadside": { var tsr3 = car.GetComponent<TrafficManager>().Sim; return tsr3.StartRoadside((RoadsideKind)Enum.Parse(typeof(RoadsideKind), a[2], true), car.Sim.S + (a.Length > 3 ? F(a, 3) : 500f)); } // mowing|tow [m ahead]: a crew on the shoulder (6.6)
+                case "crews": return car.GetComponent<TrafficManager>().Sim.RoadsideSpread(car.Sim.S);
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];

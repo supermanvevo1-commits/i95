@@ -10,7 +10,7 @@ namespace SurviveI95.Sim
     /// <summary>What the incident schedule can set off, in the creator's game weights (VISION.md).</summary>
     public enum IncidentKind { RearEnd, Sideswipe, RunOff, Debris, Gator, Spill, Tanker }
 
-    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator, Drum, ArrowBoard, Sign, Trooper, FireEngine, Ambulance, TowTruck, Hazmat }
+    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator, Drum, ArrowBoard, Sign, Tractor, DisabledCar, Trooper, FireEngine, Ambulance, TowTruck, Hazmat }
 
     /// <summary>Something lying (or walking) on the road: a lost load, a tire tread, an alligator.</summary>
     public class RoadObject
@@ -304,7 +304,7 @@ namespace SurviveI95.Sim
                 o.S += o.SpeedS * dt; o.SpeedS = Mathf.MoveTowards(o.SpeedS, 0f, (o.Kind == RoadObjectKind.Mattress ? 5f : 7f) * dt);
                 o.Lateral += o.SpeedLat * dt; o.SpeedLat = Mathf.MoveTowards(o.SpeedLat, 0f, 4f * dt);
                 o.Yaw += o.YawRate * dt; o.YawRate = Mathf.MoveTowards(o.YawRate, 0f, 3f * dt);
-                o.Lateral = Mathf.Clamp(o.Lateral, -hw - 1.6f, hw + 3.4f);
+                if (o.Kind != RoadObjectKind.Tractor && o.Kind != RoadObjectKind.DisabledCar) o.Lateral = Mathf.Clamp(o.Lateral, -hw - 1.6f, hw + 3.4f); // the crews' tractor and the towed car sit out in the grass
             }
             // Cars running over or into them.
             foreach (var o in RoadObjects)
@@ -347,7 +347,7 @@ namespace SurviveI95.Sim
         }
 
         static float Harm(RoadObjectKind k) => k == RoadObjectKind.Tread ? .04f : k == RoadObjectKind.Tire ? .2f : k == RoadObjectKind.Ladder ? .4f : k == RoadObjectKind.Mattress ? .15f
-            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : k == RoadObjectKind.ArrowBoard ? .35f : k == RoadObjectKind.Sign ? .03f : k >= RoadObjectKind.Trooper ? .35f : 0f;
+            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : k == RoadObjectKind.ArrowBoard ? .35f : k == RoadObjectKind.Sign ? .03f : k >= RoadObjectKind.Tractor ? .35f : 0f;
 
         /// <summary>Real sizes, then the space it covers on the road at its angle (along the road, across it).</summary>
         static void Size(RoadObject o)
@@ -365,6 +365,8 @@ namespace SurviveI95.Sim
                 case RoadObjectKind.Drum: o.Length = .6f; o.Width = .6f; o.Height = .95f; break;
                 case RoadObjectKind.ArrowBoard: o.Length = 3.2f; o.Width = 2f; o.Height = 2.6f; break;
                 case RoadObjectKind.Sign: o.Length = .3f; o.Width = 1.3f; o.Height = 2.4f; break;
+                case RoadObjectKind.Tractor: o.Length = 3.6f; o.Width = 2.4f; o.Height = 2.6f; break;
+                case RoadObjectKind.DisabledCar: o.Length = 4.7f; o.Width = 1.85f; o.Height = 1.45f; break;
                 case RoadObjectKind.Trooper: o.Length = 5f; o.Width = 2f; o.Height = 1.8f; break;
                 case RoadObjectKind.FireEngine: o.Length = 10.5f; o.Width = 2.5f; o.Height = 3.2f; break;
                 case RoadObjectKind.Ambulance: o.Length = 7f; o.Width = 2.4f; o.Height = 2.9f; break;

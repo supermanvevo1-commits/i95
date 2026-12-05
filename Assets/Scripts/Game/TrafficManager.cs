@@ -518,13 +518,14 @@ namespace SurviveI95.Game
             }
             var root = new GameObject("Road" + k);
             root.transform.SetParent(this.root, false);
-            void Part(PrimitiveType type, Vector3 size, Vector3 at, Material m)
+            GameObject Part(PrimitiveType type, Vector3 size, Vector3 at, Material m)
             {
                 var p = GameObject.CreatePrimitive(type);
                 Destroy(p.GetComponent<Collider>());
                 p.transform.SetParent(root.transform, false);
                 p.transform.localScale = size; p.transform.localPosition = at;
                 var r = p.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.On;
+                return p;
             }
             switch (k)
             {
@@ -545,6 +546,22 @@ namespace SurviveI95.Game
                 case RoadObjectKind.Plywood: Part(PrimitiveType.Cube, new Vector3(1.2f, .02f, 2.4f), new Vector3(0f, .01f, 0f), plywood); break;
                 case RoadObjectKind.Box: Part(PrimitiveType.Cube, new Vector3(.5f, .45f, .6f), new Vector3(0f, .225f, 0f), cardboard); break;
                 case RoadObjectKind.Crate: Part(PrimitiveType.Cube, new Vector3(1f, .8f, 1.1f), new Vector3(0f, .4f, 0f), crateWood); break;
+                case RoadObjectKind.Tractor: // a mowing tractor with a side-arm flail deck and an amber beacon
+                {
+                    var green = Surface(Find("Universal Render Pipeline/Lit"), new Color(.12f, .35f, .12f), .45f);
+                    Part(PrimitiveType.Cube, new Vector3(1.2f, .9f, 2.6f), new Vector3(0f, 1.1f, .2f), green);
+                    Part(PrimitiveType.Cube, new Vector3(1.3f, 1.2f, 1.2f), new Vector3(0f, 2f, -.4f), green);
+                    Part(PrimitiveType.Cube, new Vector3(1.1f, .9f, 1f), new Vector3(0f, 2.05f, -.4f), rim); // cab glass, gray
+                    foreach (var x in new[] { -.9f, .9f }) { Part(PrimitiveType.Cylinder, new Vector3(1.5f, .25f, 1.5f), new Vector3(x, .75f, -.8f), rubber).transform.localEulerAngles = new Vector3(0f, 0f, 90f); Part(PrimitiveType.Cylinder, new Vector3(.9f, .2f, .9f), new Vector3(x, .45f, 1.2f), rubber).transform.localEulerAngles = new Vector3(0f, 0f, 90f); }
+                    Part(PrimitiveType.Cube, new Vector3(2.2f, .35f, 1.2f), new Vector3(-1.9f, .3f, .3f), crateWood); // the mower deck reaching out to the side
+                    Part(PrimitiveType.Cylinder, new Vector3(.2f, .12f, .2f), new Vector3(0f, 2.7f, -.4f), Glow(CarLamps.Amber * 2f));
+                    break;
+                }
+                case RoadObjectKind.DisabledCar: // a car that broke down or ran off the road, waiting for the tow
+                    Part(PrimitiveType.Cube, new Vector3(1.85f, .7f, 4.7f), new Vector3(0f, .6f, 0f), rim);
+                    Part(PrimitiveType.Cube, new Vector3(1.6f, .55f, 2.3f), new Vector3(0f, 1.2f, -.3f), rubber);
+                    Part(PrimitiveType.Cube, new Vector3(1.5f, .08f, 1.2f), new Vector3(0f, 1.3f, 1.9f), rim).transform.localEulerAngles = new Vector3(-50f, 0f, 0f); // hood up
+                    break;
                 case RoadObjectKind.Gator: // about 3 m nose to tail, low and dark
                     Part(PrimitiveType.Cube, new Vector3(.5f, .28f, 1.3f), new Vector3(0f, .17f, 0f), gatorSkin);
                     Part(PrimitiveType.Cube, new Vector3(.32f, .17f, .5f), new Vector3(0f, .13f, .88f), gatorSkin);
