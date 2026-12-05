@@ -5,12 +5,12 @@ using UnityEngine;
 namespace SurviveI95.Sim
 {
     /// <summary>Why a driver is braking hard or lost control (6.2). Every crash traces back to one of these; None is a bug.</summary>
-    public enum CrashCause { None, Phone, SuddenBrake, BlindSpot, Drowsy, Debris, Gator, Spill, Player, Chaser, Rubberneck, Drifting, WorkZone }
+    public enum CrashCause { None, Phone, SuddenBrake, BlindSpot, Drowsy, Debris, Gator, Spill, Player, Chaser, Rubberneck, Drifting, WorkZone, TankerFire }
 
     /// <summary>What the incident schedule can set off, in the creator's game weights (VISION.md).</summary>
-    public enum IncidentKind { RearEnd, Sideswipe, RunOff, Debris, Gator, Spill }
+    public enum IncidentKind { RearEnd, Sideswipe, RunOff, Debris, Gator, Spill, Tanker }
 
-    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator, Drum, ArrowBoard, Sign }
+    public enum RoadObjectKind { Tread, Tire, Ladder, Mattress, Plywood, Box, Crate, Gator, Drum, ArrowBoard, Sign, Trooper, FireEngine, Ambulance, TowTruck, Hazmat }
 
     /// <summary>Something lying (or walking) on the road: a lost load, a tire tread, an alligator.</summary>
     public class RoadObject
@@ -50,13 +50,13 @@ namespace SurviveI95.Sim
         /// per 400,000 vehicle-miles, so a driver passes a fresh scene roughly every hour or two; the game runs a busy day.</summary>
         public float IncidentsPerHour = 2f;
         float incidentNext = -1f;
-        static readonly float[] IncidentWeights = { 45f, 25f, 15f, 10f, 3f, 2f };
+        static readonly float[] IncidentWeights = { 45f, 25f, 15f, 10f, 3f, 2f, .6f }; // the last: a tanker fire (6.7), once in many runs
 
         public readonly List<RoadObject> RoadObjects = new List<RoadObject>();
         public Action<RoadObject> ObjectRemoved;
         /// <summary>A knock between traffic cars that didn't wreck either one: where, and the closing speed (m/s), for sound.</summary>
         public Action<TrafficCar, float> Bumped;
-        public readonly int[] Incidents = new int[6];
+        public readonly int[] Incidents = new int[7];
         public int TrafficCrashes, NearMisses;
         public readonly Dictionary<string, int> CrashKinds = new Dictionary<string, int>();
         public readonly Dictionary<CrashCause, int> CrashCauses = new Dictionary<CrashCause, int>();
@@ -181,6 +181,8 @@ namespace SurviveI95.Sim
             }
             foreach (var o in RoadObjects)
                 if (o.Kind == RoadObjectKind.Gator) scenes.Add(new Scene { S = o.S, Lateral = o.Lateral, Weight = .8f, Span = o.Length });
+            // A tanker fire: flames, a smoke column and every responder in the county; nobody passes without looking.
+            foreach (var f in Fires) scenes.Add(new Scene { S = f.S, Lateral = f.Lateral, Weight = 1.6f, Span = Mathf.Max(2f * f.Radius, 6f) });
         }
 
         /// <summary>
@@ -321,7 +323,7 @@ namespace SurviveI95.Sim
         {
             float speedFactor = Mathf.InverseLerp(5f, 30f, c.Speed);
             float harm = Harm(o.Kind) * (IsBike(c) ? 2.2f : 1f) * speedFactor;
-            bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.ArrowBoard;
+            bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind >= RoadObjectKind.ArrowBoard && o.Kind != RoadObjectKind.Sign;
             o.Moved = true;
             o.SpeedS = Mathf.Max(o.SpeedS, c.Speed * (heavy ? .25f : .7f)); o.SpeedLat += CR(-1.8f, 1.8f); o.YawRate += CR(-3f, 3f);
             o.Walking = false;
@@ -345,7 +347,7 @@ namespace SurviveI95.Sim
         }
 
         static float Harm(RoadObjectKind k) => k == RoadObjectKind.Tread ? .04f : k == RoadObjectKind.Tire ? .2f : k == RoadObjectKind.Ladder ? .4f : k == RoadObjectKind.Mattress ? .15f
-            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : k == RoadObjectKind.ArrowBoard ? .35f : k == RoadObjectKind.Sign ? .03f : 0f;
+            : k == RoadObjectKind.Plywood ? .1f : k == RoadObjectKind.Crate ? .14f : k == RoadObjectKind.Gator ? .45f : k == RoadObjectKind.ArrowBoard ? .35f : k == RoadObjectKind.Sign ? .03f : k >= RoadObjectKind.Trooper ? .35f : 0f;
 
         /// <summary>Real sizes, then the space it covers on the road at its angle (along the road, across it).</summary>
         static void Size(RoadObject o)
@@ -363,6 +365,11 @@ namespace SurviveI95.Sim
                 case RoadObjectKind.Drum: o.Length = .6f; o.Width = .6f; o.Height = .95f; break;
                 case RoadObjectKind.ArrowBoard: o.Length = 3.2f; o.Width = 2f; o.Height = 2.6f; break;
                 case RoadObjectKind.Sign: o.Length = .3f; o.Width = 1.3f; o.Height = 2.4f; break;
+                case RoadObjectKind.Trooper: o.Length = 5f; o.Width = 2f; o.Height = 1.8f; break;
+                case RoadObjectKind.FireEngine: o.Length = 10.5f; o.Width = 2.5f; o.Height = 3.2f; break;
+                case RoadObjectKind.Ambulance: o.Length = 7f; o.Width = 2.4f; o.Height = 2.9f; break;
+                case RoadObjectKind.TowTruck: o.Length = 9.5f; o.Width = 2.5f; o.Height = 3f; break;
+                case RoadObjectKind.Hazmat: o.Length = 9f; o.Width = 2.5f; o.Height = 3.2f; break;
             }
             float c = Mathf.Abs(Mathf.Cos(o.Yaw)), sn = Mathf.Abs(Mathf.Sin(o.Yaw));
             float len = o.Length * c + o.Width * sn, wid = o.Length * sn + o.Width * c;
@@ -415,6 +422,7 @@ namespace SurviveI95.Sim
                 case IncidentKind.RunOff: res = StartRunOff(lo, hi); break;
                 case IncidentKind.Debris: res = StartDebris(lo, hi, false); break;
                 case IncidentKind.Spill: res = StartDebris(lo, hi, true); break;
+                case IncidentKind.Tanker: res = StartTankerFire(lo, hi); break;
                 default: res = StartGator(lo, hi, anchor); break;
             }
             if (!res.StartsWith("no ")) { Incidents[(int)kind]++; LastIncident = $"{kind}: {res}"; }
@@ -766,7 +774,7 @@ namespace SurviveI95.Sim
                 if (o.PlayerHit || car.Air > o.Height) continue; // sailing over it
                 o.PlayerHit = true;
                 float v = Mathf.Max(0f, player.SpeedS - o.SpeedS);
-                bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.ArrowBoard;
+                bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind >= RoadObjectKind.ArrowBoard && o.Kind != RoadObjectKind.Sign;
                 o.Moved = true;
                 float dv = heavy ? Mathf.Min(3f, v * .08f) : o.Big ? Mathf.Min(1.2f, v * .03f) : .2f;
                 float damage = Harm(o.Kind) * .12f * Mathf.InverseLerp(5f, 35f, v);
@@ -792,7 +800,7 @@ namespace SurviveI95.Sim
         public string CrashSpread()
         {
             var sb = new System.Text.StringBuilder();
-            sb.Append(System.FormattableString.Invariant($"incidents rearEnd={Incidents[0]} sideswipe={Incidents[1]} runOff={Incidents[2]} debris={Incidents[3]} gator={Incidents[4]} spill={Incidents[5]} | crashes={TrafficCrashes} unprovoked={UnprovokedCrashes} chain={ChainCrashes} nearMisses={NearMisses} swerves={Evasions} pullOvers={PullOvers} | kinds:"));
+            sb.Append(System.FormattableString.Invariant($"incidents rearEnd={Incidents[0]} sideswipe={Incidents[1]} runOff={Incidents[2]} debris={Incidents[3]} gator={Incidents[4]} spill={Incidents[5]} tanker={Incidents[6]} | crashes={TrafficCrashes} unprovoked={UnprovokedCrashes} chain={ChainCrashes} nearMisses={NearMisses} swerves={Evasions} pullOvers={PullOvers} | kinds:"));
             foreach (var kv in CrashKinds) sb.Append($" {kv.Key}={kv.Value}");
             sb.Append(" | causes:");
             foreach (var kv in CrashCauses) sb.Append($" {kv.Key}={kv.Value}");

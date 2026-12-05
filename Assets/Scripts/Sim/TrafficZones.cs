@@ -32,6 +32,7 @@ namespace SurviveI95.Sim
         /// <summary>Which way to merge out of an ending lane: left only out of a closed right lane.</summary>
         int MergeDir(TrafficCar c)
         {
+            int fire = FireMergeDir(c); if (fire != 0) return fire; // toward the lanes open past a fire (6.7)
             if (c.Lane != 0) return -1;
             foreach (var z in path.WorkZones) if (z.Side < 0 && c.S < z.End && z.Start - c.S < LaneEndLook) return 1;
             return -1;
@@ -59,7 +60,7 @@ namespace SurviveI95.Sim
         /// <summary>For tests: where this lane ends within 900 m.</summary>
         public float TestLaneEnd(float s, int lane) => LaneEnd(s, lane, LaneEndLook);
 
-        public static bool IsZoneDevice(RoadObjectKind k) => k == RoadObjectKind.Drum || k == RoadObjectKind.ArrowBoard || k == RoadObjectKind.Sign;
+        public static bool IsZoneDevice(RoadObjectKind k) => k == RoadObjectKind.Drum || k == RoadObjectKind.ArrowBoard || k == RoadObjectKind.Sign || k >= RoadObjectKind.Trooper;
 
         /// <summary>The zone's devices, laid out once: signs from 1,500 ft out, drums S ft apart in the taper and 2S along the
         /// closed lane (S = the posted mph), the arrow board in the closed lane at the end of the taper.</summary>
@@ -123,6 +124,7 @@ namespace SurviveI95.Sim
             foreach (var o in RoadObjects) ObjectRemoved?.Invoke(o);
             RoadObjects.Clear();
             zonePlaced.Clear();
+            Fires.Clear();
         }
 
         /// <summary>For tests: the work zones on this road, and how traffic is moving through the nearest one.</summary>

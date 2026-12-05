@@ -163,7 +163,7 @@ namespace SurviveI95.Sim
         /// <summary>Where this lane ends within the distance ahead, or infinity if it carries on.</summary>
         float LaneEnd(float s, int lane, float distance)
         {
-            float zone = ZoneLaneEnd(s, lane, distance); // a lane closed for road work (6.3)
+            float zone = Mathf.Min(ZoneLaneEnd(s, lane, distance), FireLaneEnd(s, lane, distance)); // closed for road work (6.3) or at a fire (6.7)
             for (float d = 40f; d <= distance; d += 40f)
                 if (lane >= LaneCount(s + d)) return Mathf.Min(zone, s + d);
             return zone;
@@ -401,6 +401,7 @@ namespace SurviveI95.Sim
             StepZones(anchor);
             StepIncidents(dt, anchor);
             StepObjects(dt, anchor);
+            StepFires(dt, anchor);
             FindScenes();
             StepOncoming(dt, anchor);
             StepExpress(dt, anchor);
@@ -512,6 +513,8 @@ namespace SurviveI95.Sim
             // Rush hour: the jam past the window ahead (6.5).
             float jamGap = JamAhead(c, out float jamV);
             if (jamGap < gap) { gap = jamGap; leadV = jamV; leader = null; leadPlayer = false; }
+            float fireGap = FireAhead(c); // nobody drives into burning fuel (6.7)
+            if (fireGap < gap) { gap = fireGap; leadV = 0f; leader = null; leadPlayer = false; }
 
             // Reactions lag by a moment, more for an inattentive driver, and more again with a phone in hand (6.1).
             c.ReactionLeft -= dt;
@@ -786,7 +789,7 @@ namespace SurviveI95.Sim
 
         void Wreck(TrafficCar c, float yawRate, float side = 0f)
         {
-            if (!c.Wrecked) c.YawRate = yawRate;
+            if (!c.Wrecked) { c.YawRate = yawRate; MaybeIgnite(c, c.Speed); } // a crashed tanker may burn (6.7)
             if (c.Def.category == "motorcycle" && c.DownAt < 0f) { c.DownAt = clock; c.DownSide = side != 0f ? Mathf.Sign(side) : (yawRate >= 0f ? 1f : -1f); }
             c.Wrecked = true; c.Involved = true; c.Signal = 0; c.PendingLane = -1; c.ChangeDuration = 0f; c.PullingOver = false; c.Wobble = 0f;
             c.RunOff = 0; c.ShoulderOffset = 0f; c.SuddenLeft = 0f; c.PhoneLeft = 0f; c.EyesDown = false;
@@ -905,6 +908,7 @@ namespace SurviveI95.Sim
                 player.S += sepS; player.Lateral += sepL;
             }
             SetPlayerGround(car);
+            PlayerInFire(car);
             PlayerHitsObjects(car);
             PoleBump(car);
         }

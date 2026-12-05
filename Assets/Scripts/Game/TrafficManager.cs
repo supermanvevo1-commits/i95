@@ -60,6 +60,7 @@ namespace SurviveI95.Game
             // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
             var trip = GetComponent<Trip>(); if (trip != null) Sim.TollCharged = trip.PayToll;
             if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
+            if (GetComponent<FireView>() == null) gameObject.AddComponent<FireView>();
             MakeMaterials();
             // Build every model up front: making one mid-drive would show up as a hitch.
             foreach (var row in chapter.mix)
@@ -278,6 +279,51 @@ namespace SurviveI95.Game
         int nearCount; float shadowReach = ShadowDistance;
         public float ShadowReach => shadowReach;
 
+        // ---------------------------------------------------------------- the response to a tanker fire (6.7)
+
+        Material respRed, respWhite, respBlack, respTan, respYellow, respChrome, flashRed, flashBlue, flashAmber;
+
+        /// <summary>Trooper SUVs (black and tan), fire engines (red), an ambulance (white), a tow truck and a hazmat truck
+        /// (yellow): simple shapes at real sizes, each with a light bar that flashes (children named FlashA and FlashB).</summary>
+        void BuildResponder(RoadObject o, Transform root, System.Func<PrimitiveType, Vector3, Vector3, Material, Vector3, GameObject> part)
+        {
+            if (respRed == null)
+            {
+                var lit = Find("Universal Render Pipeline/Lit");
+                respRed = Surface(lit, new Color(.6f, .03f, .03f), .55f, .1f); respWhite = Surface(lit, new Color(.9f, .9f, .88f), .5f);
+                respBlack = Surface(lit, new Color(.03f, .03f, .035f), .6f, .1f); respTan = Surface(lit, new Color(.62f, .53f, .38f), .5f);
+                respYellow = Surface(lit, new Color(.9f, .7f, .05f), .45f); respChrome = Surface(lit, new Color(.7f, .7f, .72f), .7f, .8f);
+                flashRed = Glow(new Color(1f, .05f, .03f) * 3f); flashBlue = Glow(new Color(.1f, .25f, 1f) * 3f); flashAmber = Glow(CarLamps.Amber * 2f);
+            }
+            float L = 5f, W = 2f, H = 1.8f; Material body = respBlack, cab = respTan, a = flashRed, b = flashBlue;
+            switch (o.Kind)
+            {
+                case RoadObjectKind.FireEngine: L = 10.5f; W = 2.5f; H = 3.2f; body = respRed; cab = respRed; b = flashRed; break;
+                case RoadObjectKind.Ambulance: L = 7f; W = 2.4f; H = 2.9f; body = respWhite; cab = respWhite; b = flashRed; break;
+                case RoadObjectKind.TowTruck: L = 9.5f; W = 2.5f; H = 3f; body = respYellow; cab = respWhite; a = flashAmber; b = flashAmber; break;
+                case RoadObjectKind.Hazmat: L = 9f; W = 2.5f; H = 3.2f; body = respYellow; cab = respYellow; a = flashAmber; break;
+            }
+            if (o.Kind == RoadObjectKind.Trooper)
+            {
+                part(PrimitiveType.Cube, new Vector3(W, .7f, L), new Vector3(0f, .65f, 0f), body, default);
+                part(PrimitiveType.Cube, new Vector3(W * .92f, .6f, L * .55f), new Vector3(0f, 1.3f, -.3f), cab, default); // the tan upper body
+            }
+            else
+            {
+                float cabLen = 2.4f;
+                part(PrimitiveType.Cube, new Vector3(W, H - .55f, L - cabLen), new Vector3(0f, .55f + (H - .55f) / 2f, -cabLen / 2f), body, default);
+                part(PrimitiveType.Cube, new Vector3(W * .96f, H * .8f - .5f, cabLen), new Vector3(0f, .5f + (H * .8f - .5f) / 2f, L / 2f - cabLen / 2f), cab, default);
+                part(PrimitiveType.Cube, new Vector3(W * .9f, .2f, L * .9f), new Vector3(0f, .45f, 0f), respChrome, default);
+            }
+            foreach (float z in new[] { -L * .3f, L * .3f })
+                foreach (float x in new[] { -W / 2f + .1f, W / 2f - .1f })
+                    part(PrimitiveType.Cylinder, new Vector3(.75f, .12f, .75f), new Vector3(x, .38f, z), respBlack, new Vector3(0f, 0f, 90f));
+            float top = o.Kind == RoadObjectKind.Trooper ? 1.62f : H * .8f + .06f;
+            float barZ = o.Kind == RoadObjectKind.Trooper ? -.3f : L / 2f - 1.2f;
+            var fa = part(PrimitiveType.Cube, new Vector3(W * .4f, .12f, .25f), new Vector3(-W * .22f, top, barZ), a, default); fa.name = "FlashA";
+            var fb = part(PrimitiveType.Cube, new Vector3(W * .4f, .12f, .25f), new Vector3(W * .22f, top, barZ), b, default); fb.name = "FlashB";
+        }
+
         // ---------------------------------------------------------------- distant cars (6.5)
 
         /// <summary>Distant cars of one model and paint, and their lamps, drawn together each frame with GPU instancing, so a
@@ -364,6 +410,7 @@ namespace SurviveI95.Game
                 float s = Mathf.Lerp(o.PrevS, o.S, t), lat = Mathf.Lerp(o.PrevLateral, o.Lateral, t);
                 var rot = Quaternion.LookRotation(road.Tangent(s), Vector3.up) * Quaternion.Euler(0f, Mathf.LerpAngle(o.PrevYaw * Mathf.Rad2Deg, o.Yaw * Mathf.Rad2Deg, t), 0f);
                 g.transform.SetPositionAndRotation(road.Point(s, lat) + Vector3.up * .01f, rot);
+                if (o.Kind >= RoadObjectKind.Trooper) { bool on = Mathf.Repeat(Time.time * 2.2f + o.Id * .37f, 1f) < .5f; var ta = g.transform.Find("FlashA"); var tb = g.transform.Find("FlashB"); if (ta) ta.gameObject.SetActive(on); if (tb) tb.gameObject.SetActive(!on); }
             }
         }
 
@@ -415,6 +462,7 @@ namespace SurviveI95.Game
                 var r = p.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
                 return p;
             }
+            if (o.Kind >= RoadObjectKind.Trooper) { BuildResponder(o, root.transform, Part); return root; }
             switch (o.Kind)
             {
                 case RoadObjectKind.Drum:

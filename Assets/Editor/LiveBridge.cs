@@ -89,6 +89,9 @@ namespace SurviveI95.EditorTools
                 case "rampahead": // landscape_trailer|rollback [m ahead] [lane] [mph]: a ramp vehicle ahead at a steady speed (6.6)
                 { var tsr2 = car.GetComponent<TrafficManager>().Sim; var rc = tsr2.PlaceRamp(a[2], car.Sim.S + (a.Length > 3 ? F(a, 3) : 120f), a.Length > 4 ? (int)F(a, 4) : 1, (a.Length > 5 ? F(a, 5) : 45f) / 2.237f); return rc == null ? "no such vehicle in the mix" : $"#{rc.Id} {rc.Def.id} lane {rc.Lane} lateral {rc.Lateral:F2} at {rc.Speed * 2.237f:F0} mph"; }
                 case "air": { var ds2 = car.Sim; return FormattableString.Invariant($"air={ds2.Air:F2}m vz={ds2.AirSpeed:F1} pitch={ds2.AirPitch:F0} flying={ds2.Flying} landings={ds2.Landings} lastAir={ds2.LastAirTime:F2}s peak={ds2.LastAirHeight:F2}m landing={ds2.LastLanding:F1}m/s damage={ds2.Damage:F2} launches={car.GetComponent<TrafficManager>().Sim.Launches}"); }
+                case "tankerfire": { var tsf = car.GetComponent<TrafficManager>().Sim; return tsf.ForceTankerFire(car.Sim.S + (a.Length > 2 ? F(a, 2) : 300f)); } // [m ahead]: a tanker burns there (6.7)
+                case "firebench": return FireBench(a.Length > 2 ? (int)F(a, 2) : 60);
+                case "fires": return car.GetComponent<TrafficManager>().Sim.FireSpread(car.Sim.S);
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
@@ -665,6 +668,31 @@ namespace SurviveI95.EditorTools
             return text;
         }
 
+        /// <summary>
+        /// 6.7: a gasoline tanker set on fire 300 m ahead of a still window in ordinary traffic; the response runs its course
+        /// (20 game minutes, an hour of real time). Logs each stage as it comes, the queue behind the closure, cars burned,
+        /// crashes, and the southbound speed at the fire.
+        /// </summary>
+        static string FireBench(int cars)
+        {
+            var path = RoutePath.Load("miami_ftl");
+            var chapter = SurviveI95.Data.GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
+            var sim = new TrafficSim(path, SurviveI95.Data.GameData.LoadVehicles(), chapter, 9) { Target = cars, IncidentsPerHour = 0f, OncomingTarget = cars };
+            const float dt = 1f / 60f; float anchor = 30000f;
+            for (int i = 0; i < 60 * 30; i++) sim.Step(dt, null, anchor, 0f);
+            string res = sim.ForceTankerFire(anchor + 300f);
+            var f = sim.Fires[0]; string stage = ""; var log = new System.Text.StringBuilder(); int maxQueue = 0; float southAt = 0f; int southN = 0;
+            for (int i = 0; i < 60 * 60 * 20; i++)
+            {
+                sim.Step(dt, null, anchor, 0f);
+                if (f.Stage != stage) { stage = f.Stage; log.Append(FormattableString.Invariant($"[{f.Age / 60f:F1} min ({f.Age * TrafficSim.FireTimeScale / 60f:F0} real): {stage}, radius {f.Radius:F0} m] ")); }
+                if (i % 600 != 0) continue;
+                int q = 0; foreach (var c in sim.Cars) if (c.S < f.S && c.S > f.S - 1500f && c.Speed < 2f) q++;
+                maxQueue = Mathf.Max(maxQueue, q);
+                foreach (var c in sim.Oncoming) if (Mathf.Abs(c.S - f.S) < 40f) { southAt += c.Speed; southN++; }
+            }
+            return FormattableString.Invariant($"{res} | {log}| burned={f.Burned} hurt={f.Hurt} longest queue={maxQueue} cars stopped behind it, southbound at the fire {southAt / Mathf.Max(1, southN) * 2.237f:F0} mph | {sim.CrashSpread()}{(sim.CrashLog.Count > 0 ? " | " + string.Join(" ; ", sim.CrashLog) : "")}");
+        }
         /// <summary>
         /// 6.5: traffic at a rush-hour level (a multiple of the midday count) with the window crawling at the given speed,
         /// as the player would in it. Samples the speeds near the window every 10 s: how slow, how many stopped, how much it
