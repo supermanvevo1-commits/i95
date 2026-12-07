@@ -19,7 +19,7 @@ namespace SurviveI95.Game
     public class GameAudio : MonoBehaviour
     {
         PlayerCar car;
-        static readonly int[] FourLoops = { 890, 2050, 3100, 4000, 5100, 6000 }, V8Loops = { 745, 1135, 2385 };
+        static readonly int[] FourLoops = { 890, 2050, 3100, 4000, 5100, 6000 }, V8Loops = { 745, 1140, 2385 }; // the cuts as Tools/cut_sounds.js names them (1135 was a typo: that loop never loaded)
         int[] loopRpm = FourLoops;
         AudioSource[] engine = new AudioSource[0];
         GameObject engineObj; string engineFor;
@@ -91,13 +91,17 @@ namespace SurviveI95.Game
         void BuildEngine()
         {
             var c = car.Sim.Car; engineFor = c.id;
-            v8 = c.engine == "v8" && Load("v8_0745") != null;
+            bool diesel = c.engine == "diesel" && Load("v8_0745") != null;
+            v8 = (c.engine == "v8" || diesel) && Load("v8_0745") != null;
             loopRpm = v8 ? V8Loops : FourLoops;
             // A six fires three times a turn where a four fires twice, so the four-cylinder recordings played half again
             // as fast give a six's note at the same RPM (until there are recordings of one, 5.9). It idles lower, too.
             fire = !v8 && (c.engine == "i6" || c.engine == "v6") ? 1.5f : 1f;
+            // A truck's straight-six diesel fires three times a turn to a V8's four, and turns slowly: the V8 recordings
+            // played at three quarters of the speed (until there are recordings of one, 5.9).
+            if (diesel) fire = .75f;
             torquey = v8 || c.engine == "i6";
-            idleRpm = v8 ? 745f : fire > 1f ? 650f : 890f;
+            idleRpm = diesel ? 600f : v8 ? 745f : fire > 1f ? 650f : 890f;
             redline = c.redline > 0f ? c.redline : 6300f;
             mphPerK = c.gears != null && c.gears.Length > 0 ? c.gears : SedanGears;
             // The muscle car's exhaust is meant to be heard; the pickup's V8 is tuned quiet and sits behind more insulation (the sheet's engineLoud).
@@ -105,7 +109,12 @@ namespace SurviveI95.Game
             if (engineObj != null) Destroy(engineObj);
             engineObj = new GameObject("EngineSound"); engineObj.transform.SetParent(transform, false);
             engine = new AudioSource[loopRpm.Length];
-            for (int i = 0; i < engine.Length; i++) engine[i] = Loop(engineObj, Load((v8 ? "v8_" : "engine_") + loopRpm[i].ToString("0000")), 0f);
+            for (int i = 0; i < engine.Length; i++)
+            {
+                var clip = Load((v8 ? "v8_" : "engine_") + loopRpm[i].ToString("0000"));
+                if (clip == null) { Debug.LogWarning("[Audio] missing engine loop " + (v8 ? "v8_" : "engine_") + loopRpm[i].ToString("0000")); clip = Load(v8 ? "v8_0745" : "engine_0890"); }
+                engine[i] = Loop(engineObj, clip, 0f);
+            }
             engineFilter = engineObj.AddComponent<AudioLowPassFilter>(); engineFilter.cutoffFrequency = 9000f;
             if (gear > mphPerK.Length) gear = mphPerK.Length;
         }

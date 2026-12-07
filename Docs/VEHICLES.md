@@ -5,7 +5,7 @@ Every vehicle in the game, measured on the drive bench (`statsheet` in the live 
 | Vehicle | Weight | Wheelbase | 0-60 mph (real) | 50-70 mph pass (real) | 60-0 mph (real) | Top speed | Tire grip (skidpad) | Fuel |
 |---|---|---|---|---|---|---|---|---|
 | Family sedan | 3,616 lb (1640 kg) | 2.83 m | 7.2 s (7.2 s) | 5.0 s (5 s) | 124 ft (122 ft) | 124 mph | 0.86 g | 16 gal, 28/39 mpg |
-| Sport sedan | 4,034 lb (1830 kg) | 2.85 m | 4.3 s (4.4 s) | 2.8 s (2.8 s) | 107 ft (107 ft) | 155 mph | 0.96 g | 16 gal, 23/32 mpg |
+| Sport sedan | 4,034 lb (1830 kg) | 2.85 m | 4.4 s (4.4 s) | 2.8 s (2.8 s) | 107 ft (107 ft) | 155 mph | 0.96 g | 16 gal, 23/32 mpg |
 | Muscle car | 4,034 lb (1830 kg) | 2.72 m | 4.4 s (4.4 s) | 2.7 s (2.7 s) | 107 ft (106 ft) | 155 mph | 0.95 g | 16 gal, 15/24 mpg |
 | Pickup truck | 5,357 lb (2430 kg) | 3.68 m | 6.3 s (6.3 s) | 3.8 s (3.8 s) | 134 ft (133 ft) | 107 mph | 0.76 g | 26 gal, 16/22 mpg |
 | Sport coupe | 3,616 lb (1640 kg) | 2.72 m | 5.5 s (5.5 s) | 2.4 s | 112 ft (112 ft) | 145 mph | 0.93 g | 16 gal, 21/32 mpg |
@@ -18,15 +18,15 @@ Every vehicle in the game, measured on the drive bench (`statsheet` in the live 
 | Hybrid taxi sedan | 3,682 lb (1670 kg) | 2.83 m | 7.5 s (7.5 s) | 3.8 s | 122 ft (122 ft) | 115 mph | 0.84 g | 13 gal, 51/53 mpg |
 | Lifted pickup | 7,385 lb (3350 kg) | 4.06 m | 8.5 s (8.5 s) | 4.4 s | 150 ft (150 ft) | 98 mph | 0.68 g | 34 gal, 14/18 mpg |
 | Delivery van | 6,680 lb (3030 kg) | 3.75 m | 10.5 s (10.5 s) | 6.0 s | 140 ft (140 ft) | 90 mph | 0.72 g | 25 gal, 15/18 mpg |
-| Box truck | 20,172 lb (9150 kg) | 6.60 m | 25.0 s (25 s) | 23.3 s | 220 ft (220 ft) | 72 mph | 0.60 g | 50 gal, 8/10 mpg |
-| Semi-truck | 70,106 lb (31800 kg) | 5.80 m | 54.8 s (55 s) | 60.0 s | 290 ft (290 ft) | 68 mph | 0.50 g | 300 gal, 6/7 mpg |
-| Gasoline tank truck | 80,027 lb (36300 kg) | 5.80 m | 60.1 s (60 s) | 60.0 s | 310 ft (310 ft) | 65 mph | 0.40 g | 300 gal, 6/7 mpg |
-| Diesel tank truck | 80,027 lb (36300 kg) | 5.80 m | 60.1 s (60 s) | 60.0 s | 310 ft (310 ft) | 65 mph | 0.40 g | 300 gal, 6/7 mpg |
+| Box truck | 20,172 lb (9150 kg) | 6.60 m | 25.0 s (25 s) | 23.3 s | 220 ft (220 ft) | 72 mph | 0.75 g | 50 gal, 8/10 mpg |
+| Semi-truck | 70,106 lb (31800 kg) | 5.80 m | 54.8 s (55 s) | 60.0 s | 290 ft (290 ft) | 68 mph | 0.75 g | 300 gal, 6/7 mpg |
+| Gasoline tank truck | 80,027 lb (36300 kg) | 5.80 m | 60.1 s (60 s) | 60.0 s | 310 ft (310 ft) | 65 mph | 0.75 g | 300 gal, 6/7 mpg |
+| Diesel tank truck | 80,027 lb (36300 kg) | 5.80 m | 60.1 s (60 s) | 60.0 s | 310 ft (310 ft) | 65 mph | 0.75 g | 300 gal, 6/7 mpg |
 | Motorhome (RV) | 26,235 lb (11900 kg) | 5.80 m | 20.0 s (20 s) | 12.9 s | 180 ft (180 ft) | 80 mph | 0.60 g | 80 gal, 7/9 mpg |
 | Pickup with fifth-wheel trailer | 21,164 lb (9600 kg) | 4.06 m | 18.0 s (18 s) | 10.6 s | 190 ft (190 ft) | 80 mph | 0.60 g | 34 gal, 9/11 mpg |
-| SUV towing a boat | 12,125 lb (5500 kg) | 3.08 m | 12.0 s (12 s) | 6.4 s | 165 ft (165 ft) | 90 mph | 0.65 g | 24 gal, 11/14 mpg |
+| SUV towing a boat | 12,125 lb (5500 kg) | 3.08 m | 12.0 s (12 s) | 6.2 s | 165 ft (165 ft) | 90 mph | 0.65 g | 24 gal, 11/14 mpg |
 | Landscaper's pickup and trailer | 11,133 lb (5050 kg) | 3.68 m | 13.0 s (13 s) | 7.3 s | 170 ft (170 ft) | 84 mph | 0.65 g | 26 gal, 11/13 mpg |
-| Rollback tow truck | 22,266 lb (10100 kg) | 5.40 m | 22.0 s (22 s) | 17.5 s | 200 ft (200 ft) | 74 mph | 0.60 g | 50 gal, 8/10 mpg |
+| Rollback tow truck | 22,266 lb (10100 kg) | 5.40 m | 22.0 s (22 s) | 17.5 s | 200 ft (200 ft) | 74 mph | 0.75 g | 50 gal, 8/10 mpg |
 | Cruiser motorcycle | 805 lb (365 kg) | 1.70 m | 4.5 s (4.5 s) | 2.3 s | 125 ft (125 ft) | 110 mph | 0.85 g | 5 gal, 42/44 mpg |
 | Sport motorcycle | 606 lb (275 kg) | 1.40 m | 3.0 s (3 s) | 1.3 s | 115 ft (115 ft) | 164 mph | 1.00 g | 5 gal, 35/40 mpg |
 
@@ -45,7 +45,7 @@ Every vehicle in the game, measured on the drive bench (`statsheet` in the live 
 - **Lifted pickup**: A three-quarter-ton crew-cab diesel pickup on a lift kit and 37-inch off-road tires: 0-60 about 8.5 s, 60-0 about 150 ft (heavy, tall, knobby tires), 0.68 g, about 7,200 lb (3,270 kg), 160 in (4.06 m) wheelbase, governed at about 98 mph for its tires, a very high center of gravity.
 - **Delivery van**: A high-roof full-size cargo van with a load, as parcel fleets run them: 0-60 about 10.5 s, 60-0 about 140 ft, 0.72 g, about 6,500 lb (2,950 kg), 148 in (3.75 m) wheelbase, governed at about 90 mph, a tall center of gravity.
 - **Box truck**: A 26-foot class 7 diesel box truck, partly loaded (about 20,000 lb, 9,070 kg): 0-60 about 25 s, 60-0 about 220 ft (air brakes, a longer stop than any car), 0.60 g, 260 in (6.6 m) wheelbase, governed at about 72 mph.
-- **Semi-truck**: A loaded class 8 tractor-trailer at about 70,000 lb (31,750 kg): 0-60 about 55 s, 60-0 about 290 ft (federal brake rules ask a loaded tractor to stop from 60 in 250-310 ft), 0.50 g before the trailer gets unstable, 230 in (5.8 m) tractor wheelbase, governed at about 68 mph, about 6.5 mpg from two 150-gallon tanks.
+- **Semi-truck**: A loaded class 8 tractor-trailer at about 70,000 lb (31,750 kg): a sleeper tractor (about 19,000 lb, 230 in or 5.8 m wheelbase, a 450-500 hp diesel) and a 53 ft van trailer (16.2 m) carrying about 51,000 lb, 44% of it on the fifth wheel. 0-60 about 55 s; 60-0 about 290 ft (federal rules ask a loaded tractor to stop from 60 in 250-310 ft), the air brakes taking about 0.45 s to build pressure. Truck tires grip about 0.75 g, but a loaded van trailer tips over at about 0.38 g of cornering (its static rollover threshold), so that's its real limit. Governed at about 68 mph, about 6.5 mpg from two 150-gallon tanks.
 - **Gasoline tank truck**: A loaded gasoline tanker (about 8,500 gallons, 80,000 lb, 36,300 kg): 0-60 about 60 s, 60-0 about 310 ft, and a rollover threshold near 0.35 g (a high, sloshing load), governed at about 65 mph.
 - **Diesel tank truck**: A loaded diesel tanker, as heavy as the gasoline one: 0-60 about 60 s, 60-0 about 310 ft, a rollover threshold near 0.35 g, governed at about 65 mph.
 - **Motorhome (RV)**: A 35-foot gas class A motorhome (about 26,000 lb, 11,800 kg): 0-60 about 20 s, 60-0 about 180 ft, 0.60 g, 228 in (5.8 m) wheelbase, governed at about 80 mph, 7 to 9 mpg from an 80-gallon tank, and a body that sways in crosswinds.
@@ -63,7 +63,7 @@ What sets cars of one class apart, measured on the feel bench (`feelbench cars`)
 | Vehicle | Drive, tires, steering | 0-60 / 50-70 mph | Grip | Answers the wheel | Understeer | Floored in a turn | Lift-off | Past the limit | Lane change (keys, 60 mph) | Ride at 70 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Family sedan | FWD, all-season, 15.5:1 steering | 7.2 / 5.0 s | 0.87 g | 0.32 s | 0.3 deg/g | -11%, slides 0.5 deg, traction control 5% | +22% | 0.85 g, slides 5 deg, nose first | 1.10 s | 0.26 m/s2 |
-| Sport sedan | RWD, summer, 13.0:1 steering | 4.3 / 2.8 s | 0.93 g | 0.25 s | 0.1 deg/g | -15%, slides 0.6 deg, traction control 18% | +11% | 0.89 g, slides 4 deg, nose first | 1.02 s | 0.30 m/s2 |
+| Sport sedan | RWD, summer, 13.0:1 steering | 4.4 / 2.8 s | 0.94 g | 0.25 s | 0.1 deg/g | -16%, slides 0.5 deg, traction control 23% | +11% | 0.88 g, slides 4 deg, nose first | 1.02 s | 0.30 m/s2 |
 | Muscle car | RWD, summer, 15.5:1 steering | 4.4 / 2.7 s | 0.94 g | 0.23 s | 0.2 deg/g | -14%, slides 0.8 deg, traction control 20% | +12% | 0.87 g, slides 3 deg, nose first | 1.06 s | 0.30 m/s2 |
 | Pickup truck | RWD, all-season, standard steering | 6.3 / 3.8 s | 0.77 g | 0.40 s | 0.3 deg/g | -5%, slides 0.8 deg, traction control 21% | +18% | 0.75 g, slides 4 deg, nose first | 1.34 s | 0.20 m/s2 |
 | Sport coupe | RWD, summer, standard steering | 5.5 / 2.4 s | 0.92 g | 0.25 s | 0.2 deg/g | -31%, slides 0.6 deg, traction control 17% | +13% | 0.86 g, slides 3 deg, nose first | 1.04 s | 0.29 m/s2 |
@@ -75,3 +75,14 @@ What sets cars of one class apart, measured on the feel bench (`feelbench cars`)
 | Minivan | FWD, all-season, standard steering | 7.3 / 3.5 s | 0.81 g | 0.35 s | 0.4 deg/g | -38%, slides 0.6 deg, traction control 40% | +26% | 0.79 g, slides 5 deg, nose first | 1.16 s | 0.24 m/s2 |
 | Hybrid taxi sedan | FWD, all-season, standard steering | 7.5 / 3.8 s | 0.85 g | 0.32 s | 0.3 deg/g | -41%, slides 0.5 deg, traction control 4% | +25% | 0.83 g, slides 5 deg, nose first | 1.12 s | 0.26 m/s2 |
 | Lifted pickup | AWD, all-terrain, standard steering | 8.5 / 4.4 s | 0.67 g | 0.48 s | 0.5 deg/g | -27%, slides 1.2 deg, traction control 37% | +11% | 0.67 g, slides 4 deg, nose first | 1.32 s | 0.18 m/s2 |
+
+## Trucks and trailers (7.4)
+
+Measured on the heavy bench (`heavybench`). Air brakes take about 0.45 s to build pressure (the federal rule). A tight turn: how far inside the trailer's wheels run against the tractor's back wheels, and the trailer's angle against the geometry of wheels that roll without sliding. Rearward amplification: in a quick lane change (one sine of steering, 0.4 Hz, 0.15 g, 55 mph), the trailer's peak sideways acceleration against the tractor's (studies give about 1.0-1.5 for single trailers, 1.6-2.2 for doubles); traffic's trailer (pulled one way by the truck) is checked against the full two-way physics on the same lane change. Sway: how quickly the trailer's swing dies out after a nudge (the damping ratio; 1 = it doesn't swing at all, 0 = it never stops). A held key: the most of the rollover threshold a keyboard turn reaches.
+
+- semi: 0-60 54.8 s (real 55), 60-0 290 ft (real 290), brakes full after 0.43 s; tight turn (tractor rear axle radius 55.1 m): trailer angle 12.5 deg (geometry 12.9), cuts 1.4 m inside; lane change at 55 mph: tractor 0.15 g, trailer 0.12 g, rearward amplification 0.82, trailer swung 1.7 deg (traffic's trailer: 1.8 deg); sway damping 45mph:no swing 55mph:no swing 65mph:no swing; key held at 55: closest to tipping 67%; wheel thrown over at 55: rolled after 0.9 s; keyboard lane change at 55: 2.18 s, lead 0.15
+- tanker_gasoline: 0-60 60.1 s (real 60), 60-0 310 ft (real 310), brakes full after 0.43 s; tight turn (tractor rear axle radius 55.0 m): trailer angle 10.9 deg (geometry 11.3), cuts 1.1 m inside; lane change at 55 mph: tractor 0.15 g, trailer 0.13 g, rearward amplification 0.85, trailer swung 1.6 deg (traffic's trailer: 1.6 deg); sway damping 45mph:no swing 55mph:no swing 65mph:no swing; key held at 55: closest to tipping 67%; wheel thrown over at 55: rolled after 0.9 s; keyboard lane change at 55: 2.28 s, lead 0.10
+- box_truck: 0-60 25.0 s (real 25), 60-0 220 ft (real 220), brakes full after 0.43 s; key held at 55: closest to tipping 67%; wheel thrown over at 55: rolled after 1.3 s; keyboard lane change at 55: 2.00 s, lead 0.10
+- fifth_wheel: 0-60 18.0 s (real 18), 60-0 190 ft (real 190), brakes full after 0.02 s; tight turn (tractor rear axle radius 56.0 m): trailer angle 8.7 deg (geometry 8.4), cuts 0.6 m inside; lane change at 55 mph: tractor 0.15 g, trailer 0.17 g, rearward amplification 1.11, trailer swung 2.4 deg (traffic's trailer: 2.5 deg); sway damping 45mph:no swing 55mph:no swing 65mph:no swing 75mph:no swing; key held at 55: closest to tipping 76%; wheel thrown over at 55: rolled after 2.2 s; keyboard lane change at 55: 2.00 s, lead 0.15
+- suv_boat: 0-60 12.0 s (real 12), 60-0 165 ft (real 165), brakes full after 0.02 s; tight turn (tractor rear axle radius 55.9 m): trailer angle 7.6 deg (geometry 6.4), cuts 0.3 m inside; lane change at 55 mph: tractor 0.15 g, trailer 0.17 g, rearward amplification 1.15, trailer swung 1.5 deg (traffic's trailer: 1.6 deg); sway damping 45mph:no swing 55mph:0.33@0.53Hz 65mph:0.25@0.53Hz 75mph:0.20@0.53Hz; key held at 55: closest to tipping 82%; wheel thrown over at 55: stayed up; keyboard lane change at 55: 1.66 s, lead 0.15
+- suv_boat by tongue weight (sway damping at 55/65/75/85 mph): 12%:0.38/0.30/0.25/0.21/ 8%:0.28/0.20/0.14/0.10/ 4%:0.17/0.08/0.02/unstable/ 1%:0.08/unstable/unstable/unstable/

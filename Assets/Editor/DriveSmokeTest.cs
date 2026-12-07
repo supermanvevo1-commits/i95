@@ -18,7 +18,7 @@ namespace SurviveI95.EditorTools
         {
             log.Clear();
             var path = RoutePath.Load(FloridaSliceBuilder.RouteId);
-            foreach (var id in FeelBench.Player) Bench(path, id);
+            foreach (var id in SurviveI95.Game.PlayerCar.CarIds) Bench(path, id); // every car F5 steps through, the semi too (7.4)
             if (file != null) System.IO.File.WriteAllText(file, log.ToString());
         }
 
@@ -134,6 +134,8 @@ namespace SurviveI95.EditorTools
             foreach (var car in CarHandling.All()) md.AppendLine($"- **{car.name}**: {car.basis}");
             md.AppendLine();
             md.Append(FeelBench.Table(path));
+            md.AppendLine();
+            md.Append(HeavyBench.Table(path));
             if (mdFile != null) System.IO.File.WriteAllText(mdFile, md.ToString());
             return (tune ? "tuned: " + tuned + "\n" : "") + "more than 5% off: " + (worst.Length == 0 ? "none" : worst.ToString());
         }

@@ -72,6 +72,8 @@ namespace SurviveI95.Sim
         internal int PendingLane, Paint;
         internal bool Signals;
         internal float SignalLeft, ChangeFrom, ChangeTime, ChangeDuration, Cooldown, ReactionLeft, SeenLeadSpeed = -1f;
+        /// <summary>The vehicle's stats sheet (7.1), which heavy vehicles drive by (7.4), and its air brakes' pressure (0-1).</summary>
+        public CarHandling Sheet; internal float BrakeLevel;
         /// <summary>The sway and offset inside the lane last step, so a lane change starts from where the car really is (7.2).</summary>
         internal float Sway;
         internal float Offset, OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
@@ -130,7 +132,13 @@ namespace SurviveI95.Sim
         /// <summary>Seconds of simulated time, for animations that follow events (a bike falling over).</summary>
         public float Clock => clock;
 
-        struct Body { public bool Present; public float S, Lateral, SpeedS, SpeedLat, HalfLength, HalfWidth; }
+        struct Body
+        {
+            public bool Present; public float S, Lateral, SpeedS, SpeedLat, HalfLength, HalfWidth;
+            /// <summary>A rig's trailer (7.4): a second box behind the tractor.</summary>
+            public bool HasTrailer; public float TS, TLateral, THalfLength, THalfWidth;
+            public float Rear => HasTrailer ? Mathf.Min(S - HalfLength, TS - THalfLength) : S - HalfLength;
+        }
         Body player;
 
         public readonly List<TrafficCar> Cars = new List<TrafficCar>();
@@ -233,7 +241,7 @@ namespace SurviveI95.Sim
                 Phase = Rand(0f, 6.28f), Paint = rng.Next(0, 1000), Cooldown = Rand(1f, 8f),
                 Signals = rng.NextDouble() < 0.25f + 0.75f * traits.LaneDiscipline
             };
-            c.Profile = profile;
+            c.Profile = profile; c.Sheet = SheetFor(def.id);
             // Picked from values the car already drew, so the rest of the traffic stays exactly as it was.
             c.NoLights = (c.Paint * 31 + c.Id * 17) % 1000 < 12;
             PickPerson(c, profile);
@@ -362,14 +370,20 @@ namespace SurviveI95.Sim
             }
             if (solid)
             {
-                float ac = Mathf.Abs(c), as_ = Mathf.Abs(sn);
+                float ac = Mathf.Abs(c), as_ = Mathf.Abs(sn), hl = car.HalfLength, hw = car.HalfWidth, back = car.BodyBehind;
                 player = new Body
                 {
-                    Present = true, S = mainS, Lateral = lat,
+                    Present = true, S = mainS - back * c, Lateral = lat - back * sn,
                     SpeedS = anchorSpeed, SpeedLat = car.Speed * sn + car.SideSpeed * c,
-                    HalfLength = DriveSim.CarHalfLength * ac + DriveSim.CarHalfWidth * as_,
-                    HalfWidth = DriveSim.CarHalfLength * as_ + DriveSim.CarHalfWidth * ac
+                    HalfLength = hl * ac + hw * as_,
+                    HalfWidth = hl * as_ + hw * ac
                 };
+                if (car.Current == null && car.TrailerBox(out float ts, out float tl, out float th, out float thl, out float thw))
+                {
+                    float tc = Mathf.Abs(Mathf.Cos(th)), tsn = Mathf.Abs(Mathf.Sin(th));
+                    player.HasTrailer = true; player.TS = ts; player.TLateral = tl;
+                    player.THalfLength = thl * tc + thw * tsn; player.THalfWidth = thl * tsn + thw * tc;
+                }
             }
             return anchor;
         }
@@ -450,8 +464,9 @@ namespace SurviveI95.Sim
                 if (Occupies(o, lat, width)) { backGap = gap; backSpeed = o.Speed; break; }
             }
             if (!player.Present || Mathf.Abs(player.Lateral - lat) >= player.HalfWidth + width / 2f + .35f) return;
-            float d = player.S - me.S;
-            float g = Mathf.Abs(d) - player.HalfLength - me.Length / 2f;
+            float pFront = player.S + player.HalfLength, pRear = player.Rear; // a rig's trailer is part of it (7.4)
+            float d = (pFront + pRear) / 2f - me.S;
+            float g = Mathf.Abs(d) - (pFront - pRear) / 2f - me.Length / 2f;
             if (d >= 0f && g < leadGap) { leadGap = g; leadSpeed = player.SpeedS; leader = null; scanLeadPlayer = true; }
             else if (d < 0f && g < backGap) { backGap = g; backSpeed = player.SpeedS; scanBackPlayer = true; }
         }
@@ -465,19 +480,44 @@ namespace SurviveI95.Sim
             return a * (free - ratio * ratio);
         }
 
-        static float MaxAccel(TrafficCar c) => c.Racing ? RaceAccel(c) : c.Kind == DriverKind.Truck ? .55f + .3f * c.Traits.Aggression : 1.3f + 1.3f * c.Traits.Aggression;
+        static float MaxAccel(TrafficCar c) => c.Racing ? RaceAccel(c) : Heavy(c) && c.Sheet != null ? HeavyPull(c) : c.Kind == DriverKind.Truck ? .55f + .3f * c.Traits.Aggression : 1.3f + 1.3f * c.Traits.Aggression;
+
+        /// <summary>For tests: asks a vehicle to move to a lane as soon as it can.</summary>
+        public void AskLane(TrafficCar c, int lane) { c.WantLane = lane; c.Cooldown = 0f; }
+
+        // ---------------------------------------------------------------- heavy vehicles (7.4)
+        static readonly System.Collections.Generic.Dictionary<string, CarHandling> sheets = new System.Collections.Generic.Dictionary<string, CarHandling>();
+        internal static CarHandling SheetFor(string id)
+        {
+            if (sheets.Count == 0) foreach (var h in CarHandling.All()) sheets[h.id] = h;
+            return sheets.TryGetValue(id, out var s) ? s : null;
+        }
+        /// <summary>Trucks, buses, motorhomes and anything towing: they speed up, stop and follow by their own sheets.</summary>
+        internal static bool Heavy(TrafficCar c) => c.Def.category == "freight" || c.Def.category == "recreation" || c.Def.id == "landscape_trailer";
+        /// <summary>
+        /// What a heavy vehicle can pull at its speed, by its sheet (a loaded semi about 0.9 m/s² from a stop, a third of that
+        /// at 50 mph, its 0-60 near a minute), a calm trucker a little under it. Its brakes: no harder than its sheet, and air
+        /// brakes take about 0.45 s to build.
+        /// </summary>
+        static float HeavyPull(TrafficCar c)
+        {
+            var h = c.Sheet;
+            float free = (h.freeMph > 0f ? h.freeMph : h.topMph) / DriveSim.MetersPerSecondToMph, pull = h.pull > 0f ? h.pull : 2.4f;
+            float a = h.accel * (1f - Mathf.Pow(Mathf.Clamp01(c.Speed / free), pull));
+            return Mathf.Max(.05f, a * Mathf.Lerp(.75f, 1f, c.Traits.Aggression));
+        }
         // A sporty car with the pedal down: strong off the line, fading at speed as a real one does (about 2 m/s² at 115 mph).
         static float RaceAccel(TrafficCar c) => Mathf.Lerp(5f, 1.2f, Mathf.InverseLerp(20f, 62f, c.Speed));
         static float Headway(TrafficCar c)
         {
             if (c.TestHeadway > 0f) return c.TestHeadway;
             if (c.Kind == DriverKind.Tailgater) return .42f + (1f - c.Traits.Aggression) * .4f;
-            if (c.Kind == DriverKind.Truck) return 2.1f;
+            if (c.Kind == DriverKind.Truck) return 2.6f; // truckers follow farther back: they know how long they take to stop
             return 1.75f - .85f * c.Traits.Aggression + (1f - c.Traits.Attention) * .35f;
         }
-        static float MinGap(TrafficCar c) => c.Kind == DriverKind.Truck ? 5f : c.Kind == DriverKind.Tailgater ? 1.6f : 3f;
+        static float MinGap(TrafficCar c) => c.Kind == DriverKind.Truck ? 6f : c.Kind == DriverKind.Tailgater ? 1.6f : 3f;
         // Unskilled drivers don't ease off early: they leave the braking late and then brake harder.
-        static float ComfortBrake(TrafficCar c) => Mathf.Lerp(3.8f, 2.3f, c.Skill);
+        static float ComfortBrake(TrafficCar c) => Heavy(c) ? Mathf.Lerp(2.6f, 1.7f, c.Skill) : Mathf.Lerp(3.8f, 2.3f, c.Skill); // a heavy vehicle plans its stops gentler
         float AccelFor(TrafficCar c, float gap, float leadV) => Idm(c.Speed, c.Desired, MaxAccel(c), ComfortBrake(c), Headway(c), MinGap(c), gap, leadV);
 
         void Think(TrafficCar c, int i, float dt, bool far)
@@ -579,7 +619,15 @@ namespace SurviveI95.Sim
             }
             if (near) Judge(c, a, gap, leadPlayer, backGap, backPlayer, dt);
 
-            c.Accel = Mathf.Clamp(a, -Grip(c), MaxAccel(c)); // no harder than the tires allow
+            float brakeCap = Grip(c);
+            if (c.Sheet != null && c.Sheet.brakeLag > 0f)
+            {
+                // Air brakes (7.4): the pressure builds over about 0.45 s; meanwhile only the engine and the air slow it.
+                float want = Mathf.Clamp01(-a / brakeCap);
+                c.BrakeLevel = Mathf.MoveTowards(c.BrakeLevel, want, dt / (want > c.BrakeLevel ? c.Sheet.brakeLag : .3f));
+                if (a < 0f) a = Mathf.Max(a, -brakeCap * c.BrakeLevel - .3f);
+            }
+            c.Accel = Mathf.Clamp(a, -brakeCap, MaxAccel(c)); // no harder than the tires (or a heavy vehicle's brakes) allow
             c.Braking = c.Accel < -1.1f;
             UpdateTailgate(c, gap, leadV, leader, dt);
             c.Hazards = c.PullingOver && (c.Lane == 0 && c.Offset > 1.5f || c.Speed < 8f);
@@ -828,14 +876,18 @@ namespace SurviveI95.Sim
             if (car == null) return;
             if (!player.Present) { car.SetGround(0f, 0f, 0f); return; } // on an exit road: the road itself
             const float Bounce = .15f, Friction = .45f;
+            // The tractor's box, then a rig's trailer's (7.4): the trailer is hit as part of the whole rig.
+            for (int box = 0; box < (player.HasTrailer ? 2 : 1); box++)
             for (int k = 0; k < Cars.Count; k++)
             {
                 var c = Cars[k];
-                float ds = player.S - c.S, dl = player.Lateral - c.Lateral;
-                float overS = player.HalfLength + c.Length / 2f - Mathf.Abs(ds);
-                float overL = player.HalfWidth + c.Width / 2f - Mathf.Abs(dl);
+                float pS = box == 0 ? player.S : player.TS, pL = box == 0 ? player.Lateral : player.TLateral;
+                float pHL = box == 0 ? player.HalfLength : player.THalfLength, pHW = box == 0 ? player.HalfWidth : player.THalfWidth;
+                float ds = pS - c.S, dl = pL - c.Lateral;
+                float overS = pHL + c.Length / 2f - Mathf.Abs(ds);
+                float overL = pHW + c.Width / 2f - Mathf.Abs(dl);
                 if (overS <= 0f || overL <= 0f) continue;
-                if (RideOrClear(c, car, dl)) continue; // a ramp, a roof, or flying over it (6.6)
+                if (box == 0 && RideOrClear(c, car, dl)) continue; // a ramp, a roof, or flying over it (6.6)
 
                 float mp = car.Car.mass, mc = c.Mass, mEff = mp * mc / (mp + mc);
                 bool fresh = clock - c.LastPlayerHit > .45f;
@@ -866,11 +918,12 @@ namespace SurviveI95.Sim
                     float rS = endHit ? nS * c.Length / 2f : Mathf.Clamp(ds, -c.Length / 2f, c.Length / 2f);
                     float rL = endHit ? Mathf.Clamp(dl, -c.Width / 2f, c.Width / 2f) : nL * c.Width / 2f;
                     float spinC = (rS * jL - rL * jS) / (mc * (c.Length * c.Length + c.Width * c.Width) / 12f);
-                    float prS = endHit ? -nS * player.HalfLength : Mathf.Clamp(-ds, -player.HalfLength, player.HalfLength);
-                    float prL = endHit ? Mathf.Clamp(-dl, -player.HalfWidth, player.HalfWidth) : -nL * player.HalfWidth;
+                    float prS = endHit ? -nS * pHL : Mathf.Clamp(-ds, -pHL, pHL);
+                    float prL = endHit ? Mathf.Clamp(-dl, -pHW, pHW) : -nL * pHW;
                     float spinP = (prS * -jL - prL * -jS) / (mp * 2.1f);
                     dvS = -jS / mp; dvL = -jL / mp;
-                    if (fresh) yawKick = Mathf.Clamp(spinP, -1.4f, 1.4f);
+                    if (fresh && box == 0) yawKick = Mathf.Clamp(spinP, -1.4f, 1.4f);
+                    else if (fresh && car.Rig != null) car.Rig.YawRate += Mathf.Clamp(spinP * 3f, -.6f, .6f); // a hit on the trailer swings it
 
                     c.Speed = Mathf.Max(0f, c.Speed + dvcS);
                     c.OffsetVelocity += dvcL;
@@ -911,7 +964,7 @@ namespace SurviveI95.Sim
                     if (playerFault && clock - c.RamAt > 1.5f) Grudge(c, Grievance.Hit, .3f + impact * .025f + (c.Wrecked ? .3f : 0f));
                 }
                 car.ApplyVehicleHit(sepS, sepL, dvS, dvL, damage, crush, yawKick, impact, -dl);
-                player.S += sepS; player.Lateral += sepL;
+                player.S += sepS; player.Lateral += sepL; player.TS += sepS; player.TLateral += sepL;
             }
             SetPlayerGround(car);
             PlayerInFire(car);

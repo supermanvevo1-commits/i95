@@ -13,6 +13,9 @@ namespace SurviveI95.Game
     /// </summary>
     public partial class Hud : MonoBehaviour
     {
+        /// <summary>The car's own dashboard shows the speed (the cockpit of a car); a rig's cab has none yet, so the dial stays (7.4).</summary>
+        bool CabView => car.Cockpit && !car.IsRig;
+
         const float DialMaxMph = 160f, SweepDeg = 250f, Ref = 1080f;
         // Florida troopers seldom stop anyone under about 10 over; from 20 over it is a near-certain ticket.
         const float TicketOver = 10f, WayOver = 20f;
@@ -163,7 +166,7 @@ namespace SurviveI95.Game
             var dialRect = new Rect(x, y, D, D);
             var c = dialRect.center; float R = D / 2f;
 
-            if (!car.Cockpit)
+            if (!CabView)
             {
                 GUI.DrawTexture(dialRect, dial);
                 // Outer scale in mph every 20, inner in km/h every 40.
@@ -203,8 +206,8 @@ namespace SurviveI95.Game
                 bool warn = mphNow >= lim + TicketOver, alarm = mphNow >= lim + WayOver;
                 float pulse = alarm ? 1f + .07f * Mathf.Sin(Time.unscaledTime * 9f) : 1f;
                 float w = 66f * s * pulse, h = 84f * s * pulse;
-                float sx = car.Cockpit ? (right ? Screen.width - margin - w : margin) : (right ? x - w - 12f * s : x + D + 12f * s);
-                float sy = car.Cockpit ? (bottom ? Screen.height - margin - h - 84f * s : margin + 84f * s) : (bottom ? y + D - h : y);
+                float sx = CabView ? (right ? Screen.width - margin - w : margin) : (right ? x - w - 12f * s : x + D + 12f * s);
+                float sy = CabView ? (bottom ? Screen.height - margin - h - 84f * s : margin + 84f * s) : (bottom ? y + D - h : y);
                 var sign = new Rect(sx, sy, w, h);
                 Panel(new Rect(sign.x + 2f * s, sign.y + 3f * s, w, h), new Color(0f, 0f, 0f, .35f), 7f * s);
                 Panel(sign, warn ? new Color(.86f, .1f, .08f) : new Color(.06f, .06f, .06f), 7f * s);
@@ -218,7 +221,7 @@ namespace SurviveI95.Game
 
             // Status row along the dial's inner edge: cruise, high beams, damage. It stays in the cockpit too.
             float rowY = bottom ? y - 40f * s : y + D + 8f * s;
-            if (car.Cockpit) { rowY = bottom ? Screen.height - margin - 36f * s : margin; }
+            if (CabView) { rowY = bottom ? Screen.height - margin - 36f * s : margin; }
             float rowX = right ? x + D : x; float dir = right ? -1f : 1f;
             void Chip(string text, Color tint, float w)
             {
@@ -248,8 +251,8 @@ namespace SurviveI95.Game
             // Turn signals: green arrows either side of the dial top, blinking with the lamps.
             bool blink = CarLamps.Blink;
             bool l = blink && (car.Hazards || car.Signal < 0), rr = blink && (car.Hazards || car.Signal > 0);
-            float ay = car.Cockpit ? rowY - 44f * s : (bottom ? y - 84f * s : y + D + 48f * s);
-            float ax = car.Cockpit ? (right ? Screen.width - margin - 140f * s : margin) : x + D / 2f - 70f * s;
+            float ay = CabView ? rowY - 44f * s : (bottom ? y - 84f * s : y + D + 48f * s);
+            float ax = CabView ? (right ? Screen.width - margin - 140f * s : margin) : x + D / 2f - 70f * s;
             var on = new Color(.3f, 1f, .45f);
             // Like a real dash, an arrow only shows while it's lit.
             if (l) Rotated(arrow, new Rect(ax, ay, 40f * s, 36f * s), new Vector2(ax + 20f * s, ay + 18f * s), 180f, on);

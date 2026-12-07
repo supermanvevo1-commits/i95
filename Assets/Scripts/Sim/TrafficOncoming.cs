@@ -53,7 +53,7 @@ namespace SurviveI95.Sim
                 SpeedHabit = habit, PendingLane = -1, Phase = OR(0f, 6.28f),
                 Traits = new DriverTraits { Attention = OR(.5f, 1f), Aggression = OR(.1f, .7f), LaneDiscipline = .8f }
             };
-            c.NoLights = (c.Paint * 31 + c.Id * 17) % 1000 < 12;
+            c.NoLights = (c.Paint * 31 + c.Id * 17) % 1000 < 12; c.Sheet = SheetFor(def.id);
             c.Desired = CruiseAt(def, habit, s); c.Speed = Mathf.Min(c.Desired, SouthJamSpeed(lane, s));
             c.PrevS = s; c.PrevLateral = lat;
             Oncoming.Add(c);

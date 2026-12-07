@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SurviveI95.Sim;
 using SurviveI95.World;
 using UnityEngine;
@@ -268,6 +269,7 @@ namespace SurviveI95.Game
                 glanceMirror = TestGlance == "L" ? 0 : TestGlance == "R" ? 2 : TestGlance == "Rear" ? 1 : lookYaw < -18f ? 0 : lookYaw > 18f ? 2 : 1;
                 glanceSwitch = 0f;
             }
+            if (wantGlance && mirrorParts != null && mirrorParts[glanceMirror] == null) glanceMirror = lookYaw > 0f || TestGlance == "R" ? 2 : 0; // a truck has no mirror in the middle: the side you look
             glancing = wantGlance && mirrorParts != null && mirrorParts[glanceMirror] != null;
             lookingBack = TestLookBack || (k != null && k.cKey.isPressed) || (pad != null && pad.rightStickButton.isPressed) || Wheel.Held(Wheel.LookBack) || (!Cockpit && right);
             UpdateSignals(k, pad);
@@ -276,7 +278,7 @@ namespace SurviveI95.Game
             {
                 horn = gameObject.AddComponent<AudioSource>();
                 // A recorded horn held as long as the key is down; the made-up two-tone one only if the recordings are missing.
-                horn.clip = Resources.Load<AudioClip>("Sound/horn_hold") ?? TrafficManager.MakeHorn(1f, 415f, 518f, loop: true); horn.pitch = 1.1f;
+                horn.clip = rigBody != null ? TrafficManager.MakeHorn(1f, 233f, 294f, loop: true) : Resources.Load<AudioClip>("Sound/horn_hold") ?? TrafficManager.MakeHorn(1f, 415f, 518f, loop: true); horn.pitch = rigBody != null ? 1f : 1.1f;
                 horn.loop = true; horn.spatialBlend = 0f; horn.volume = .38f; horn.playOnAwake = false;
             }
             if (horn != null && Honking != horn.isPlaying) { if (Honking) horn.Play(); else horn.Stop(); }
@@ -284,14 +286,162 @@ namespace SurviveI95.Game
         }
 
         /// <summary>The player's cars, for F5 to step through until there is a garage.</summary>
-        public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup" };
+        public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup", "semi" };
 
-        /// <summary>Swaps to another car's handling, engine and body motion on the move (the body stays the sedan's for now).</summary>
+        /// <summary>Swaps to another car's handling, engine and body motion on the move (the body stays the sedan's for now; a
+        /// rig gets its own: the tractor and its trailer, 7.4).</summary>
         public void UseCar(string id)
         {
             var c = CarHandling.Load(id);
             handlingId = id; Sim.ChangeCar(c);
+            Sim.Rig?.Reset(); // the trailer starts straight behind
+            if (horn != null) { Destroy(horn); horn = null; } // a truck has an air horn
+            UpdateRig();
             Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
+        }
+
+        // ---- a rig (7.4): the tractor and its trailer, two pieces bending at the hitch
+        Transform rigBody, rigTrailer; GameObject rigBrake; string rigFor = "";
+        // The rig's own model (7.4b): the steering wheel, gauge needles and wheels the game moves.
+        Transform rigSteering; Quaternion rigSteeringBase; readonly System.Collections.Generic.List<(Transform pivot, string gauge)> rigNeedles = new System.Collections.Generic.List<(Transform, string)>();
+        readonly System.Collections.Generic.List<(Transform t, Quaternion rest)> rigWheels = new System.Collections.Generic.List<(Transform, Quaternion)>();
+        float carCameraBack, carCameraUp, pivotHeight = PivotHeight, rigRoll, rigRollSide; bool cameraSaved, rollWarned, rolledShown, jackShown;
+        public bool IsRig => rigBody != null;
+
+        void UpdateRig()
+        {
+            string want = Sim.Rig != null ? Sim.Car.id : "";
+            if (want == rigFor) return;
+            rigFor = want;
+            if (rigBody != null) { Destroy(rigBody.gameObject); rigBody = null; rigTrailer = null; rigBrake = null; }
+            if (!cameraSaved) { carCameraBack = cameraBack; carCameraUp = cameraUp; cameraSaved = true; }
+            bool rig = want != "";
+            if (model) model.gameObject.SetActive(!rig);
+            foreach (var w in new[] { fl, fr, rl, rr }) if (w) w.gameObject.SetActive(!rig);
+            rigRoll = 0f; rollWarned = rolledShown = jackShown = false;
+            if (!rig)
+            {
+                cameraBack = carCameraBack; cameraUp = carCameraUp; pivotHeight = PivotHeight;
+                eyeMeasured = false; MeasureEye();
+                return;
+            }
+            var def = SurviveI95.Data.GameData.LoadVehicles().vehicles.Find(v => v.id == want);
+            float hb = Sim.HitchBehind;
+            var (tow, trailer, brake) = TrafficModels.PlayerRig(def, hb);
+            rigSteering = null; rigNeedles.Clear(); rigWheels.Clear();
+            var towModel = Resources.Load<GameObject>("Rigs/" + want + "_tractor"); var trailerModel = Resources.Load<GameObject>("Rigs/" + want + "_trailer");
+            if (towModel != null && trailerModel != null)
+            {
+                BuildRigModel(towModel, trailerModel, brake, hb, want);
+                return;
+            }
+            var mats = TrafficModels.Materials(new Color(.42f, .05f, .05f)); // a dark red tractor
+            rigBody = new GameObject("RigBody").transform; rigBody.SetParent(transform, false);
+            rigBody.gameObject.AddComponent<MeshFilter>().sharedMesh = tow;
+            rigBody.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            rigTrailer = new GameObject("RigTrailer").transform; rigTrailer.SetParent(rigBody, false); rigTrailer.localPosition = new Vector3(0f, 0f, -hb);
+            rigTrailer.gameObject.AddComponent<MeshFilter>().sharedMesh = trailer;
+            rigTrailer.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            rigBrake = new GameObject("RigBrake"); rigBrake.transform.SetParent(rigTrailer, false);
+            rigBrake.AddComponent<MeshFilter>().sharedMesh = brake;
+            var lampMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); lampMat.SetColor("_BaseColor", CarLamps.Red);
+            var lr = rigBrake.AddComponent<MeshRenderer>(); lr.sharedMaterial = lampMat; lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // The view from behind a truck: farther back and higher, circling a point about the cab roof. The driver sits about
+            // 2.5 m up, on the left, a little behind the front bumper.
+            var shape = TrafficModels.RigShapeOf(want);
+            cameraBack = 30f; cameraUp = 9.5f; pivotHeight = 4f;
+            cockpitEye = new Vector3(-.55f, 2.45f, (shape != null ? shape.HitchD : 6.5f) - 1.7f - hb); eyeMeasured = true;
+        }
+
+        /// <summary>
+        /// The rig from its own model (7.4b, Tools/blender/build_semi.py): the tractor with its cab interior about the
+        /// hitch, the trailer about its kingpin. Finds the parts the game moves: the steering wheel, the gauges (needles
+        /// added here), the wheels, the mirror glass (live pictures), and where the driver's eyes are.
+        /// </summary>
+        void BuildRigModel(GameObject towModel, GameObject trailerModel, Mesh brake, float hb, string id)
+        {
+            rigBody = new GameObject("RigBody").transform; rigBody.SetParent(transform, false);
+            var tow = Instantiate(towModel, rigBody); tow.name = "Tractor";
+            tow.transform.localPosition = new Vector3(0f, 0f, -hb); tow.transform.localRotation = Quaternion.identity;
+            rigTrailer = new GameObject("RigTrailer").transform; rigTrailer.SetParent(rigBody, false); rigTrailer.localPosition = new Vector3(0f, 0f, -hb);
+            var tr = Instantiate(trailerModel, rigTrailer); tr.name = "Trailer";
+            tr.transform.localPosition = Vector3.zero; tr.transform.localRotation = Quaternion.identity;
+            var needleMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); needleMat.SetColor("_BaseColor", new Color(1f, .35f, .05f));
+            Renderer mirrorL = null, mirrorR = null;
+            foreach (var t in tow.GetComponentsInChildren<Transform>(true).Concat(tr.GetComponentsInChildren<Transform>(true)))
+            {
+                if (t.name == "SteeringWheel") { rigSteering = t; rigSteeringBase = t.localRotation; }
+                else if (t.name.StartsWith("Gauge_") && t.GetComponent<MeshFilter>() != null) rigNeedles.Add((Needle(t, needleMat), t.name.Substring(6)));
+                else if (t.name.StartsWith("Wheel_")) rigWheels.Add((t, t.localRotation));
+                else if (t.name == "Mirror_L") mirrorL = t.GetComponent<Renderer>();
+                else if (t.name == "Mirror_R") mirrorR = t.GetComponent<Renderer>();
+                else if (t.name == "DriverEye") { cockpitEye = transform.InverseTransformPoint(t.position); eyeMeasured = true; }
+            }
+            // West-coast mirrors look back along the trailer's sides; a glance goes to the one on the side you look.
+            if (mirrors != null)
+            {
+                if (mirrorL != null) mirrors.AddMirror(mirrorL, rigBody, 384, 768, 4f, 30f);
+                if (mirrorR != null) mirrors.AddMirror(mirrorR, rigBody, 384, 768, -4f, 30f);
+            }
+            mirrorParts = new[] { mirrorL, null, mirrorR }; mirrorHalfWidth = new[] { .14f, .12f, .14f };
+            rigBrake = new GameObject("RigBrake"); rigBrake.transform.SetParent(rigTrailer, false);
+            rigBrake.AddComponent<MeshFilter>().sharedMesh = brake;
+            var lampMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); lampMat.SetColor("_BaseColor", CarLamps.Red);
+            var lr = rigBrake.AddComponent<MeshRenderer>(); lr.sharedMaterial = lampMat; lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            cameraBack = 30f; cameraUp = 9.5f; pivotHeight = 4f;
+        }
+
+        /// <summary>A needle on a gauge face: it turns about the face's normal (the gauge's local up), from 12 o'clock.</summary>
+        static Transform Needle(Transform gauge, Material mat)
+        {
+            var mf = gauge.GetComponent<MeshFilter>(); float r = mf.sharedMesh.bounds.extents.x;
+            var pivot = new GameObject("Needle").transform; pivot.SetParent(gauge, false); pivot.localPosition = new Vector3(0f, .01f, 0f);
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(bar.GetComponent<Collider>());
+            bar.transform.SetParent(pivot, false); bar.transform.localScale = new Vector3(r * .07f, .003f, r * .85f); bar.transform.localPosition = new Vector3(0f, 0f, r * .35f);
+            var rend = bar.GetComponent<MeshRenderer>(); rend.sharedMaterial = mat; rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return pivot;
+        }
+
+        /// <summary>The rig's body each frame: the trailer's angle on the hitch, the lean, the brake lamps, and over on its side after a rollover.</summary>
+        void RigVisuals()
+        {
+            if (rigBody == null) return;
+            rigTrailer.localRotation = Quaternion.Euler(0f, Sim.Rig.Angle * Mathf.Rad2Deg, 0f);
+            // A truck's big wheel turns about two and a half turns lock to lock (7.4b).
+            if (rigSteering != null) rigSteering.localRotation = rigSteeringBase * Quaternion.AngleAxis(visualSteer * 300f, Vector3.up);
+            foreach (var (pivot, gauge) in rigNeedles)
+            {
+                float v = gauge == "Speed" ? Mathf.Abs(Sim.Speed) * DriveSim.MetersPerSecondToMph / 80f
+                        : gauge == "Tach" ? (GetComponent<GameAudio>() is GameAudio au ? au.Rpm / 2500f : .3f)
+                        : gauge.StartsWith("Air") ? (120f - 18f * Sim.BrakeApplied) / 150f
+                        : gauge == "Fuel" ? (Trip != null ? Trip.FuelFraction : .7f) : .5f;
+                pivot.localRotation = Quaternion.AngleAxis(-135f + 270f * Mathf.Clamp01(v), Vector3.up);
+            }
+            foreach (var (w, rest) in rigWheels) w.localRotation = rest * Quaternion.Euler(wheelSpin, 0f, 0f);
+            rigBrake.SetActive(BrakeLights);
+            var lean = Quaternion.Euler(pitch - Sim.RoadPitch * RoadBody, 0, roll - Sim.RoadRoll * RoadBody);
+            var pos = Vector3.up * (heave + Sim.RoadHeave * RoadBody);
+            if (Sim.RolledOver)
+            {
+                // Over onto its side, about the wheels on the outside of the turn, in about a second.
+                if (rigRoll == 0f) rigRollSide = Sim.LateralAccel >= 0f ? -1f : 1f;
+                rigRoll = Mathf.MoveTowards(rigRoll, 1f, Time.deltaTime / 1.1f);
+                float angle = 86f * rigRoll * rigRoll, w = Sim.Car.bodyWidth > 0f ? Sim.Car.bodyWidth / 2f : 1.3f;
+                var pivot = new Vector3(rigRollSide * w, 0f, 0f);
+                var tip = Quaternion.AngleAxis(-rigRollSide * angle, Vector3.forward);
+                lean = tip; pos = pivot + tip * -pivot;
+            }
+            rigBody.localRotation = lean; rigBody.localPosition = pos;
+        }
+
+        /// <summary>Plain words for what a rig is doing: wheels lifting, over on its side, jackknifed.</summary>
+        void RigNotices()
+        {
+            if (rigBody == null) return;
+            if (Sim.RollRisk > .9f && !rollWarned && !Sim.RolledOver) { rollWarned = true; Flash("The trailer's inside wheels are lifting! Ease off the turn.", 3f); }
+            if (Sim.RollRisk < .6f) rollWarned = false;
+            if (Sim.RolledOver && !rolledShown) { rolledShown = true; Flash("The rig rolled over.", 5f); }
+            if (Sim.Jackknifed && !jackShown) { jackShown = true; Flash("Jackknifed: the trailer swung around on the cab.", 5f); }
         }
 
         void NextCar() => UseCar(CarIds[(Array.IndexOf(CarIds, handlingId) + 1) % CarIds.Length]);
@@ -301,6 +451,7 @@ namespace SurviveI95.Game
             Path ??= RoutePath.Load(routeId);
             Sim ??= new DriveSim(CarHandling.Load(handlingId));
             if (model == null) model = transform.Find("Model");
+            if (Sim.Rig != null && rigFor == "" && Application.isPlaying) UpdateRig();
             if (steeringPivot == null) steeringPivot = transform.Find("Model/SteeringPivot");
             if (fl == null)
             {
@@ -395,6 +546,7 @@ namespace SurviveI95.Game
             var k = Keyboard.current;
             var pad = Gamepad.current;
             Wheel.Update(this);
+            RigNotices();
             if (k != null && k.rKey.wasPressedThisFrame) { Sim.Reset(Path, Sim.S); StorePrevious(); }
             // GTA-style layout: V changes the camera, C looks back, E is the horn.
             if ((k != null && k.vKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame) || Wheel.Pressed(Wheel.Camera)) SetCockpit(!Cockpit);
@@ -700,6 +852,7 @@ namespace SurviveI95.Game
             if (rlSpin) rlSpin.localRotation = spin;
             if (rrSpin) rrSpin.localRotation = spin;
             if (steeringPivot) steeringPivot.localRotation = Quaternion.AngleAxis(steer * 140f, SteeringAxis);
+            RigVisuals();
             // Only the body leans; tires stay planted on the road.
             if (model)
             {
@@ -835,10 +988,10 @@ namespace SurviveI95.Game
             // roof, always looking at that point, so the car stays at the same place on screen however you swing, a little
             // below the middle so the road ahead shows. Straight behind it frames the car exactly as before; it can climb to
             // about 30 degrees above the car (it used to reach 57, a drone's view) and dip a little below the roof.
-            var pivot = transform.position + Vector3.up * PivotHeight;
+            var pivot = transform.position + Vector3.up * pivotHeight;
             float back = cameraBack + 0.9f * Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
-            float radius = Mathf.Sqrt(back * back + (cameraUp - PivotHeight) * (cameraUp - PivotHeight));
-            float restPitch = Mathf.Atan2(cameraUp - PivotHeight, back) * Mathf.Rad2Deg;
+            float radius = Mathf.Sqrt(back * back + (cameraUp - pivotHeight) * (cameraUp - pivotHeight));
+            float restPitch = Mathf.Atan2(cameraUp - pivotHeight, back) * Mathf.Rad2Deg;
             float p = Mathf.Clamp(restPitch + orbitPitch, -6f, 30f) * Mathf.Deg2Rad;
             var dir = Quaternion.Euler(0, camYaw + orbitYaw, 0) * Vector3.forward;
             var pos = pivot - dir * radius * Mathf.Cos(p) + Vector3.up * radius * Mathf.Sin(p);

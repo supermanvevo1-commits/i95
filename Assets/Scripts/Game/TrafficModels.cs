@@ -5,11 +5,17 @@ using UnityEngine;
 namespace SurviveI95.Game
 {
     /// <summary>Placeholder vehicle shapes generated from the catalog's sizes. Generic on purpose: no real makes.</summary>
-    public static class TrafficModels
+    public static partial class TrafficModels
     {
         public const int Paint = 0, Glass = 1, Dark = 2, Trim = 3, Head = 4, Tail = 5, SubCount = 6;
 
-        public class Set { public Mesh Near, Far, SignalLeft, SignalRight, Brake, HighBeam; }
+        public class Set
+        {
+            public Mesh Near, Far, SignalLeft, SignalRight, Brake, HighBeam;
+            /// <summary>An articulated vehicle (7.4): its trailer (built about the hitch), where the hitch sits in the vehicle (z from its
+            /// middle), and the lamps on the trailer's back. Near is then the towing vehicle alone.</summary>
+            public Mesh Trailer, TrailerBrake, TrailerSignalLeft, TrailerSignalRight; public float HitchZ;
+        }
 
         class B
         {
@@ -317,6 +323,8 @@ namespace SurviveI95.Game
 
         public static Set Create(VehicleDefinition d)
         {
+            var rig = RigShapeOf(d.id);
+            if (rig != null) return CreateRig(d, rig);
             var near = new B(); Build(near, d, true);
             var far = new B(); Build(far, d, false);
             float x = d.widthM * (d.category == "motorcycle" ? .34f : .42f), y = LampHeight(d), f = FrontLampHeight(d);

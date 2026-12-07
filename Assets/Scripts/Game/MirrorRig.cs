@@ -46,5 +46,30 @@ namespace SurviveI95.Game
         {
             foreach (var c in cams) if (c != null) c.enabled = on;
         }
+
+        /// <summary>
+        /// A mirror on another body (7.4b: a truck's west-coast mirrors): a camera at the glass looking back along the
+        /// side (yaw: degrees out from straight back), its picture on the glass. The camera hangs on parent, so it goes
+        /// when that body does.
+        /// </summary>
+        public Camera AddMirror(Renderer glass, Transform parent, int w, int h, float yaw, float fov)
+        {
+            var rt = new RenderTexture(w, h, 16, RenderTextureFormat.ARGB32) { name = glass.name };
+            var go = new GameObject(glass.name + "Camera", typeof(Camera));
+            go.transform.SetParent(parent, false);
+            go.transform.position = glass.bounds.center;
+            go.transform.rotation = parent.rotation * Quaternion.Euler(0, 180f + yaw, 0);
+            var cam = go.GetComponent<Camera>();
+            cam.targetTexture = rt; cam.fieldOfView = fov; cam.nearClipPlane = .3f; cam.farClipPlane = 1500f; cam.depth = -10; cam.allowHDR = false; cam.allowMSAA = false;
+            cam.cullingMask &= ~(1 << Minimap.Layer);
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderShadows = false; data.requiresDepthTexture = false; data.requiresColorTexture = false;
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            mat.SetTexture("_BaseMap", rt); mat.SetColor("_BaseColor", new Color(.86f, .88f, .9f));
+            // A mirror shows the world reversed left to right: flip the picture across.
+            mat.SetTextureScale("_BaseMap", new Vector2(-1f, 1f)); mat.SetTextureOffset("_BaseMap", new Vector2(1f, 0f));
+            glass.sharedMaterial = mat;
+            return cam;
+        }
     }
 }

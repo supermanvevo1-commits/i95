@@ -38,7 +38,10 @@ namespace SurviveI95.EditorTools
         static void OnLog(string message, string stack, LogType type)
         {
             if (type == LogType.Log && !message.StartsWith("[")) return;
-            try { File.AppendAllText(Path.Combine(Dir, "console.log"), $"{DateTime.Now:HH:mm:ss} {type}: {message}\n"); } catch (IOException) { }
+            // An error carries where it happened (the first lines of its stack), or there's no telling which of a hundred places it was.
+            var lines = string.IsNullOrEmpty(stack) ? new string[0] : stack.Split('\n');
+            string where = (type == LogType.Exception || type == LogType.Error) && lines.Length > 0 ? " @ " + string.Join(" < ", lines, 0, Math.Min(3, lines.Length)).Trim() : "";
+            try { File.AppendAllText(Path.Combine(Dir, "console.log"), $"{DateTime.Now:HH:mm:ss} {type}: {message}{where}\n"); } catch (IOException) { }
         }
 
         static void Tick()
@@ -76,6 +79,8 @@ namespace SurviveI95.EditorTools
                 case "wearcheck": FloridaSliceBuilder.MakeLaneWear(); return "lane wear texture remade from RoadSurface";
                 case "steertrace": { DriveSim.DriveModel = Array.IndexOf(a, "nodrive") < 0; var r = SteerBench.TraceDodge(a[2], F(a, 3), F(a, 4), a.Length > 5 && a[5] != "nodrive" ? F(a, 5) : .15f); DriveSim.DriveModel = true; return r; } // car mph switchAt [lead] [nodrive] // car mph switchAt: one keyboard dodge, step by step
                 case "drivemodel": DriveSim.DriveModel = a.Length < 3 || a[2] != "off"; return "drive model " + (DriveSim.DriveModel ? "on" : "off (the engine just pushes)");
+                case "heavybench": return HeavyBench.Run(a.Length > 2 ? a[2] : "all"); // [vehicle|all]: trucks and trailers (7.4, no Play mode)
+                case "heavytrace": return HeavyBench.Trace(a[2], F(a, 3));
                 case "feelbench": return FeelBench.Run(a.Length > 2 ? a[2] : "player"); // [car|player|cars]: how each car drives (7.3, no Play mode)
                 case "statsheet": return DriveSmokeTest.Sheet(a.Length > 2 && a[2] == "tune", Path.Combine(Application.dataPath, "..", "Docs", "VEHICLES.md"));
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
@@ -539,6 +544,22 @@ namespace SurviveI95.EditorTools
                 {
                     var ts = car.GetComponent<TrafficManager>().Sim;
                     return $"peels {ts.Peels} chaserCrashes {ts.ChaserCrashes} unprovoked {ts.UnprovokedCrashes} chain {ts.ChainCrashes} rams {ts.Rams} brakeChecks {ts.BrakeChecks}";
+                }
+                case "pedals": // throttle brake steer: holds the pedals and the wheel there (a wheel, not keys: nothing softens it). release ends it
+                {
+                    float ht = F(a, 2), hbk = F(a, 3), hst = F(a, 4);
+                    PlayerCar.AutoDriver = (p, c) => new DriveInput { Throttle = ht, Brake = hbk, Steer = hst };
+                    return FormattableString.Invariant($"holding throttle {ht} brake {hbk} steer {hst}");
+                }
+                case "rig": { var rs = car.Sim; return rs.Rig == null ? "no trailer" : FormattableString.Invariant($"trailer angle {rs.Rig.Angle * Mathf.Rad2Deg:F1} deg, its sideways g {rs.Rig.LateralAccel / 9.81f:F2}, tractor g {rs.LateralAccel / 9.81f:F2}, tipping {rs.RollRisk * 100f:F0}%, rolled {rs.RolledOver}, jackknifed {rs.Jackknifed}, air brakes {rs.BrakeApplied * 100f:F0}%"); }
+                case "campos": { var cam = car.chaseCamera.transform; var lp = car.transform.InverseTransformPoint(cam.position); return FormattableString.Invariant($"camera at {lp.x:F2} {lp.y:F2} {lp.z:F2} from the car, looking {cam.forward}, near {car.chaseCamera.nearClipPlane}"); }
+                case "swing": { float sw = TrafficManager.BiggestSwing; TrafficManager.BiggestSwing = 0f; return "biggest trailer angle in traffic since the last read: " + sw.ToString("F1") + " deg"; } // 7.4
+                case "trafficswing": TrafficManager.TrailerSwing = a[2] == "on"; return "traffic trailers " + (TrafficManager.TrailerSwing ? "swing on their hitches" : "ride rigid");
+                case "movelane": // id lane: tells a traffic vehicle to change lanes (7.4 tests)
+                {
+                    var ts = car.GetComponent<TrafficManager>().Sim; var tc = ts.Cars.Find(o => o.Id == (int)F(a, 2));
+                    if (tc == null) return "no car " + a[2];
+                    ts.AskLane(tc, (int)F(a, 3)); return $"{tc.Def.id}#{tc.Id} wants lane {a[3]}";
                 }
                 case "trafficspawn": // vehicleId kind distanceAhead laneFromRight mph
                 {

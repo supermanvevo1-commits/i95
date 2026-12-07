@@ -33,6 +33,9 @@ namespace SurviveI95.Game
             public AudioSource Horn;
             // The body on its springs (7.2): lean, dive or squat, and the road under it.
             public float Roll, RollV, Pitch, PitchV, Heave, HeaveV, LatVel; public bool Fresh = true;
+            // The trailer (7.4): its own piece on the hitch, its swing worked out by its own physics as the truck pulls it.
+            public Trailer Rig; public Transform TrailerRoot; public MeshRenderer TrailerRenderer; public GameObject TSignalLeft, TSignalRight;
+            public float RigYaw, TowYaw; public Vector3 PrevHitch, HitchVel, HitchAcc; public bool RigFresh = true;
             public void Lamp(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
         }
 
@@ -130,6 +133,7 @@ namespace SurviveI95.Game
             v.Used = false; v.PhoneLit = false;
             v.Roll = v.RollV = v.Pitch = v.PitchV = v.Heave = v.HeaveV = 0f; v.Fresh = true;
             v.Renderer.sharedMaterials = MaterialsFor(c, false);
+            if (v.TrailerRoot != null) { v.TrailerRenderer.sharedMaterials = MaterialsFor(c, false); v.RigFresh = true; v.TrailerRoot.localRotation = Quaternion.identity; v.Rig?.Reset(); }
             return v;
         }
 
@@ -150,6 +154,18 @@ namespace SurviveI95.Game
             v.High = Lamp(go.transform, "High", set.HighBeam, white);
             v.Tail = Lamp(go.transform, "Tail", set.Brake, tailGlow);
             v.Low = Lamp(go.transform, "Low", set.HighBeam, lowGlow);
+            if (set.Trailer != null)
+            {
+                // The trailer hangs on the hitch: its back lamps (brake, tail, signals) go with it.
+                var tr = new GameObject("Trailer").transform; tr.SetParent(go.transform, false); tr.localPosition = new Vector3(0f, 0f, set.HitchZ);
+                tr.gameObject.AddComponent<MeshFilter>().sharedMesh = set.Trailer;
+                v.TrailerRenderer = tr.gameObject.AddComponent<MeshRenderer>(); v.TrailerRenderer.shadowCastingMode = ShadowCastingMode.On;
+                v.TrailerRoot = tr;
+                Destroy(v.Brake); Destroy(v.Tail);
+                v.Brake = Lamp(tr, "Brake", set.TrailerBrake, red); v.Tail = Lamp(tr, "Tail", set.TrailerBrake, tailGlow);
+                v.TSignalLeft = Lamp(tr, "SignalL", set.TrailerSignalLeft, amber); v.TSignalRight = Lamp(tr, "SignalR", set.TrailerSignalRight, amber);
+                v.Rig = Trailer.From(SheetOf(c.Def.id));
+            }
             return v;
         }
 
@@ -249,6 +265,7 @@ namespace SurviveI95.Game
                 if (far) { if (c.View != null) Release(c); Batch(c, pos, rot, night); continue; }
                 var v = c.View as View;
                 if (v == null) c.View = v = Acquire(c);
+                if (v.TrailerRoot != null) Swing(c, v, pos, rot);
                 if (BodyMotion && !bike && !c.Wrecked) { Lean(c, v, road, s, lat, distance); rot *= Quaternion.Euler(v.Pitch, 0f, v.Roll); pos += Vector3.up * v.Heave; }
                 v.Root.transform.SetPositionAndRotation(pos, rot);
                 if (far != v.IsFar || !v.Used)
@@ -258,11 +275,12 @@ namespace SurviveI95.Game
                 }
                 nearCount++;
                 var shadow = distance > shadowReach ? ShadowCastingMode.Off : ShadowCastingMode.On;
-                if (v.Renderer.shadowCastingMode != shadow) v.Renderer.shadowCastingMode = shadow;
+                if (v.Renderer.shadowCastingMode != shadow) { v.Renderer.shadowCastingMode = shadow; if (v.TrailerRenderer != null) v.TrailerRenderer.shadowCastingMode = shadow; }
 
                 bool lamps = !far;
                 v.Lamp(v.SignalLeft, lamps && blink && (c.Hazards || c.Signal < 0));
                 v.Lamp(v.SignalRight, lamps && blink && (c.Hazards || c.Signal > 0));
+                if (v.TSignalLeft != null) { v.Lamp(v.TSignalLeft, lamps && blink && (c.Hazards || c.Signal < 0)); v.Lamp(v.TSignalRight, lamps && blink && (c.Hazards || c.Signal > 0)); }
                 v.Lamp(v.Brake, lamps && c.Braking);
                 v.Lamp(v.High, lamps && c.FlashingHighBeams);
                 bool lightsOn = night && !c.NoLights && !c.Wrecked;
@@ -276,6 +294,44 @@ namespace SurviveI95.Game
             UpdateWreckSmoke(playerS);
             UpdateObjects(road, t);
             ViewMs = Mathf.Lerp(ViewMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
+        }
+
+        // ---------------------------------------------------------------- trailers (7.4)
+        /// <summary>Off = trailers ride rigid behind their trucks, as before 7.4 (for comparisons).</summary>
+        public static bool TrailerSwing = true;
+        /// <summary>The biggest trailer angle seen since the last read (degrees), for tests.</summary>
+        public static float BiggestSwing;
+
+        /// <summary>
+        /// The trailer follows the hitch as the truck pulls it: on a curve it cuts inside, in a lane change it lags and swings
+        /// back, by its own physics (Sim/Trailer: its mass swinging about the hitch, its tires holding its back). The hitch's
+        /// motion comes from where it is each frame, smoothed.
+        /// </summary>
+        void Swing(TrafficCar c, View v, Vector3 pos, Quaternion rot)
+        {
+            float dt = Mathf.Min(Time.deltaTime, .05f); if (dt <= 0f || v.Rig == null) return;
+            var hitch = pos + rot * new Vector3(0f, 0f, v.Set.HitchZ);
+            float towYaw = rot.eulerAngles.y;
+            if (v.RigFresh || !TrailerSwing || c.Wrecked)
+            {
+                if (v.RigFresh || !TrailerSwing) { v.RigYaw = towYaw; v.TowYaw = towYaw; v.PrevHitch = hitch; v.HitchVel = rot * Vector3.forward * c.Speed; v.HitchAcc = Vector3.zero; v.RigFresh = false; v.Rig.Reset(); }
+                v.TrailerRoot.localRotation = Quaternion.Euler(0f, Mathf.DeltaAngle(towYaw, v.RigYaw), 0f);
+                return;
+            }
+            var vel = (hitch - v.PrevHitch) / dt; v.PrevHitch = hitch;
+            if ((vel - v.HitchVel).sqrMagnitude > 900f) vel = rot * Vector3.forward * c.Speed; // a jump (placed, or a lane renumbered): not driving
+            var before = v.HitchVel;
+            v.HitchVel = Vector3.Lerp(v.HitchVel, vel, 1f - Mathf.Exp(-dt / .08f));
+            v.HitchAcc = Vector3.Lerp(v.HitchAcc, (v.HitchVel - before) / dt, 1f - Mathf.Exp(-dt / .12f));
+            float yawRad = v.RigYaw * Mathf.Deg2Rad;
+            var fwd = new Vector3(Mathf.Sin(yawRad), 0f, Mathf.Cos(yawRad)); var right = new Vector3(fwd.z, 0f, -fwd.x);
+            float towRate = Mathf.DeltaAngle(v.TowYaw, towYaw) * Mathf.Deg2Rad / dt; v.TowYaw = towYaw;
+            v.Rig.StepTowed(Vector3.Dot(v.HitchVel, fwd), Vector3.Dot(v.HitchVel, right), Vector3.Dot(v.HitchAcc, right), towRate, dt);
+            v.RigYaw += v.Rig.YawRate * Mathf.Rad2Deg * dt;
+            float angle = Mathf.Clamp(Mathf.DeltaAngle(towYaw, v.RigYaw), -60f, 60f);
+            v.RigYaw = towYaw + angle;
+            BiggestSwing = Mathf.Max(BiggestSwing, Mathf.Abs(angle));
+            v.TrailerRoot.localRotation = Quaternion.Euler(0f, angle, 0f);
         }
 
         // ---------------------------------------------------------------- the body on its springs (7.2)

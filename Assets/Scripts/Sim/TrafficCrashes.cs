@@ -82,7 +82,7 @@ namespace SurviveI95.Sim
 
         /// <summary>The hardest a driver can brake: tire grip with ABS. A loaded semi stops at about half a g; most riders
         /// don't use all of a bike's brakes.</summary>
-        static float Grip(TrafficCar c) => c.Def.category == "motorcycle" ? 6.8f : c.Def.category == "freight" || c.Def.category == "recreation" ? 5.2f : c.Def.id.Contains("pickup") || c.Def.id == "suv" || c.Def.id == "minivan" ? 7.8f : 8.3f;
+        static float Grip(TrafficCar c) => c.Def.category == "motorcycle" ? 6.8f : Heavy(c) && c.Sheet != null ? Mathf.Min(c.Sheet.brake, c.Sheet.gripG * DriveSim.BrakeGrip * 9.81f) : c.Def.category == "freight" || c.Def.category == "recreation" ? 5.2f : c.Def.id.Contains("pickup") || c.Def.id == "suv" || c.Def.id == "minivan" ? 7.8f : 8.3f;
 
         static bool IsBike(TrafficCar c) => c.Def.category == "motorcycle";
 

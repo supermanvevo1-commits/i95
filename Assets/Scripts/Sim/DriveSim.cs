@@ -51,6 +51,22 @@ namespace SurviveI95.Sim
         /// area, m²) for the air. throttleLag is then the moment an automatic takes to kick down when floored at speed.
         /// </summary>
         public float power, dragArea;
+        /// <summary>
+        /// Heavy vehicles (7.4): the tires' rolling resistance (share of weight, 0 = a car's 0.012; truck tires about 0.0065),
+        /// how long air brakes take to build to full pressure (s; about 0.45 by the federal rule), and the sideways
+        /// acceleration that tips the vehicle over (g; a loaded van trailer about 0.35-0.4, a tanker less).
+        /// </summary>
+        public float rolling, brakeLag, rolloverG;
+        /// <summary>
+        /// A trailer (7.4), part of the vehicle's mass: its mass (kg), hitch to the middle of its axles (m), the share of its
+        /// weight on the hitch, where the hitch is against the towing vehicle's rear axle (m, + ahead as a semi's fifth wheel,
+        /// - behind as a ball hitch), its body's length and width (m) and its tires. frontWeight is then the towing vehicle's own.
+        /// </summary>
+        public float trailerMass, trailerAxle, hitchShare, hitchAhead, trailerLength, trailerWidth;
+        public string trailerTire;
+        /// <summary>The trailer body's length ahead of the hitch (a semi's 0.9 m, a fifth wheel's over the bed 2.5 m), and the
+        /// towing vehicle's own body: its length and width and its front bumper to the front axle (m; 0 = a sedan's box).</summary>
+        public float trailerFront, bodyLength, bodyWidth, bodyFront;
 
         /// <summary>Every vehicle's sheet, for the stats bench.</summary>
         public static List<CarHandling> All()
@@ -140,7 +156,9 @@ namespace SurviveI95.Sim
                 // sipes, a peak near 8 degrees and a wide plateau; off-road and truck tires: tall and squirmy.
                 case "summer": tireB = 16f; tireC = 1.6f; break;
                 case "allterrain": tireB = 11f; tireC = 1.4f; break;
-                case "truck": tireB = 11.5f; tireC = 1.45f; break;
+                // Truck tires: stiff sidewalls but a heavy load each; they corner at about 0.15 of their load per degree of
+                // slip (real tires: 0.1-0.2), peaking near 12 degrees.
+                case "truck": tireB = 7f; tireC = 1.6f; break;
                 default: tireB = 13f; tireC = 1.45f; break;
             }
             peakSlip = Mathf.Tan(Mathf.PI / (2f * tireC)) / tireB;
@@ -148,6 +166,53 @@ namespace SurviveI95.Sim
             rearGrip = Car.rearGrip > 0f ? Car.rearGrip : 1.08f;
             rideDamping = Car.rideDamping > 0f ? Car.rideDamping : .3f;
             driven = Car.drive == "fwd" ? 1 : Car.drive == "rwd" ? 2 : Car.drive == "awd" ? 3 : 0;
+            Rig = Trailer.From(Car);
+        }
+
+        // ---------------------------------------------------------------- heavy vehicles and trailers (7.4)
+        /// <summary>The trailer, when the vehicle tows one (a semi's): it and the truck push on each other through the hitch.</summary>
+        public Trailer Rig { get; private set; }
+        /// <summary>Off = no trailer physics (the whole rig as one rigid body), for comparisons.</summary>
+        public static bool TrailerModel = true;
+        float brakeNow, rollTimer;
+        /// <summary>The air brakes' pressure as a share of what the pedal asks (0-1).</summary>
+        public float BrakeApplied => brakeNow;
+        /// <summary>How close the vehicle is to tipping over (1 = the wheels lift), and set once it has rolled.</summary>
+        public float RollRisk; public bool RolledOver; public int Rollovers;
+        /// <summary>Set when a rig's trailer swings past about 60 degrees against the tractor (a jackknife).</summary>
+        public bool Jackknifed;
+
+        /// <summary>
+        /// A tall, heavy vehicle tips over long before its tires let go: past its rollover threshold (the sideways
+        /// acceleration where the inside wheels lift: a loaded van trailer about 0.35-0.4 g, a tanker less, the sloshing
+        /// load) the wheels come up, and held there for a moment the load goes over. The trailer feels a swerve harder than
+        /// the tractor does, so it's usually the trailer that goes. RollRisk is how close it is (1 = wheels lifting).
+        /// </summary>
+        void StepRollover(float dt)
+        {
+            if (Rig != null && TrailerModel && Mathf.Abs(Rig.Angle) > 1.05f && Mathf.Abs(Speed) > 4f && !Jackknifed) { Jackknifed = true; TakeDamage(.35f, Mathf.Abs(Speed), 0f); LastHitKind = "jackknife"; }
+            if (Car.rolloverG <= 0f || flying) { RollRisk = 0f; return; }
+            float ay = Mathf.Abs(LateralAccel);
+            if (Rig != null && TrailerModel) ay = Mathf.Max(ay, Mathf.Abs(Rig.LateralAccel));
+            RollRisk = ay / (Car.rolloverG * G);
+            if (RolledOver) return;
+            rollTimer = RollRisk > 1f ? rollTimer + dt : Mathf.Max(0f, rollTimer - dt * 2f);
+            if (rollTimer > .35f) { RolledOver = true; Rollovers++; TakeDamage(1f, Mathf.Abs(Speed), 0f); LastHitKind = "rollover"; }
+        }
+
+        /// <summary>The towing vehicle's own mass (kg): all of it for a car, the tractor alone for a rig.</summary>
+        public float TowMass => Rig != null && TrailerModel ? Car.mass - Rig.Mass : Car.mass;
+
+        /// <summary>The weight on each of the towing vehicle's axles as a share of the whole vehicle's mass (a rig's trailer
+        /// carries the rest on its own axles), with the weight moved forward by braking or back by throttle.</summary>
+        void AxleShares(out float front, out float rear)
+        {
+            if (Rig == null || !TrailerModel) { front = Car.frontWeight + LoadShift; rear = 1f - front; return; }
+            float m1 = TowMass, k = Rig.Mass * Rig.HitchShare, L = Car.wheelbase;
+            float onFront = m1 * Car.frontWeight + k * Mathf.Clamp(Car.hitchAhead / L, -.5f, 1f), onRear = m1 * (1f - Car.frontWeight) + k * (1f - Mathf.Clamp(Car.hitchAhead / L, -.5f, 1f));
+            float tow = onFront + onRear, share = tow / Car.mass;
+            float f = Mathf.Clamp(onFront / tow + LoadShift, .1f, .9f);
+            front = f * share; rear = (1f - f) * share;
         }
 
         /// <summary>
@@ -161,8 +226,9 @@ namespace SurviveI95.Sim
         {
             driveLatF = driveLatR = 1f; WheelSpin = TractionCut = 0f;
             if (driven == 0 || want <= 0f || flying || !DriveModel) return want;
-            float front = Mathf.Clamp(Car.frontWeight + LoadShift, .2f, .8f);
-            float capF = grip * BrakeGrip * front, capR = grip * BrakeGrip * (1f - front) * rearGrip;
+            AxleShares(out float front, out float rearShare);
+            front = Mathf.Clamp(front, .05f, .8f);
+            float capF = grip * BrakeGrip * front, capR = grip * BrakeGrip * rearShare * rearGrip;
             const float SplitF = .4f; // all-wheel drive sends a little more to the rear
             float traction = driven == 1 ? capF : driven == 2 ? capR : Mathf.Min(capF / SplitF, capR / (1f - SplitF));
             // How much of the driven tires' grip the turn is taking, from their own slip angles (in a swerve the wheel leads
@@ -170,6 +236,9 @@ namespace SurviveI95.Sim
             // to spin within a few hundredths of a second, so the steering always comes first), or the car's cornering if more.
             float UseOf(float slip) => Mathf.Abs(slip) >= peakSlip ? 1f : Mathf.Sin(tireC * Mathf.Atan(tireB * Mathf.Abs(slip)));
             float axle = driven == 1 ? UseOf(FrontSlip) : driven == 2 ? UseOf(RearSlip) : Mathf.Max(UseOf(FrontSlip), UseOf(RearSlip));
+            // Crawling, the tires simply roll where they point (the slip angles mean nothing yet): pulling away with the wheel
+            // turned is fine.
+            axle *= Mathf.Clamp01((Mathf.Abs(Speed) - 3f) / 5f);
             float lat = Mathf.Clamp01(Mathf.Max(Mathf.Abs(LateralAccel) / Mathf.Max(1f, grip), axle));
             // What traction control leaves: the driven tires keep more sideways grip than the turn is using, with room to spare
             // for a swerve (catching a swerve takes more from the rear tires than holding a steady turn does).
@@ -204,6 +273,7 @@ namespace SurviveI95.Sim
             S = s; Lateral = path.HalfWidth(s) - RoutePath.LaneWidth / 2f;
             Current = null; CurrentJunction = null;
             Theta = Speed = SideSpeed = YawRate = Steer = LateralAccel = LongAccel = LoadShift = 0;
+            brakeNow = rollTimer = RollRisk = 0f; RolledOver = Jackknifed = false; Rig?.Reset();
             throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
@@ -296,6 +366,7 @@ namespace SurviveI95.Sim
             var mainRoad = path;
             if (Current != null) path = Current;
             if (stunned > 0f) { stunned -= dt; input.Throttle = 0f; input.Brake = 0f; }
+            if (RolledOver) { input.Throttle = 0f; input.Brake = 0f; input.Steer = 0f; } // on its side: the wheels touch nothing
             // In the air the wheels touch nothing: no throttle, no brakes, no steering grip (6.6).
             if (flying) { input.Throttle = 0f; input.Brake = 0f; input.Handbrake = false; }
             if (Disabled) input.Throttle = 0f;
@@ -328,6 +399,7 @@ namespace SurviveI95.Sim
             float shiftTo = !WeightTransfer ? 0f : Mathf.Clamp(-LongAccel * cg / (G * Car.wheelbase), -0.12f, 0.14f);
             LoadShift = Mathf.Lerp(LoadShift, shiftTo, 1f - Mathf.Exp(-dt / 0.12f));
             Sliding = Mathf.Abs(Speed) > 6f && Mathf.Abs(Beta) > 0.07f;
+            StepRollover(dt);
             StepRoad(path, sBefore, latBefore, dt);
             ApplyLimits(path);
             CheckJunctions(mainRoad);
@@ -453,7 +525,7 @@ namespace SurviveI95.Sim
         public float Resistance(float speed)
         {
             if (Car.dragArea <= 0f) return 0.35f + 0.00042f * speed * speed;
-            return RollingResistance * G + .6f * Car.dragArea * speed * speed / Car.mass;
+            return (Car.rolling > 0f ? Car.rolling : RollingResistance) * G + .6f * Car.dragArea * speed * speed / Car.mass;
         }
 
         void UpdateSpeed(DriveInput input, float grip, float dt)
@@ -477,13 +549,18 @@ namespace SurviveI95.Sim
                 if (pause > 0f) { kickWait += dt; if (kickWait < pause) ceiling = Mathf.Min(wantThrottle, Mathf.Max(throttleNow, CruiseGearShare)); }
                 throttleNow = Mathf.MoveTowards(throttleNow, ceiling, dt / .15f);
             }
+            // Air brakes (7.4) take a moment to build pressure after the pedal goes down (the federal rule allows 0.45 s to
+            // full) and a little to let it out; hydraulic brakes are as good as instant.
+            float wantBrake = Mathf.Clamp01(input.Brake);
+            brakeNow = Car.brakeLag > 0f ? Mathf.MoveTowards(brakeNow, wantBrake, dt / (wantBrake > brakeNow ? Car.brakeLag : .3f)) : wantBrake;
             WheelSpin = TractionCut = 0f; driveLatF = driveLatR = 1f;
             if (Mathf.Abs(Speed) < 0.08f && !throttle && !brake) { Speed = 0; return; }
 
             // Off the gas in gear, the engine holds the car back a little too.
             float coast = drag + (powered && Gear == 'D' ? EngineBraking : 0f);
             float a = -Mathf.Sign(Speed) * coast;
-            if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * input.Brake - coast;
+            if (RolledOver) { float slide = Mathf.Sign(Speed) * 6f * dt; Speed = Mathf.Abs(slide) >= Mathf.Abs(Speed) ? 0f : Speed - slide; return; } // grinding along on its side, about 0.6 g
+            if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * brakeNow - coast;
             else if (brake) a = Speed > -11f ? -4.5f * input.Brake : 0f; // reverse once stopped
             else if (throttle && Speed < -0.25f) a = Mathf.Min(Car.brake, grip * BrakeGrip) * input.Throttle;
             else if (throttle && Speed < top && powered)
@@ -530,17 +607,64 @@ namespace SurviveI95.Sim
         public float KeySteer(float held)
         {
             float v = Mathf.Max(1f, Mathf.Abs(Speed));
-            float limit = GripAccel * Car.wheelbase / (v * v) + peakSlip;
+            // A car's key goes to its tires' limit. A rig's (7.4) asks for the turn it can take without tipping: the geometry,
+            // plus the front tires' slip at that load less the rear's (they slip about as much), no more.
+            float share = GripAccel / Mathf.Max(.1f, Car.gripG * G);
+            float limit = GripAccel * Car.wheelbase / (v * v) + (Car.rolloverG > 0f ? Mathf.Max(0f, SlipFor(share) - SlipFor(share / rearGrip)) : SlipFor(share));
             float shaped = limit * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (MaxWheelAngle * steerGain);
             float full = Mathf.Pow(Mathf.Clamp01(shaped), 1f / 1.35f);
             float build = Mathf.Lerp(KeyTap, 1f, Mathf.SmoothStep(0f, 1f, held / KeyBuild));
             return Mathf.Max(full * build, .12f);
         }
 
+        /// <summary>The front tires' slip angle (rad) for a share of their grip: the peak for all of it. A rig whose limit is
+        /// tipping over (7.4) asks its tires for far less than their grip, at a much smaller angle.</summary>
+        public float SlipFor(float share) => share >= .999f ? peakSlip : Mathf.Tan(Mathf.Asin(Mathf.Clamp01(share)) / tireC) / tireB;
+
         /// <summary>Most cornering force the tires give on dry pavement, in m/s².</summary>
-        public float GripAccel => Car.gripG * G;
+        public float GripAccel => (Car.rolloverG > 0f ? Mathf.Min(Car.gripG, Car.rolloverG * .65f) : Car.gripG) * G;
 
         float Tire(float slip, float peak, float b) => -peak * Mathf.Sin(tireC * Mathf.Atan(b * slip));
+
+        readonly float[,] hitchA = new float[4, 4]; readonly float[] hitchB = new float[4], hitchX = new float[4];
+
+        /// <summary>
+        /// The tractor and its trailer, pushing on each other through the hitch, solved together each step: the tractor's
+        /// sideways and turning acceleration, the trailer's turning acceleration and the sideways force in the hitch, from the
+        /// tires on both and the trailer's mass swinging about the hitch. fyFront and fyRear are the tractor's axle forces (N),
+        /// escYaw the stability control's turning help (rad/s²). Out: the tractor's sideways velocity rate (as DriveSim adds
+        /// it), its yaw acceleration and its sideways acceleration.
+        /// </summary>
+        void Hitch(Trailer rig, float a, float b, float m1, float i1, float fyFront, float fyRear, float escYaw, float lateralShare, float blend, float h,
+            out float sideDot, out float yawAcc, out float sideAccel)
+        {
+            float m2 = rig.Mass, i2 = rig.Inertia, c = rig.HitchToCg, e = rig.CgToAxle, hb = b - Car.hitchAhead;
+            float th = rig.Angle, cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+            // The hitch's velocity, turned into the trailer's frame; the trailer's axle tires from there.
+            float hx = Speed, hy = SideSpeed - hb * YawRate;
+            float tvx = hx * cs + hy * sn, tvy = -hx * sn + hy * cs;
+            float ft = rig.TireForce(tvx, tvy, rig.Peak(lateralShare));
+            // Along the trailer: towed when the engine pulls; under braking its own brakes stop it (no push either way).
+            float fhx = brakeNow > .05f ? 0f : m2 * Mathf.Max(0f, LongAccel);
+            float ahx = LongAccel + hb * YawRate * YawRate - SideSpeed * YawRate;
+            var A = hitchA; var B = hitchB;
+            A[0, 0] = m1; A[0, 1] = 0f; A[0, 2] = 0f; A[0, 3] = cs;
+            A[1, 0] = 0f; A[1, 1] = i1; A[1, 2] = 0f; A[1, 3] = -hb * cs;
+            A[2, 0] = m2 * cs; A[2, 1] = -m2 * hb * cs; A[2, 2] = -m2 * c; A[2, 3] = -1f;
+            A[3, 0] = 0f; A[3, 1] = 0f; A[3, 2] = i2; A[3, 3] = -c;
+            B[0] = fyFront + fyRear - m1 * Speed * YawRate - sn * fhx + m1 * roadSide;
+            B[1] = a * fyFront - b * fyRear + hb * sn * fhx + i1 * escYaw;
+            B[2] = ft - m2 * cs * Speed * YawRate + m2 * sn * ahx;
+            B[3] = -e * ft - rig.HitchDamping * (rig.YawRate - YawRate);
+            Trailer.Solve4(A, B, hitchX);
+            sideDot = hitchX[0]; yawAcc = hitchX[1];
+            sideAccel = sideDot + Speed * YawRate - roadSide;
+            float p = hitchX[3];
+            // The trailer's own turn, and below a walking pace simply following the hitch the way its wheels roll.
+            float kinematic = tvy / Mathf.Max(1f, rig.HitchToAxle);
+            rig.YawRate = Mathf.Lerp(kinematic, rig.YawRate + hitchX[2] * h, blend);
+            rig.LateralAccel = blend * (p + ft) / m2;
+        }
 
         void Integrate(RoutePath path, DriveInput input, float mu, float h)
         {
@@ -553,16 +677,18 @@ namespace SurviveI95.Sim
 
             float L = Car.wheelbase, a = L * (1f - Car.frontWeight), b = L * Car.frontWeight;
             // Resistance to turning grows with the car's length: about its mass times the distances from the center of
-            // gravity to each axle (a long pickup is slow to rotate, and slow to stop rotating).
-            float inertia = Car.mass * a * b * 0.9f;
+            // gravity to each axle (a long pickup is slow to rotate, and slow to stop rotating). A rig's tractor turns its own
+            // mass; the trailer's comes through the hitch.
+            var rig = TrailerModel ? Rig : null;
+            float m1 = TowMass, inertia = m1 * a * b * 0.9f;
             float kinematicYaw = Speed / L * Mathf.Tan(delta);
             float blend = Mathf.Clamp01((Speed - 3f) / 5f);
 
-            float brakeUse = Speed > 0.25f ? Mathf.Clamp01(input.Brake) : 0f;
+            float brakeUse = Speed > 0.25f ? brakeNow : 0f;
             float lateralShare = Mathf.Sqrt(1f - 0.6f * brakeUse * brakeUse);
-            float front = Car.frontWeight + LoadShift;
+            AxleShares(out float front, out float rearShare);
             float frontPeak = mu * G * Car.mass * front * lateralShare * roadGripF * driveLatF;
-            float rearPeak = mu * rearGrip * G * Car.mass * (1f - front) * lateralShare * (input.Handbrake ? 0.3f : 1f) * roadGripR * driveLatR;
+            float rearPeak = mu * rearGrip * G * Car.mass * rearShare * lateralShare * (input.Handbrake ? 0.3f : 1f) * roadGripR * driveLatR;
 
             float vx = Mathf.Max(3f, Speed);
             float slipF = Mathf.Atan2(SideSpeed + a * YawRate, vx) - delta;
@@ -572,7 +698,7 @@ namespace SurviveI95.Sim
             float fyF = Tire(slipF, frontPeak, tireB / Mathf.Sqrt(driveLatF)), fyR = Tire(slipR, rearPeak, tireB / Mathf.Sqrt(driveLatR));
             FrontSlip = slipF; RearSlip = slipR;
 
-            float sideAccel = (fyF * Mathf.Cos(delta) + fyR) / Car.mass;
+            float sideAccel = (fyF * Mathf.Cos(delta) + fyR) / m1;
             float yawAccel = (a * fyF * Mathf.Cos(delta) - b * fyR) / inertia;
 
             // Stability control, standard on US cars since 2012: when the rear starts to let go, it brakes one front wheel
@@ -586,11 +712,14 @@ namespace SurviveI95.Sim
                 Speed -= Mathf.Sign(Speed) * help * EscDrag * h;
             }
 
+            float sideDot = sideAccel - Speed * YawRate + roadSide;
+            if (rig != null) Hitch(rig, a, b, m1, inertia, fyF * Mathf.Cos(delta), fyR, yawAccel - (a * fyF * Mathf.Cos(delta) - b * fyR) / inertia, lateralShare, blend, h, out sideDot, out yawAccel, out sideAccel);
             float dynYaw = YawRate + yawAccel * h;
-            float dynSide = SideSpeed + (sideAccel - Speed * YawRate + roadSide) * h;
+            float dynSide = SideSpeed + sideDot * h;
             YawRate = Mathf.Lerp(kinematicYaw, dynYaw, blend);
             SideSpeed = Mathf.Lerp(0f, dynSide, blend);
             Speed += blend * (-fyF * Mathf.Sin(delta) / Car.mass + YawRate * SideSpeed) * h;
+            if (rig != null) rig.Angle = Mathf.Clamp(rig.Angle + (rig.YawRate - YawRate) * h, -1.6f, 1.6f);
             LateralAccel = blend * sideAccel + (1f - blend) * YawRate * Speed;
 
             float k = path.Curvature(S);
@@ -602,6 +731,28 @@ namespace SurviveI95.Sim
         }
 
         public const float CarHalfLength = 2.3f, CarHalfWidth = 0.9f;
+        /// <summary>The towing vehicle's body as a box (7.4): half its length and width, and how far its middle sits behind the
+        /// point the car is driven by (its center of gravity). A car's is the sedan's box.</summary>
+        public float HalfLength => Car.bodyLength > 0f ? Car.bodyLength / 2f : CarHalfLength;
+        public float HalfWidth => Car.bodyWidth > 0f ? Car.bodyWidth / 2f : CarHalfWidth;
+        public float BodyBehind => Car.bodyLength > 0f ? Car.bodyLength / 2f - (Car.bodyFront + Car.wheelbase * (1f - Car.frontWeight)) : 0f;
+        /// <summary>Where the hitch sits behind the center of gravity (m), along the towing vehicle.</summary>
+        public float HitchBehind => Car.wheelbase * Car.frontWeight - Car.hitchAhead;
+
+        /// <summary>The trailer's body (7.4) in road terms: its middle (distance along, offset right), its heading against the
+        /// road (rad) and half its length and width. False without one.</summary>
+        public bool TrailerBox(out float s, out float lat, out float heading, out float halfLength, out float halfWidth)
+        {
+            s = lat = heading = halfLength = halfWidth = 0f;
+            if (Rig == null || !TrailerModel) return false;
+            float hb = HitchBehind, c = Mathf.Cos(Theta), sn = Mathf.Sin(Theta);
+            float hs = S - hb * c, hl = Lateral - hb * sn;
+            heading = Theta + Rig.Angle;
+            float behind = (Rig.BodyLength - 2f * Car.trailerFront) / 2f; // the body's middle behind the hitch
+            s = hs - behind * Mathf.Cos(heading); lat = hl - behind * Mathf.Sin(heading);
+            halfLength = Rig.BodyLength / 2f; halfWidth = Rig.Width / 2f;
+            return true;
+        }
         readonly HashSet<int> broken = new HashSet<int>();
         float crashDecel, crashTurn, stunned, lastDt = 1f / 60f, pinS = float.PositiveInfinity;
         public int BrokenCount; public float LastBrokenS, LastBrokenLat;
@@ -626,7 +777,7 @@ namespace SurviveI95.Sim
                 if (broken.Contains(i)) continue;
                 var o = items[i];
                 float ds = S - o.s, dl = Lateral - o.lat;
-                float overS = CarHalfLength + o.halfS - Mathf.Abs(ds), overL = CarHalfWidth + o.halfLat - Mathf.Abs(dl);
+                float overS = HalfLength + o.halfS - Mathf.Abs(ds), overL = HalfWidth + o.halfLat - Mathf.Abs(dl);
                 if (overS <= 0 || overL <= 0) continue;
                 HitWall = true; LastHitKind = o.kind;
 
@@ -656,7 +807,7 @@ namespace SurviveI95.Sim
                             FrontCrush = Mathf.Min(0.55f, FrontCrush + crush * 0.55f);
                             crashDecel = v * v / (2f * crush);
                             // Off-center hits swing the car around the object.
-                            float offset = Mathf.Clamp(-dl / (CarHalfWidth + o.halfLat), -1f, 1f);
+                            float offset = Mathf.Clamp(-dl / (HalfWidth + o.halfLat), -1f, 1f);
                             crashTurn = offset * Mathf.Min(v, 30f) * 0.075f / Mathf.Max(0.05f, crush / v);
                             crashTurn = Mathf.Clamp(crashTurn, -9f, 9f);
                             stunned = v > 7f ? 0.8f : 0.2f;
@@ -808,6 +959,8 @@ namespace SurviveI95.Sim
             float look = path.Curvature(car.S + car.Speed * 0.4f);
             float err = aim - car.Theta - car.Beta - car.YawRate * 0.3f + look * car.Speed * 0.22f;
             float steer = Mathf.Abs(err) < 0.004f ? 0f : Mathf.Sign(err);
+            // A rig (7.4) is steered within what it can take without tipping, as its driver (and the keys) would.
+            if (car.Car.rolloverG > 0f) steer *= car.KeySteer(10f);
             float mph = car.Speed * DriveSim.MetersPerSecondToMph;
             return new DriveInput { Throttle = mph < SpeedMph ? 1f : 0f, Brake = mph > SpeedMph + 3f ? 1f : 0f, Steer = steer };
         }
