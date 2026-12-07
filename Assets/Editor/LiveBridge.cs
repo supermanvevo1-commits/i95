@@ -72,6 +72,8 @@ namespace SurviveI95.EditorTools
                 case "ping": return "ok";
                 case "laneaudit": return LaneAudit.Run(Path.Combine(Dir, "audit.txt"));
                 case "crashbench": return CrashBench.Run(Path.Combine(Dir, "crashbench.txt")); // scripted crashes with one traffic vehicle (6.0)
+                case "roadbench": return RoadBench.Run(a.Length > 2 ? F(a, 2) : 70f, a.Length > 3 ? a[3] : "all"); // [mph] [car|all] (7.2, no Play mode)
+                case "wearcheck": FloridaSliceBuilder.MakeLaneWear(); return "lane wear texture remade from RoadSurface";
                 case "statsheet": return DriveSmokeTest.Sheet(a.Length > 2 && a[2] == "tune", Path.Combine(Application.dataPath, "..", "Docs", "VEHICLES.md"));
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
                 case "islands": return Islands();
@@ -178,6 +180,11 @@ namespace SurviveI95.EditorTools
                     PlayerCar.AutoDriver = (p, c) => bot.Think(p, c);
                     return "driving";
                 case "oldbody": PlayerCar.OldBody = a[2] == "on"; return "old body motion " + a[2];
+                case "roadinput": DriveSim.RoadInput = a[2] == "on"; return "road under the tires " + a[2]; // 7.2: off = a flat sheet
+                case "bodies": return car.GetComponent<TrafficManager>().BodySpread();
+                case "trafficbody": TrafficManager.BodyMotion = a[2] == "on"; return "traffic body motion " + a[2];
+                case "roadbody": PlayerCar.RoadBody = F(a, 2); return "road shows in the body x" + a[2];
+                case "road": { var dr = car.Sim; return FormattableString.Invariant($"heave={dr.RoadHeave * 100f:F2}cm pitch={dr.RoadPitch:F2} roll={dr.RoadRoll:F2} jolt={dr.RoadJolt:F1} load F={dr.FrontLoad:F2} R={dr.RearLoad:F2} thumps={dr.Thumps} under={RoadSurface.Height(car.Path, dr.S, dr.Lateral) * 1000f:F1}mm km={dr.S / 1000f:F3}"); }
                 case "usecar": car.UseCar(a[2]); return "now driving " + car.Sim.Car.name;
                 case "bigmap": car.Hud.MapExpanded = a[2] == "on"; return "big map " + a[2];
                 case "clock": // HH:MM sets the clock for tests, off gives it back to the trip

@@ -50,22 +50,14 @@ namespace SurviveI95.EditorTools
         }
 
         /// <summary>The wear layer. Mid grey changes nothing; darker and lighter tint the asphalt photo underneath.</summary>
-        static Texture2D MakeLaneWear()
+        internal static Texture2D MakeLaneWear()
         {
             const int W = 512, H = 2048;
             float pxU = W / (WearLanes * LaneW), pxV = H / WearLength; // pixels per meter across and along
             var val = new float[W * H];
-            var rnd = new System.Random(95);
-            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
-
             // Repairs: rectangles of newer (darker) or older (paler) asphalt, inside one lane or across its tire tracks.
-            var patches = new List<(float u0, float u1, float v0, float v1, float tone)>();
-            for (int i = 0; i < 9; i++)
-            {
-                int lane = rnd.Next(4); float w = R(1.4f, 3.3f), len = R(2.5f, 11f);
-                float u0 = lane * LaneW + R(.1f, LaneW - w - .1f), v0 = R(0f, WearLength);
-                patches.Add((u0, u0 + w, v0, v0 + len, rnd.NextDouble() < .7 ? R(.8f, .88f) : R(1.04f, 1.09f)));
-            }
+            // Laid out by RoadSurface, so the cars feel the same patches and cracks (7.2).
+            var patches = RoadSurface.Patches.ConvertAll(q => (q.u0, q.u1, q.v0, q.v1, q.tone));
 
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -109,17 +101,7 @@ namespace SurviveI95.EditorTools
                     val[yy * W + xx] *= dx == 0 ? .5f : .74f;
                 }
             }
-            for (int i = 0; i < 26; i++)
-            {
-                int lane = rnd.Next(4); float v = R(0f, WearLength), u = lane * LaneW + R(0f, .4f), end = lane * LaneW + LaneW - R(0f, .4f);
-                if (rnd.NextDouble() < .35) end = u + R(.8f, 2.2f); // part way across
-                for (; u < end; u += 1f / pxU) { v += R(-.02f, .02f) + .004f; Dab(u, v); }
-            }
-            for (int i = 0; i < 7; i++)
-            {
-                float u = Mathf.Floor(R(1f, 4f)) * LaneW + R(-.15f, .15f), v = R(0f, WearLength), len = R(6f, 30f);
-                for (float d = 0f; d < len; d += 1f / pxV) { u += R(-.012f, .012f); Dab(u, v + d); }
-            }
+            foreach (var c in RoadSurface.Cracks) foreach (var q in c.points) Dab(q.x, q.y);
 
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true);
             var px = new Color32[W * H];

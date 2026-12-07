@@ -639,6 +639,8 @@ namespace SurviveI95.Game
         // per g of throttle, on springs that bounce about 1.3 times a second and are lightly damped, so the body leans in,
         // overshoots a touch and settles, and rocks back when the car stops. The tires stay on the road.
         public const float RollPerG = 5.5f, DivePerG = 3.2f, SquatPerG = 2f;
+        /// <summary>How much of the road's push shows in the body: the pavement moves millimetres, the eye wants a little more.</summary>
+        public static float RoadBody = 2.5f;
         [NonSerialized] public static bool OldBody;
         float rollVel, pitchVel, heave, heaveVel; Vector3 modelBase; bool modelBaseSet;
         int shownBumps; float rearBumpAt;
@@ -702,8 +704,9 @@ namespace SurviveI95.Game
             if (model)
             {
                 if (!modelBaseSet) { modelBase = model.localPosition; modelBaseSet = true; }
-                model.localRotation = Quaternion.Euler(pitch, 0, roll);
-                model.localPosition = modelBase + Vector3.up * heave;
+                // The road's own push (7.2) rides on top of the lean and dive: the body on its four springs over the pavement.
+                model.localRotation = Quaternion.Euler(pitch - Sim.RoadPitch * RoadBody, 0, roll - Sim.RoadRoll * RoadBody);
+                model.localPosition = modelBase + Vector3.up * (heave + Sim.RoadHeave * RoadBody);
             }
         }
 
@@ -807,7 +810,7 @@ namespace SurviveI95.Game
             {
                 // The head rides the body as it leans and dives; the eyes hold on to the horizon a little.
                 var body = Quaternion.Euler(pitch, 0, roll);
-                var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, 0)) + Vector3.up * heave);
+                var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, 0)) + Vector3.up * (heave + Sim.CabinHeave * RoadBody));
                 var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch, lookYaw, 0);
                 if (Glance > 0f && mirrorParts != null && mirrorParts[glanceMirror] != null)
                 {
@@ -850,7 +853,7 @@ namespace SurviveI95.Game
 
         // ---- speed feel (5b.4): the road through the camera, never shake for its own sake
         public static bool RoadShake = true;
-        float lastSpeed, accelSmooth, thump, nextJoint;
+        float lastSpeed, accelSmooth, thump;
 
         /// <summary>
         /// A fine tremor that grows with speed (tires on a real road surface), a soft thump at pavement joints and
@@ -866,16 +869,15 @@ namespace SurviveI95.Game
             if (!Cockpit && TopView <= 0f && !FrontView && !lookingBack)
                 chaseCamera.transform.position -= chaseCamera.transform.forward * accelSmooth * .07f;
             if (!RoadShake || v < 1f) return;
-            // Joints and patches: a pavement joint about every 20 m on average, uneven.
-            nextJoint -= v * Time.deltaTime;
-            if (nextJoint <= 0f) { thump = Mathf.Clamp01(.35f + mph / 160f); nextJoint = 9f + UnityEngine.Random.value * 25f; heaveVel -= .05f + mph * .0006f; }
+            // Joints, cracks and patch edges (7.2): the real ones under the tires, felt when the wheels are jolted.
+            if (Sim.RoadJolt > 8f) thump = Mathf.Max(thump, Mathf.Clamp01((Sim.RoadJolt - 6f) / 45f));
             thump = Mathf.MoveTowards(thump, 0f, Time.deltaTime * 9f);
             float k = Mathf.Clamp01((mph - 20f) / 120f); k *= k;
             float t = Time.time * (6f + mph * .12f);
             float tremor = (Mathf.PerlinNoise(t, .3f) - .5f) * .03f * k + (Mathf.PerlinNoise(t * 2.3f, 7.1f) - .5f) * .012f * k;
             float bump = Mathf.Sin(thump * Mathf.PI * 3f) * thump * .025f;
             float scale = Cockpit ? .6f : 1f;
-            chaseCamera.transform.position += Vector3.up * (tremor + bump) * scale;
+            chaseCamera.transform.position += Vector3.up * ((tremor + bump) * scale + (Cockpit ? 0f : Sim.CabinHeave * RoadBody * .5f));
             // Past about 120 mph the view starts to hum sideways too, as the car gets light.
             float hum = Mathf.Clamp01((mph - 115f) / 50f);
             if (hum > 0f) chaseCamera.transform.rotation *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(t * 1.7f, 3.3f) - .5f) * 1.2f * hum * scale);

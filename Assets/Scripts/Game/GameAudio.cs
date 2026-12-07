@@ -81,6 +81,8 @@ namespace SurviveI95.Game
             planeLoop = Load("plane_loop"); trainLoop = Load("train_loop");
             carEngine = Load("engine_2050"); truckEngine = Load("engine_0890"); bikeEngine = Load("engine_4000");
             tireHiss = MakeTireHiss();
+            thumpClip = MakeThump();
+            thumpSrc = gameObject.AddComponent<AudioSource>(); thumpSrc.spatialBlend = 0f; thumpSrc.playOnAwake = false;
             for (int i = 0; i < Voices; i++) voices.Add(NewVoice());
             lastImpacts = car.Sim.ImpactCount;
         }
@@ -165,8 +167,48 @@ namespace SurviveI95.Game
                 float hitMph = s.LastImpact * DriveSim.MetersPerSecondToMph;
                 if (hitMph > 2f) Crash(transform.position, hitMph, true);
             }
+            RoadThumps(s, mph);
             UpdateTraffic(dt);
             UpdateWorld();
+        }
+
+        // ---------- the road under the tires (7.2) ----------
+        AudioClip thumpClip; AudioSource thumpSrc; int lastThumps; float rearThumpAt = -1f, rearThumpLoud;
+
+        /// <summary>A joint, crack or patch edge: the front tires thump, then the rear a wheelbase later (the "da-dunk" over
+        /// a bridge joint), louder the harder the jolt and the faster you go; duller inside the car.</summary>
+        void RoadThumps(DriveSim s, float mph)
+        {
+            if (thumpSrc == null) return;
+            if (s.Thumps != lastThumps)
+            {
+                lastThumps = s.Thumps;
+                float loud = Mathf.Clamp01((s.RoadJolt - 12f) / 25f) * Mathf.Clamp01(mph / 40f) * (car.Cockpit ? 1f : .8f);
+                thumpSrc.pitch = .9f + Random.value * .15f; thumpSrc.PlayOneShot(thumpClip, loud);
+                rearThumpAt = Time.time + s.Car.wheelbase / Mathf.Max(3f, Mathf.Abs(s.Speed)); rearThumpLoud = loud * .7f;
+            }
+            if (rearThumpAt > 0f && Time.time >= rearThumpAt) { rearThumpAt = -1f; thumpSrc.pitch = .85f + Random.value * .1f; thumpSrc.PlayOneShot(thumpClip, rearThumpLoud); }
+        }
+
+        /// <summary>A tire over a joint: a short low thud (the tire and body ringing, about 55, 95 and 170 Hz) with a dull slap on
+        /// top, a quarter of a second. Made here; no recording of one is in the bundles.</summary>
+        static AudioClip MakeThump()
+        {
+            const int Rate = 48000, N = Rate / 4;
+            var data = new float[N]; var rnd = new System.Random(11); float lp = 0f, peak = 0f;
+            for (int i = 0; i < N; i++)
+            {
+                float t = i / (float)Rate;
+                float body = Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-t * 22f) + .6f * Mathf.Sin(2f * Mathf.PI * 95f * t + 1f) * Mathf.Exp(-t * 30f)
+                    + .45f * Mathf.Sin(2f * Mathf.PI * 170f * t + 2f) * Mathf.Exp(-t * 45f); // the knock through the body, above the engine's rumble
+                lp += (((float)rnd.NextDouble() * 2f - 1f) - lp) * .08f;
+                float slap = lp * Mathf.Exp(-t * 90f) * 1.8f;
+                float attack = Mathf.Clamp01(t / .002f);
+                data[i] = (body + slap) * attack; peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+            }
+            for (int i = 0; i < N; i++) data[i] *= .9f / peak;
+            var clip = AudioClip.Create("JointThump", N, 1, Rate, false); clip.SetData(data, 0);
+            return clip;
         }
 
         void UpdateRpm(float mph, float throttle, float dt, DriveSim s)

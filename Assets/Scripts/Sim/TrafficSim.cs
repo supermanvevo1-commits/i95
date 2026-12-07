@@ -72,6 +72,8 @@ namespace SurviveI95.Sim
         internal int PendingLane, Paint;
         internal bool Signals;
         internal float SignalLeft, ChangeFrom, ChangeTime, ChangeDuration, Cooldown, ReactionLeft, SeenLeadSpeed = -1f;
+        /// <summary>The sway and offset inside the lane last step, so a lane change starts from where the car really is (7.2).</summary>
+        internal float Sway;
         internal float Offset, OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
         // Run-ins with the player
         internal float PlayerLeadTime, TailTime, BlockTime, GrudgeCooldown, HonkCooldown, RageTimer, BrakeCheckLeft, AlongsideTime, RamCooldown;
@@ -713,10 +715,12 @@ namespace SurviveI95.Sim
         void StartChange(TrafficCar c, int lane)
         {
             int was = c.Lane;
-            c.ChangeFrom = c.Lateral - LaneCenter(c.S, lane);
+            c.ChangeFrom = c.Lateral - c.Sway - LaneCenter(c.S, lane); // the sway carries on on top, so leave it out (it twitched the car before)
             c.Lane = lane; c.PendingLane = -1; c.SinceChange = 0f; c.Changes++;
             c.ChangeTime = 0f;
-            c.ChangeDuration = c.Kind == DriverKind.Truck ? 5.5f : (c.Kind == DriverKind.Weaver ? 1.9f : Mathf.Lerp(3.8f, 2.4f, c.Traits.Aggression)) * Mathf.Lerp(.8f, 1.05f, c.Skill);
+            // Measured US lane changes take about 4.6 s on average, most 3 to 7 (Toledo and Zohar 2007; NHTSA's naturalistic
+            // study, Lee et al. 2004, longer still). Weavers cut across in a little over 2; emergency swerves set their own (6.2).
+            c.ChangeDuration = c.Kind == DriverKind.Truck ? 6.5f : (c.Kind == DriverKind.Weaver ? 2.3f : Mathf.Lerp(5.2f, 3f, c.Traits.Aggression)) * Mathf.Lerp(.8f, 1.05f, c.Skill);
             float wait = Chasing(c) ? (Style(c.Regular) == ChaseStyle.Hothead ? 3f : Style(c.Regular) == ChaseStyle.Skilled ? .5f : .9f) : c.Regular != null && c.Regular.Level >= 2 ? 1.2f : c.Kind == DriverKind.Weaver ? 2.5f : c.Kind == DriverKind.Tailgater ? 5f : c.Kind == DriverKind.Camper ? 1.5f : Mathf.Lerp(11f, 5f, c.Traits.Aggression);
             c.Cooldown = c.ChangeDuration + Rand(wait * .6f, wait * 1.5f);
             // With another lane closing just beyond this one, there is no time to dawdle.
@@ -771,6 +775,7 @@ namespace SurviveI95.Sim
             // Everyone sways a little in the lane; inattentive and unskilled drivers sway more, and now and then drift onto the line.
             float drift = Mathf.Sin(clock * .55f + c.Phase) * ((1f - c.Traits.Attention) * .32f + (1f - c.Skill) * .2f + (Chasing(c) && Style(c.Regular) == ChaseStyle.Sloppy ? .45f : 0f)) + WanderOffset(c, dt) + c.PhoneDrift;
             float lat = LaneCenter(c.S, c.Lane) + from + drift + c.Offset;
+            c.Sway = drift + c.Offset;
             float side = (lat - c.Lateral) / Mathf.Max(.001f, dt);
             c.Lateral = lat;
             // A driver still in control never points more than about 25° off the lane, however hard a bump pushed them

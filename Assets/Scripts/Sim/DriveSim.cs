@@ -103,6 +103,7 @@ namespace SurviveI95.Sim
             Theta = Speed = SideSpeed = YawRate = Steer = LateralAccel = LongAccel = LoadShift = 0;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
+            ResetRoad();
             Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
         }
@@ -201,7 +202,7 @@ namespace SurviveI95.Sim
             float edge = Mathf.Abs(Lateral) - half + 0.9f;
             OnRumble = !OffRoad && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
             float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
-            float before = Speed;
+            float before = Speed, sBefore = S, latBefore = Lateral;
 
             UpdateSpeed(input, mu * G, dt);
             if (Speed < -0.25f) Gear = 'R';
@@ -221,10 +222,101 @@ namespace SurviveI95.Sim
             float shiftTo = !WeightTransfer ? 0f : Mathf.Clamp(-LongAccel * cg / (G * Car.wheelbase), -0.12f, 0.14f);
             LoadShift = Mathf.Lerp(LoadShift, shiftTo, 1f - Mathf.Exp(-dt / 0.12f));
             Sliding = Mathf.Abs(Speed) > 6f && Mathf.Abs(Beta) > 0.07f;
+            StepRoad(path, sBefore, latBefore, dt);
             ApplyLimits(path);
             CheckJunctions(mainRoad);
             StepVertical(dt);
             Ceiling(Current ?? mainRoad);
+        }
+
+        // ---------------------------------------------------------------- the road under the tires (7.2)
+        /// <summary>Off = the road is a flat sheet again (for before-and-after comparisons).</summary>
+        public static bool RoadInput = true;
+        /// <summary>The body's motion on its springs from the road alone, against the wheels: heave (m, up), pitch (degrees,
+        /// nose up +) and roll (degrees, right side down +). The cornering and braking lean stays with the springs in PlayerCar;
+        /// this adds the road on top. CabinHeave is the body's height over flat ground (the dip at a bridge end included), for
+        /// the driver's eyes.</summary>
+        public float RoadHeave, RoadPitch, RoadRoll, CabinHeave;
+        /// <summary>The hardest the tires were jolted up or down in the last step (m/s², front wheels), for the thump you
+        /// feel and hear at a joint; and the load on each axle against resting (1 = resting, 0.7 = 30% light).</summary>
+        public float RoadJolt, FrontLoad = 1f, RearLoad = 1f;
+        /// <summary>Joints and patch edges felt as a thump (a jolt past ThumpJolt; a sealed crack, about 10-20 m/s², is only a tick).</summary>
+        public int Thumps;
+        public static float ThumpJolt = 22f;
+        const float Track = 1.6f, UnsprungRatio = .12f, WheelHopHz = 11f, RideDamping = .3f;
+        readonly float[] zs = new float[4], vs = new float[4], zu = new float[4], vu = new float[4], zr = new float[4];
+        float roadGripF = 1f, roadGripR = 1f, roadSide; bool roadStarted, jolted;
+
+        void ResetRoad()
+        {
+            for (int i = 0; i < 4; i++) zs[i] = vs[i] = zu[i] = vu[i] = 0f;
+            roadStarted = false; RoadHeave = RoadPitch = RoadRoll = RoadJolt = roadSide = 0f; roadGripF = roadGripR = FrontLoad = RearLoad = 1f;
+        }
+
+        /// <summary>
+        /// Each corner of the car is a quarter car: the body on its spring and damper, the wheel on its tire. The tire follows
+        /// the pavement under it (RoadSurface: the cracks and patches you see, the joints over the piers, the dips at the bridge
+        /// ends, the long swells), the body follows the wheel through the suspension, softly. What it does to the drive is real
+        /// but small: a tire that bounces light grips less (load x grip, with a little load sensitivity), so a patch edge in the
+        /// middle of a hard turn can let the car step out, and a road that leans under you pushes the car a little sideways.
+        /// Sampled every 5 cm of travel, so a crack is never skipped at speed.
+        /// </summary>
+        void StepRoad(RoutePath path, float s0, float lat0, float dt)
+        {
+            if (!RoadInput || flying || OffRoad)
+            {
+                // Off the pavement the off-road model does the work; settle back to flat.
+                for (int i = 0; i < 4; i++) { zs[i] *= .9f; vs[i] *= .9f; zu[i] *= .9f; vu[i] *= .9f; }
+                roadGripF = roadGripR = FrontLoad = RearLoad = 1f; roadSide = 0f; RoadJolt = 0f; for (int i = 0; i < 4; i++) zr[i] *= .9f; Summarize(); return;
+            }
+            float a = Car.wheelbase * (1f - Car.frontWeight), b = Car.wheelbase * Car.frontWeight;
+            float ws = 2f * Mathf.PI * (Car.rideHz > 0f ? Car.rideHz : 1.3f), ks = ws * ws, cs = 2f * RideDamping * ws;
+            float wt = 2f * Mathf.PI * WheelHopHz, kt = UnsprungRatio * wt * wt;
+            float ds = S - s0; if (Mathf.Abs(ds) > 20f) { s0 = S; lat0 = Lateral; ds = 0f; } // a jump or a reset
+            int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Abs(ds) / .05f), 2, 40);
+            float h = dt / n, cos = Mathf.Cos(Theta), sin = Mathf.Sin(Theta), jolt = 0f;
+            bool lanes = Current == null; float loadF = 0f, loadR = 0f;
+            for (int k = 1; k <= n; k++)
+            {
+                float f = k / (float)n, s = Mathf.Lerp(s0, S, f), lat = Mathf.Lerp(lat0, Lateral, f);
+                for (int c = 0; c < 4; c++)
+                {
+                    float x = c < 2 ? a : -b, y = (c & 1) == 0 ? -Track / 2f : Track / 2f;
+                    zr[c] = RoadSurface.Height(path, s + x * cos - y * sin, lat + x * sin + y * cos, lanes);
+                }
+                if (!roadStarted) { for (int c = 0; c < 4; c++) zs[c] = zu[c] = zr[c]; roadStarted = true; }
+                for (int c = 0; c < 4; c++)
+                {
+                    float fs = ks * (zu[c] - zs[c]) + cs * (vu[c] - vs[c]);
+                    float ft = kt * (zr[c] - zu[c]);
+                    float au = (Mathf.Max(ft, -(1f + UnsprungRatio) * G) - fs) / UnsprungRatio; // a tire can only push, never pull
+                    vs[c] += fs * h; vu[c] += au * h;
+                    zs[c] += vs[c] * h; zu[c] += vu[c] * h;
+                    float load = 1f + ft / ((1f + UnsprungRatio) * G);
+                    if (c < 2) { loadF += load; jolt = Mathf.Max(jolt, Mathf.Abs(au)); } else loadR += load;
+                }
+            }
+            FrontLoad = Mathf.Max(0f, loadF / (2f * n)); RearLoad = Mathf.Max(0f, loadR / (2f * n));
+            // Grip follows load, a little less than in proportion (tire load sensitivity): 30% light loses about 27%.
+            roadGripF = Mathf.Clamp(Mathf.Pow(FrontLoad, .9f), .2f, 1.2f); roadGripR = Mathf.Clamp(Mathf.Pow(RearLoad, .9f), .2f, 1.2f);
+            // The pavement's sideways lean under the car, left wheels against right (right lower = pushes right).
+            float lean = ((zr[0] + zr[2]) - (zr[1] + zr[3])) / (2f * Track);
+            roadSide = G * lean;
+            RoadJolt = jolt;
+            if (jolt > ThumpJolt && !jolted) Thumps++;
+            jolted = jolt > ThumpJolt * .6f;
+            Summarize();
+        }
+
+        void Summarize()
+        {
+            float a = Car.wheelbase * (1f - Car.frontWeight), b = Car.wheelbase * Car.frontWeight;
+            // Against the wheels (what you see from outside), and over flat ground (what the driver's eyes ride).
+            float f = (zs[0] + zs[1] - zr[0] - zr[1]) / 2f, r = (zs[2] + zs[3] - zr[2] - zr[3]) / 2f, l = (zs[0] + zs[2] - zr[0] - zr[2]) / 2f, rt = (zs[1] + zs[3] - zr[1] - zr[3]) / 2f;
+            RoadHeave = (f * b + r * a) / (a + b);
+            RoadPitch = Mathf.Atan2(f - r, a + b) * Mathf.Rad2Deg;
+            RoadRoll = Mathf.Atan2(l - rt, Track) * Mathf.Rad2Deg;
+            CabinHeave = ((zs[0] + zs[1]) * b + (zs[2] + zs[3]) * a) / (2f * (a + b));
         }
 
         /// <summary>An overpass over the road leaves at least 16 ft (the interstate standard, about 5 m) under its deck: a car
@@ -322,8 +414,8 @@ namespace SurviveI95.Sim
             float brakeUse = Speed > 0.25f ? Mathf.Clamp01(input.Brake) : 0f;
             float lateralShare = Mathf.Sqrt(1f - 0.6f * brakeUse * brakeUse);
             float front = Car.frontWeight + LoadShift;
-            float frontPeak = mu * G * Car.mass * front * lateralShare;
-            float rearPeak = mu * 1.08f * G * Car.mass * (1f - front) * lateralShare * (input.Handbrake ? 0.3f : 1f);
+            float frontPeak = mu * G * Car.mass * front * lateralShare * roadGripF;
+            float rearPeak = mu * 1.08f * G * Car.mass * (1f - front) * lateralShare * (input.Handbrake ? 0.3f : 1f) * roadGripR;
 
             float vx = Mathf.Max(3f, Speed);
             float slipF = Mathf.Atan2(SideSpeed + a * YawRate, vx) - delta;
@@ -344,7 +436,7 @@ namespace SurviveI95.Sim
             }
 
             float dynYaw = YawRate + yawAccel * h;
-            float dynSide = SideSpeed + (sideAccel - Speed * YawRate) * h;
+            float dynSide = SideSpeed + (sideAccel - Speed * YawRate + roadSide) * h;
             YawRate = Mathf.Lerp(kinematicYaw, dynYaw, blend);
             SideSpeed = Mathf.Lerp(0f, dynSide, blend);
             Speed += blend * (-fyF * Mathf.Sin(delta) / Car.mass + YawRate * SideSpeed) * h;

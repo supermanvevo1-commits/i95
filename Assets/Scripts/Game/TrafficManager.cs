@@ -31,6 +31,8 @@ namespace SurviveI95.Game
             public GameObject SignalLeft, SignalRight, Brake, High, Tail, Low;
             public TrafficModels.Set Set; public bool IsFar, Used, PhoneLit;
             public AudioSource Horn;
+            // The body on its springs (7.2): lean, dive or squat, and the road under it.
+            public float Roll, RollV, Pitch, PitchV, Heave, HeaveV, LatVel; public bool Fresh = true;
             public void Lamp(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
         }
 
@@ -126,6 +128,7 @@ namespace SurviveI95.Game
             View v = stack.Count > 0 ? stack.Pop() : Make(c);
             v.Root.SetActive(true);
             v.Used = false; v.PhoneLit = false;
+            v.Roll = v.RollV = v.Pitch = v.PitchV = v.Heave = v.HeaveV = 0f; v.Fresh = true;
             v.Renderer.sharedMaterials = MaterialsFor(c, false);
             return v;
         }
@@ -246,6 +249,7 @@ namespace SurviveI95.Game
                 if (far) { if (c.View != null) Release(c); Batch(c, pos, rot, night); continue; }
                 var v = c.View as View;
                 if (v == null) c.View = v = Acquire(c);
+                if (BodyMotion && !bike && !c.Wrecked) { Lean(c, v, road, s, lat, distance); rot *= Quaternion.Euler(v.Pitch, 0f, v.Roll); pos += Vector3.up * v.Heave; }
                 v.Root.transform.SetPositionAndRotation(pos, rot);
                 if (far != v.IsFar || !v.Used)
                 {
@@ -272,6 +276,81 @@ namespace SurviveI95.Game
             UpdateWreckSmoke(playerS);
             UpdateObjects(road, t);
             ViewMs = Mathf.Lerp(ViewMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
+        }
+
+        // ---------------------------------------------------------------- the body on its springs (7.2)
+        /// <summary>Off = traffic sits rigid on the road, as before 7.2 (for before-and-after comparisons).</summary>
+        public static bool BodyMotion = true;
+        static List<CarHandling> sheets;
+        readonly Dictionary<string, CarHandling> sheetFor = new Dictionary<string, CarHandling>();
+
+        CarHandling SheetOf(string id)
+        {
+            if (sheetFor.TryGetValue(id, out var h)) return h;
+            if (sheets == null) sheets = CarHandling.All();
+            return sheetFor[id] = sheets.Find(x => x.id == id);
+        }
+
+        /// <summary>
+        /// Every vehicle leans and pitches by its own sheet (7.1): a box truck or a bus rolls far more than a sports car,
+        /// dives when its driver brakes and squats as it pulls away, swings back a touch after a lane change and settles.
+        /// Close by, it rides the same pavement you do: the dip at a bridge end, a pier joint.
+        /// </summary>
+        void Lean(TrafficCar c, View v, RoutePath road, float s, float lat, float distance)
+        {
+            float dt = Time.deltaTime; if (dt <= 0f) return;
+            var h = SheetOf(c.Def.id);
+            float rollPerG = h != null && h.rollPerG > 0f ? h.rollPerG : PlayerCar.RollPerG, dive = h != null && h.divePerG > 0f ? h.divePerG : PlayerCar.DivePerG;
+            float squat = h != null && h.squatPerG > 0f ? h.squatPerG : PlayerCar.SquatPerG, hz = h != null && h.rideHz > 0f ? h.rideHz : 1.3f;
+            float L = h != null && h.wheelbase > 0f ? h.wheelbase : Mathf.Max(2.5f, c.Length * .6f);
+            // Sideways: the push of a lane change (how fast the sideways speed changes) and of the curve.
+            float latVel = (c.Lateral - c.PrevLateral) / Time.fixedDeltaTime;
+            // A jump sideways in one step isn't driving (a car placed, or its lane renumbered where one is added): skip it.
+            if (Mathf.Abs(latVel) > 7f) latVel = v.LatVel;
+            if (v.Fresh) { v.LatVel = Mathf.Abs(latVel) < 2f ? latVel : 0f; v.Fresh = false; } // just placed: no history yet
+            float before = v.LatVel; v.LatVel = Mathf.Lerp(v.LatVel, latVel, 1f - Mathf.Exp(-dt * 6f));
+            float ay = (v.LatVel - before) / dt + road.Curvature(s) * c.Speed * c.Speed;
+            float grip = c.Def.category == "freight" || c.Def.category == "recreation" ? 4f : 8f; // no more than the tires hold
+            // A southbound car faces the other way: the road's right is its left.
+            float facing = Mathf.Cos(c.Yaw) < 0f ? -1f : 1f;
+            float rollTo = Mathf.Clamp(Mathf.Clamp(ay, -grip, grip) / 9.81f * rollPerG, -9f, 9f) * facing;
+            if (Mathf.Abs(ay) > 2.5f && BigLean.Length < 1500) BigLean += System.FormattableString.Invariant($"{c.Def.id}#{c.Id} ay={ay:F1} latVel={latVel:F2} smooth={v.LatVel:F2} v={c.Speed:F0} change={c.ChangeTime:F1}/{c.ChangeDuration:F1}; ");
+            float decel = -c.Accel / 9.81f;
+            float pitchTo = Mathf.Clamp(decel * (decel > 0f ? dive : squat), -3f, 5f), heaveTo = 0f;
+            if (distance < 90f && c.Speed > 1f)
+            {
+                float zf = RoadSurface.Height(road, s + L * .5f, lat), zr = RoadSurface.Height(road, s - L * .5f, lat);
+                pitchTo -= Mathf.Atan2(zf - zr, L) * Mathf.Rad2Deg * PlayerCar.RoadBody;
+                heaveTo = (zf + zr) * .5f * PlayerCar.RoadBody;
+            }
+            int n = Mathf.CeilToInt(dt * 120f); float step = dt / n;
+            for (int i = 0; i < n; i++)
+            {
+                Spring(ref v.Roll, ref v.RollV, rollTo, hz, .35f, step);
+                Spring(ref v.Pitch, ref v.PitchV, pitchTo, hz + .1f, .35f, step);
+                Spring(ref v.Heave, ref v.HeaveV, heaveTo, hz + .2f, .35f, step);
+            }
+            bodyPeaks.TryGetValue(c.Def.id, out var pk);
+            bodyPeaks[c.Def.id] = new Vector3(Mathf.Max(pk.x, Mathf.Abs(v.Roll)), Mathf.Max(pk.y, v.Pitch), Mathf.Max(pk.z, -v.Pitch));
+        }
+
+        /// <summary>For tests: the largest lean and pitch each nearby vehicle has shown since the last call, by kind.</summary>
+        public static string BigLean = "";
+        public string BodySpread()
+        {
+            if (BigLean.Length > 0) { var b = BigLean; BigLean = ""; return b; }
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in bodyPeaks) sb.Append(System.FormattableString.Invariant($"{kv.Key}: roll {kv.Value.x:F1} dive {kv.Value.y:F1} squat {kv.Value.z:F1} | "));
+            bodyPeaks.Clear();
+            return sb.Length == 0 ? "no vehicles near" : sb.ToString();
+        }
+        readonly Dictionary<string, Vector3> bodyPeaks = new Dictionary<string, Vector3>();
+
+        static void Spring(ref float x, ref float vel, float target, float hz, float zeta, float h)
+        {
+            float w = 2f * Mathf.PI * hz;
+            vel += (w * w * (target - x) - 2f * zeta * w * vel) * h;
+            x += vel * h;
         }
 
         /// <summary>For tests: milliseconds spent stepping traffic (per physics step) and placing it (per frame), smoothed.</summary>
