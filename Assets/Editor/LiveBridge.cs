@@ -74,6 +74,9 @@ namespace SurviveI95.EditorTools
                 case "crashbench": return CrashBench.Run(Path.Combine(Dir, "crashbench.txt")); // scripted crashes with one traffic vehicle (6.0)
                 case "roadbench": return RoadBench.Run(a.Length > 2 ? F(a, 2) : 70f, a.Length > 3 ? a[3] : "all"); // [mph] [car|all] (7.2, no Play mode)
                 case "wearcheck": FloridaSliceBuilder.MakeLaneWear(); return "lane wear texture remade from RoadSurface";
+                case "steertrace": { DriveSim.DriveModel = Array.IndexOf(a, "nodrive") < 0; var r = SteerBench.TraceDodge(a[2], F(a, 3), F(a, 4), a.Length > 5 && a[5] != "nodrive" ? F(a, 5) : .15f); DriveSim.DriveModel = true; return r; } // car mph switchAt [lead] [nodrive] // car mph switchAt: one keyboard dodge, step by step
+                case "drivemodel": DriveSim.DriveModel = a.Length < 3 || a[2] != "off"; return "drive model " + (DriveSim.DriveModel ? "on" : "off (the engine just pushes)");
+                case "feelbench": return FeelBench.Run(a.Length > 2 ? a[2] : "player"); // [car|player|cars]: how each car drives (7.3, no Play mode)
                 case "statsheet": return DriveSmokeTest.Sheet(a.Length > 2 && a[2] == "tune", Path.Combine(Application.dataPath, "..", "Docs", "VEHICLES.md"));
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
                 case "islands": return Islands();
@@ -444,6 +447,25 @@ namespace SurviveI95.EditorTools
                         return new DriveInput { Steer = car.KeyboardSteer(kd2, false), Throttle = c.Speed * DriveSim.MetersPerSecondToMph < sm ? 1f : 0f };
                     };
                     return "swerving";
+                }
+                case "kbdodge": // mph [switch m] [lead s]: a lane change to the right on the keys as the steering bench drives it (over until
+                                // switch m across, back until the car will point straight, hands off), then holds the speed. Result: swerveresult
+                {
+                    float dm = F(a, 2), sw = a.Length > 3 ? F(a, 3) : 1.2f, ld = a.Length > 4 ? F(a, 4) : .15f, startLat = car.Sim.Lateral, dt2 = 0f, pg = 0f, pt = 0f;
+                    int ph = 0; swerve = "running";
+                    PlayerCar.AutoDriver = (p, c) =>
+                    {
+                        float moved = c.Lateral - startLat;
+                        if (ph == 0 && moved >= sw) ph = 1;
+                        else if (ph == 1 && c.Theta + c.YawRate * ld <= 0f) ph = 2;
+                        if (ph == 2) dt2 += Time.fixedDeltaTime;
+                        pg = Mathf.Max(pg, Mathf.Abs(c.LateralAccel) / 9.81f); pt = Mathf.Max(pt, Mathf.Abs(c.Theta) * Mathf.Rad2Deg);
+                        if (dt2 > 2f && swerve == "running")
+                            swerve = FormattableString.Invariant($"moved={moved:F1}m peakG={pg:F2} peakHeading={pt:F0}deg endHeading={c.Theta * Mathf.Rad2Deg:F1}deg mph={c.Speed * DriveSim.MetersPerSecondToMph:F0} offroad={c.OffRoad} wall={c.HitWall}");
+                        int kd = ph == 0 ? 1 : ph == 1 ? -1 : 0;
+                        return new DriveInput { Steer = car.KeyboardSteer(kd, false), Throttle = c.Speed * DriveSim.MetersPerSecondToMph < dm ? 1f : 0f };
+                    };
+                    return "dodging";
                 }
                 case "swerveresult": return swerve;
                 case "lamps": return car.LampState;

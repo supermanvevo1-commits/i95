@@ -31,7 +31,7 @@ namespace SurviveI95.EditorTools
                 }
                 sb.AppendLine($"IRI lane {lane + 1}: {sum / n:F2} m/km ({lo:F2}-{hi:F2} over {n} blocks of 2 km)");
             }
-            foreach (var id in carId == "all" ? new[] { "sedan", "muscle", "pickup" } : new[] { carId })
+            foreach (var id in carId == "all" ? FeelBench.Player : new[] { carId })
             {
                 var car = CarHandling.Load(id);
                 sb.AppendLine(Ride(path, car, mph));
@@ -61,6 +61,22 @@ namespace SurviveI95.EditorTools
             }
             float km = (d.S - start) / 1000f;
             return FormattableString($"{car.id} at {mph:F0} mph, {km:F1} km: {d.Thumps / km:F1} thumps per km; body moves up to {maxHeave * 100f:F1} cm, nose {maxPitch:F2} deg, sides {maxRoll:F2} deg; tires {minLoad * 100f:F0}-{maxLoad * 100f:F0}% of their resting load; ride {Mathf.Sqrt(sq / Mathf.Max(1, n - 3)):F2} m/s2 rms; jolts per km by strength 4-10/10-20/20-30/30-40/40-50/50+: {bins[0] / km:F1} {bins[1] / km:F1} {bins[2] / km:F1} {bins[3] / km:F1} {bins[4] / km:F1} {bins[5] / km:F1}");
+        }
+
+        /// <summary>The ride alone, for the feel bench: the body's up-and-down acceleration (m/s² rms) over a stretch held in the middle lane.</summary>
+        public static float RideRms(RoutePath path, CarHandling car, float mph, float meters, out float thumpsPerKm)
+        {
+            var d = new DriveSim(car); d.Reset(path, 1000f); d.Speed = mph / Mph;
+            float start = d.S, sq = 0f, hv0 = 0f, hv1 = 0f; int n = 0;
+            while (d.S < start + meters && d.S < path.Length - 600f)
+            {
+                d.Step(path, new DriveInput { Throttle = d.Speed * Mph < mph ? .5f : 0f }, Dt);
+                d.Lateral = -path.HalfWidth(d.S) + RoutePath.LaneWidth * 1.5f; d.Theta = d.SideSpeed = d.YawRate = 0f;
+                float acc = (d.CabinHeave - 2f * hv1 + hv0) / (Dt * Dt); hv0 = hv1; hv1 = d.CabinHeave;
+                if (n > 2) sq += acc * acc; n++;
+            }
+            thumpsPerKm = d.Thumps / Mathf.Max(.1f, (d.S - start) / 1000f);
+            return Mathf.Sqrt(sq / Mathf.Max(1, n - 3));
         }
 
         /// <summary>A hard turn (about 90% of the tires' grip, 50 mph) held for three seconds, at 60 spots along the road:

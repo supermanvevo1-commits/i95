@@ -32,11 +32,11 @@ namespace SurviveI95.EditorTools
         }
 
         public static bool Verbose; static string LastDebug = "";
-        struct Result { public float time, peakG, peakSlip, overshoot, settle; public bool ok; }
+        internal struct Result { public float time, peakG, peakSlip, overshoot, settle, lead; public bool ok; }
 
         // A dodge the way a person does it on keys: hold toward the gap, then hold the other way until the car points
         // straight again, then let go. switchAt is how far over the car is when the driver swaps keys.
-        static Result Dodge(RoutePath path, string carId, string law, float mph, float switchAt)
+        static Result Dodge(RoutePath path, string carId, string law, float mph, float switchAt, float lead = .15f)
         {
             var s = Start(path, carId, mph, law);
             var r = new Result { time = -1f };
@@ -45,12 +45,13 @@ namespace SurviveI95.EditorTools
             {
                 float moved = s.Lateral - start;
                 if (phase == 0 && moved >= switchAt) { phase = 1; held = 0f; }
-                else if (phase == 1 && s.Theta + s.YawRate * 0.15f <= 0f) { phase = 2; held = 0f; doneAt = t; } // lets go a moment early, as a driver who sees the car coming straight does
+                else if (phase == 1 && s.Theta + s.YawRate * lead <= 0f) { phase = 2; held = 0f; doneAt = t; } // lets go a moment early, as a driver who sees the car coming straight does
                 int dir = phase == 0 ? 1 : phase == 1 ? -1 : 0;
                 held += Dt;
                 var input = new DriveInput { Steer = dir * Law(law, s, held), Throttle = s.Speed * Mph < mph ? 1f : 0f };
                 s.Step(path, input, Dt); t += Dt;
                 moved = s.Lateral - start;
+                if (trace != null && Mathf.RoundToInt(t / Dt) % 3 == 0) trace.AppendLine(FormattableString.Invariant($"t{t:F2} ph{phase} steer{input.Steer:F2} wheel{s.WheelAngle * Mathf.Rad2Deg:F2} theta{s.Theta * Mathf.Rad2Deg:F1} yaw{s.YawRate:F3} moved{moved:F2} mph{s.Speed * Mph:F1} thr{s.EngineThrottle:F2} gripF{s.DriveGripFront:F2} gripR{s.DriveGripRear:F2} cut{s.TractionCut:F2} spin{s.WheelSpin:F2} slipF{s.FrontSlip * Mathf.Rad2Deg:F1} slipR{s.RearSlip * Mathf.Rad2Deg:F1} ay{s.LateralAccel / 9.81f:F2}"));
                 if (r.time < 0f && moved >= Lane * 0.8f) r.time = t; // far enough over to clear a car ahead
                 r.peakG = Mathf.Max(r.peakG, Mathf.Abs(s.LateralAccel) / 9.81f);
                 r.peakSlip = Mathf.Max(r.peakSlip, Mathf.Abs(s.Beta) * Mathf.Rad2Deg);
@@ -64,16 +65,31 @@ namespace SurviveI95.EditorTools
             return r;
         }
 
-        static Result BestDodge(RoutePath path, string carId, string law, float mph)
+        static StringBuilder trace;
+        /// <summary>One dodge, step by step (live bridge: `steertrace car mph switchAt`).</summary>
+        public static string TraceDodge(string carId, float mph, float at, float lead = .15f)
+        {
+            trace = new StringBuilder();
+            var r = Dodge(RoutePath.Load(FloridaSliceBuilder.RouteId), carId, "new", mph, at, lead);
+            string s = trace.ToString() + FormattableString.Invariant($"ok={r.ok} time{r.time:F2} settle{r.settle:F2} {LastDebug}");
+            trace = null; return s;
+        }
+
+        /// <summary>The quickest clean dodge over every moment to swap keys and, as a driver who knows the car does, every
+        /// lead for letting go (a car slow to stop turning needs letting go earlier).</summary>
+        internal static Result BestDodge(RoutePath path, string carId, string law, float mph)
         {
             var best = new Result { time = -1f };
-            for (float at = 0.05f; at < Lane; at += 0.05f)
-            {
-                var r = Dodge(path, carId, law, mph, at);
-                if (r.ok && (best.time < 0f || r.time < best.time)) best = r;
-            }
+            foreach (float lead in law == "new" ? Leads : OneLead)
+                for (float at = 0.05f; at < Lane; at += 0.05f)
+                {
+                    var r = Dodge(path, carId, law, mph, at, lead);
+                    r.lead = lead;
+                    if (r.ok && (best.time < 0f || r.time < best.time - .005f || Mathf.Abs(r.time - best.time) <= .005f && Mathf.Abs(lead - .15f) < Mathf.Abs(best.lead - .15f))) best = r;
+                }
             return best;
         }
+        static readonly float[] Leads = { .15f, .1f, .2f, .25f, .3f }, OneLead = { .15f };
 
         // One press of the key and nothing else: how hard the car reacts and how far it has drifted 1.5 s later.
         static string Tap(RoutePath path, string carId, string law, float mph, float press)
@@ -136,7 +152,7 @@ namespace SurviveI95.EditorTools
                 foreach (float mph in new[] { 40f, 60f, 80f, 100f, 115f })
                 {
                     var d = BestDodge(path, carId, law, mph);
-                    string dodge = d.time < 0f ? "dodge: none clean" : FormattableString.Invariant($"dodge {d.time:F2}s peak{d.peakG:F2}g slip{d.peakSlip:F0} over{Mathf.Max(0f, d.overshoot):F1}m");
+                    string dodge = d.time < 0f ? "dodge: none clean" : FormattableString.Invariant($"dodge {d.time:F2}s peak{d.peakG:F2}g slip{d.peakSlip:F0} over{Mathf.Max(0f, d.overshoot):F1}m lead{d.lead:F2}");
                     sb.AppendLine(FormattableString.Invariant($"{mph,4:F0}mph  {dodge} | tap.15 {Tap(path, carId, law, mph, .15f)} tap.3 {Tap(path, carId, law, mph, .3f)} | hold {Hold(path, carId, law, mph)}"));
                 }
             }

@@ -23,7 +23,7 @@ namespace SurviveI95.Game
         int[] loopRpm = FourLoops;
         AudioSource[] engine = new AudioSource[0];
         GameObject engineObj; string engineFor;
-        bool v8; float idleRpm = 890f, redline = 6300f, engineVolume = 1f;
+        bool v8, torquey; float idleRpm = 890f, redline = 6300f, engineVolume = 1f, fire = 1f;
         AudioSource road, skid, bed, rumble, offBumps, offGravel;
         RumbleStripSound rumbleFx;
         AudioLowPassFilter engineFilter;
@@ -93,11 +93,15 @@ namespace SurviveI95.Game
             var c = car.Sim.Car; engineFor = c.id;
             v8 = c.engine == "v8" && Load("v8_0745") != null;
             loopRpm = v8 ? V8Loops : FourLoops;
-            idleRpm = v8 ? 745f : 890f;
+            // A six fires three times a turn where a four fires twice, so the four-cylinder recordings played half again
+            // as fast give a six's note at the same RPM (until there are recordings of one, 5.9). It idles lower, too.
+            fire = !v8 && (c.engine == "i6" || c.engine == "v6") ? 1.5f : 1f;
+            torquey = v8 || c.engine == "i6";
+            idleRpm = v8 ? 745f : fire > 1f ? 650f : 890f;
             redline = c.redline > 0f ? c.redline : 6300f;
             mphPerK = c.gears != null && c.gears.Length > 0 ? c.gears : SedanGears;
-            // The muscle car's exhaust is meant to be heard; the pickup's V8 is tuned quiet and sits behind more insulation.
-            engineVolume = c.id == "muscle" ? 1.7f : c.id == "pickup" ? .85f : 1f;
+            // The muscle car's exhaust is meant to be heard; the pickup's V8 is tuned quiet and sits behind more insulation (the sheet's engineLoud).
+            engineVolume = c.engineLoud > 0f ? c.engineLoud : 1f;
             if (engineObj != null) Destroy(engineObj);
             engineObj = new GameObject("EngineSound"); engineObj.transform.SetParent(transform, false);
             engine = new AudioSource[loopRpm.Length];
@@ -123,16 +127,16 @@ namespace SurviveI95.Game
             float throttle = Mathf.Clamp01(car.LastInput.Throttle), brake = Mathf.Clamp01(car.LastInput.Brake);
             UpdateRpm(mph, throttle, dt, s);
             // Crossfade the two loops either side of the RPM (equal power, on a log scale), each pitched to match.
-            float lr = Mathf.Log(rpm);
+            float note = rpm * fire, lr = Mathf.Log(note);
             int last = loopRpm.Length - 1;
-            int lo = 0; while (lo < last - 1 && rpm > loopRpm[lo + 1]) lo++;
+            int lo = 0; while (lo < last - 1 && note > loopRpm[lo + 1]) lo++;
             float t = Mathf.Clamp01((lr - Mathf.Log(loopRpm[lo])) / (Mathf.Log(loopRpm[lo + 1]) - Mathf.Log(loopRpm[lo])));
             for (int i = 0; i < engine.Length; i++)
             {
                 float w = 0f;
                 if (i == lo) w = Mathf.Cos(t * Mathf.PI / 2f); else if (i == lo + 1) w = Mathf.Sin(t * Mathf.PI / 2f);
                 // The top loop carries the engine on up to its redline (the V8's only goes to 2,385 RPM, so it's pitched further).
-                engine[i].pitch = Mathf.Clamp(rpm / loopRpm[i], .6f, i == last ? Mathf.Max(1.6f, redline / loopRpm[i]) : 1.6f);
+                engine[i].pitch = Mathf.Clamp(note / loopRpm[i], .6f, i == last ? Mathf.Max(1.6f, redline * fire / loopRpm[i]) : 1.6f);
                 // Louder with RPM and with load: a car cruising is quiet, one floored is not.
                 float loud = Mathf.Lerp(.16f, .5f, Mathf.InverseLerp(idleRpm, redline - 100f, rpm)) * Mathf.Lerp(.55f, 1f, throttle) * engineVolume;
                 if (s.Disabled) loud = 0f;
@@ -158,6 +162,7 @@ namespace SurviveI95.Game
             // Squeal when the tires slide or a hard stop locks them up.
             float slip = Mathf.Abs(s.Beta);
             float squeal = v > 4f ? Mathf.Clamp01((slip - .09f) / .2f) + (brake > .85f && mph > 20f && s.LongAccel < -8f ? .5f : 0f) + (car.LastInput.Handbrake && v > 5f ? .6f : 0f) : 0f;
+            squeal += s.WheelSpin * .8f; // the driven tires spinning: a launch with traction control backed off, or floored in a turn
             skid.volume = Mathf.MoveTowards(skid.volume, Mathf.Clamp01(squeal) * .45f, dt * 4f);
             skid.pitch = .9f + Mathf.Clamp01(v / 40f) * .2f;
             // A crash: the sound is picked by how hard, glass from about 25 mph.
@@ -222,10 +227,12 @@ namespace SurviveI95.Game
             // Shift up early under light throttle, late when floored; down when it would lug or for a kickdown.
             // The gearbox goes by how hard the pedal has been held, not by a tap: a key is all or nothing, and an automatic
             // waits for the pedal to stay down (about half a second) before it kicks down. Letting off counts at once.
-            demand = Mathf.MoveTowards(demand, throttle, dt / (throttle > demand ? .6f : .2f));
-            // A V8 has the pull to shift sooner: big trucks and muscle cars cruise around 1,500-1,800 RPM.
-            float up = Mathf.Lerp(v8 ? 1750f : 2100f, redline * .92f, demand * demand);
-            float down = Mathf.Lerp(v8 ? 1000f : 1250f, redline * (v8 ? .4f : .48f), demand * demand);
+            // A car with the engine modelled as power (7.3) times its own kickdown: the downshift you hear is the shove you feel.
+            bool timed = s.Car.power > 0f; float want = timed ? s.EngineThrottle : throttle;
+            demand = Mathf.MoveTowards(demand, want, dt / (want > demand ? (timed ? .12f : .6f) : .2f));
+            // A V8 or a turbo six has the pull to shift sooner: big trucks and muscle cars cruise around 1,500-1,800 RPM.
+            float up = Mathf.Lerp(torquey ? 1750f : 2100f, redline * .92f, demand * demand);
+            float down = Mathf.Lerp(torquey ? 1000f : 1250f, redline * (torquey ? .4f : .48f), demand * demand);
             shiftHold -= dt;
             float At(int g) => mph / mphPerK[g - 1] * 1000f;
             if (shiftHold <= 0f)

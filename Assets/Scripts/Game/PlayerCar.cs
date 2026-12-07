@@ -284,7 +284,7 @@ namespace SurviveI95.Game
         }
 
         /// <summary>The player's cars, for F5 to step through until there is a garage.</summary>
-        public static readonly string[] CarIds = { "sedan", "muscle", "pickup" };
+        public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup" };
 
         /// <summary>Swaps to another car's handling, engine and body motion on the move (the body stays the sedan's for now).</summary>
         public void UseCar(string id)

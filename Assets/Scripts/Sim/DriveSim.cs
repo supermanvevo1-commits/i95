@@ -31,8 +31,26 @@ namespace SurviveI95.Sim
         public float freeMph, pull;
         /// <summary>Fuel: tank size in US gallons and the EPA city and highway ratings.</summary>
         public float tankGal, mpgCity, mpgHwy;
-        /// <summary>The real figures the sheet is tuned to (7.1): 0-60 mph in seconds and 60-0 mph in feet.</summary>
-        public float test060, test600;
+        /// <summary>The real figures the sheet is tuned to (7.1): 0-60 mph in seconds and 60-0 mph in feet; and (7.3) the 50-70 mph
+        /// pass in seconds, floored from a steady 50 with the gearbox kicking down, as road testers time it (0 = not tuned to one).</summary>
+        public float test060, test600, test5070;
+        /// <summary>
+        /// What sets a car apart from others of its class (7.3); each left out (empty or 0) is the family sedan's.
+        /// drive: the wheels the engine turns, "fwd", "rwd" or "awd" (empty: none modelled, the engine just pushes).
+        /// tire: "allseason" (soft, gives way gradually), "summer" (stiffer and sharper, lets go more suddenly), "allterrain"
+        /// (tall and knobby, vague) or "truck". steerRatio: steering-wheel degrees per road-wheel degree (15.5).
+        /// rideDamping: how firmly the dampers stop the bounce, a share of critical (0.3). rearGrip: the rear tires' grip
+        /// against the front's, the balance the makers tune (1.08: safe understeer). throttleLag: seconds from the pedal
+        /// to full pull (a gearbox kicking down, a turbo spooling). engineLoud: how loud the engine is, inside and out (1).
+        /// </summary>
+        public string drive, tire;
+        public float steerRatio, rideDamping, rearGrip, throttleLag, engineLoud;
+        /// <summary>
+        /// The engine as power (7.3): power at the wheels per kg of car (W/kg; 0 = the older straight-line pull that fades
+        /// to the top speed), with accel as the most grip and torque give at low speed; and the drag area (Cd times frontal
+        /// area, m²) for the air. throttleLag is then the moment an automatic takes to kick down when floored at speed.
+        /// </summary>
+        public float power, dragArea;
 
         /// <summary>Every vehicle's sheet, for the stats bench.</summary>
         public static List<CarHandling> All()
@@ -61,7 +79,7 @@ namespace SurviveI95.Sim
     {
         public const float MetersPerSecondToMph = 2.23694f;
         const float G = 9.81f, RightShoulder = 3.05f, LeftShoulder = 1.3f, WorldEdge = 640f;
-        const float TireB = 13f, TireC = 1.45f, MaxWheelAngle = 0.6f, SteerSpeedRef = 13f;
+        const float MaxWheelAngle = 0.6f, SteerSpeedRef = 13f;
         const int Substeps = 4;
 
         public CarHandling Car { get; private set; }
@@ -89,9 +107,94 @@ namespace SurviveI95.Sim
         public char Gear = 'P';
         public float Beta => Mathf.Atan2(SideSpeed, Mathf.Max(1f, Mathf.Abs(Speed)));
 
-        public DriveSim(CarHandling car) { Car = car; }
+        public DriveSim(CarHandling car) { Car = car; Character(); }
         /// <summary>Swaps the car under the driver (the F5 test key): position and speed carry on.</summary>
-        public void ChangeCar(CarHandling car) { Car = car; }
+        public void ChangeCar(CarHandling car) { Car = car; Character(); }
+
+        // ---------------------------------------------------------------- what sets one car apart from another of its class (7.3)
+        /// <summary>Off = the engine just pushes, whichever wheels it turns (for before-and-after comparisons).</summary>
+        public static bool DriveModel = true;
+        /// <summary>The family sedan's steering ratio, the one the steering law was tuned on.</summary>
+        public const float BaseRatio = 15.5f;
+        float tireB = 13f, tireC = 1.45f, peakSlip, steerGain = 1f, rearGrip = 1.08f, rideDamping = .3f, throttleNow;
+        int driven; // 0 = not modelled, 1 = front wheels, 2 = rear, 3 = all
+        float escNow, escLast; // how hard stability control worked this step and the last (0-1)
+        float driveLatF = 1f, driveLatR = 1f;
+        /// <summary>How hard the driven tires are spinning (0-1): a launch or a floored corner with traction control off or in its sport setting.</summary>
+        public float WheelSpin;
+        /// <summary>Traction control holding the engine back this step (0-1): the light on the dash that flickers.</summary>
+        public float TractionCut;
+        /// <summary>The front wheels' angle on the road (radians, + right), and each axle's slip angle, for the benches.</summary>
+        public float WheelAngle, FrontSlip, RearSlip;
+        /// <summary>The throttle as the engine has it after its lag (0-1), and the sideways grip the drive leaves each axle (1 = all of it).</summary>
+        public float EngineThrottle => throttleNow;
+        public float DriveGripFront => driveLatF;
+        public float DriveGripRear => driveLatR;
+
+        void Character()
+        {
+            switch (Car.tire)
+            {
+                // The curve's stiffness (how quickly the force builds with slip) and shape (how much it falls past its peak).
+                // Summer tires: firm tread blocks, a peak near 5-6 degrees of slip and a sharper fall; all-season: softer, more
+                // sipes, a peak near 8 degrees and a wide plateau; off-road and truck tires: tall and squirmy.
+                case "summer": tireB = 16f; tireC = 1.6f; break;
+                case "allterrain": tireB = 11f; tireC = 1.4f; break;
+                case "truck": tireB = 11.5f; tireC = 1.45f; break;
+                default: tireB = 13f; tireC = 1.45f; break;
+            }
+            peakSlip = Mathf.Tan(Mathf.PI / (2f * tireC)) / tireB;
+            steerGain = Car.steerRatio > 0f ? BaseRatio / Car.steerRatio : 1f;
+            rearGrip = Car.rearGrip > 0f ? Car.rearGrip : 1.08f;
+            rideDamping = Car.rideDamping > 0f ? Car.rideDamping : .3f;
+            driven = Car.drive == "fwd" ? 1 : Car.drive == "rwd" ? 2 : Car.drive == "awd" ? 3 : 0;
+        }
+
+        /// <summary>
+        /// The engine's push, as far as the driven tires can pass it to the road (7.3). Each driven axle can push about its
+        /// load times its grip (a little more along the way it rolls than sideways), less what the cornering already takes
+        /// from it: the friction circle. Traction control, part of stability control, cuts the engine to keep the driven tires
+        /// inside it; without it (or in a sport setting) they spin, and a spinning tire holds little sideways. So a front-drive
+        /// car floored in a corner pushes wide, and a rear-drive one swings its tail.
+        /// </summary>
+        float Traction(float want, float grip)
+        {
+            driveLatF = driveLatR = 1f; WheelSpin = TractionCut = 0f;
+            if (driven == 0 || want <= 0f || flying || !DriveModel) return want;
+            float front = Mathf.Clamp(Car.frontWeight + LoadShift, .2f, .8f);
+            float capF = grip * BrakeGrip * front, capR = grip * BrakeGrip * (1f - front) * rearGrip;
+            const float SplitF = .4f; // all-wheel drive sends a little more to the rear
+            float traction = driven == 1 ? capF : driven == 2 ? capR : Mathf.Min(capF / SplitF, capR / (1f - SplitF));
+            // How much of the driven tires' grip the turn is taking, from their own slip angles (in a swerve the wheel leads
+            // the car, and the front tires feel it the moment the wheel turns; real traction control reacts to a tire starting
+            // to spin within a few hundredths of a second, so the steering always comes first), or the car's cornering if more.
+            float UseOf(float slip) => Mathf.Abs(slip) >= peakSlip ? 1f : Mathf.Sin(tireC * Mathf.Atan(tireB * Mathf.Abs(slip)));
+            float axle = driven == 1 ? UseOf(FrontSlip) : driven == 2 ? UseOf(RearSlip) : Mathf.Max(UseOf(FrontSlip), UseOf(RearSlip));
+            float lat = Mathf.Clamp01(Mathf.Max(Mathf.Abs(LateralAccel) / Mathf.Max(1f, grip), axle));
+            // What traction control leaves: the driven tires keep more sideways grip than the turn is using, with room to spare
+            // for a swerve (catching a swerve takes more from the rear tires than holding a steady turn does).
+            // A sport setting (stability under 1) lets part of the excess through.
+            float keep = Mathf.Min(1f, lat * 1.08f + .1f), tc = traction * Mathf.Sqrt(1f - keep * keep);
+            // When stability control was catching a slide a moment ago, it also takes the engine's power away.
+            tc *= 1f - escLast;
+            float sent = Mathf.Lerp(want, Mathf.Min(want, tc), Mathf.Clamp01(Car.stability)), got = sent;
+            TractionCut = Mathf.Clamp01((want - sent) / Mathf.Max(.5f, want) * 2f);
+            if (sent > traction)
+            {
+                WheelSpin = Mathf.Clamp01((sent - traction) / traction * 2f);
+                got = traction * (1f - .15f * WheelSpin); // a spinning tire pushes less than one at its peak
+            }
+            // Sideways grip left on each driven axle by how much of it the push along the road is using.
+            float Side(float push, float cap)
+            {
+                float use = Mathf.Clamp01(push / Mathf.Max(.1f, cap));
+                return Mathf.Lerp(Mathf.Max(.15f, Mathf.Sqrt(1f - use * use)), .15f, WheelSpin);
+            }
+            if (driven == 1) driveLatF = Side(got, capF);
+            else if (driven == 2) driveLatR = Side(got, capR);
+            else { driveLatF = Side(got * SplitF, capF); driveLatR = Side(got * (1f - SplitF), capR); }
+            return got;
+        }
         /// <summary>Tires grip harder along the way they roll than sideways: braking reaches about 15% past the cornering limit.</summary>
         public const float BrakeGrip = 1.15f;
         public float TopSpeed => Car.topMph / MetersPerSecondToMph * (1f - 0.45f * Damage);
@@ -101,6 +204,7 @@ namespace SurviveI95.Sim
             S = s; Lateral = path.HalfWidth(s) - RoutePath.LaneWidth / 2f;
             Current = null; CurrentJunction = null;
             Theta = Speed = SideSpeed = YawRate = Steer = LateralAccel = LongAccel = LoadShift = 0;
+            throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
             ResetRoad();
@@ -213,7 +317,9 @@ namespace SurviveI95.Sim
             Steer = Mathf.MoveTowards(Steer, wanted, (returning ? Car.steerOut : Car.steerIn) * dt);
 
             float h = dt / Substeps;
+            escNow = 0f;
             for (int i = 0; i < Substeps; i++) Integrate(path, input, mu, h);
+            escLast = escNow;
 
             LongAccel = (Speed - before) / dt;
             // Weight transfer: braking loads the front tires and unloads the rear, throttle the other way, by
@@ -243,7 +349,7 @@ namespace SurviveI95.Sim
         /// <summary>Joints and patch edges felt as a thump (a jolt past ThumpJolt; a sealed crack, about 10-20 m/s², is only a tick).</summary>
         public int Thumps;
         public static float ThumpJolt = 22f;
-        const float Track = 1.6f, UnsprungRatio = .12f, WheelHopHz = 11f, RideDamping = .3f;
+        const float Track = 1.6f, UnsprungRatio = .12f, WheelHopHz = 11f;
         readonly float[] zs = new float[4], vs = new float[4], zu = new float[4], vu = new float[4], zr = new float[4];
         float roadGripF = 1f, roadGripR = 1f, roadSide; bool roadStarted, jolted;
 
@@ -270,7 +376,7 @@ namespace SurviveI95.Sim
                 roadGripF = roadGripR = FrontLoad = RearLoad = 1f; roadSide = 0f; RoadJolt = 0f; for (int i = 0; i < 4; i++) zr[i] *= .9f; Summarize(); return;
             }
             float a = Car.wheelbase * (1f - Car.frontWeight), b = Car.wheelbase * Car.frontWeight;
-            float ws = 2f * Mathf.PI * (Car.rideHz > 0f ? Car.rideHz : 1.3f), ks = ws * ws, cs = 2f * RideDamping * ws;
+            float ws = 2f * Mathf.PI * (Car.rideHz > 0f ? Car.rideHz : 1.3f), ks = ws * ws, cs = 2f * rideDamping * ws;
             float wt = 2f * Mathf.PI * WheelHopHz, kt = UnsprungRatio * wt * wt;
             float ds = S - s0; if (Mathf.Abs(ds) > 20f) { s0 = S; lat0 = Lateral; ds = 0f; } // a jump or a reset
             int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Abs(ds) / .05f), 2, 40);
@@ -335,20 +441,59 @@ namespace SurviveI95.Sim
             }
         }
 
+        /// <summary>The share of full power the engine makes in the gear it's cruising in, before the gearbox kicks down (in top gear at
+        /// 50 mph it turns about 1,200-1,800 RPM, where it makes about a quarter of its power).</summary>
+        const float CruiseGearShare = .25f;
+        /// <summary>How hard the engine holds the car back off the gas in gear (m/s²), and the tires' rolling resistance (share of weight).</summary>
+        const float EngineBraking = .25f, RollingResistance = .012f;
+        float kickWait;
+
+        /// <summary>What slows the car on a level road, in m/s²: with a drag area (7.3), the tires rolling and the air (half the air's
+        /// density times the drag area times the speed squared, over the mass); without one, the old all-in-one figure.</summary>
+        public float Resistance(float speed)
+        {
+            if (Car.dragArea <= 0f) return 0.35f + 0.00042f * speed * speed;
+            return RollingResistance * G + .6f * Car.dragArea * speed * speed / Car.mass;
+        }
+
         void UpdateSpeed(DriveInput input, float grip, float dt)
         {
             float top = OffRoad ? Mathf.Min(TopSpeed, 22f) : TopSpeed;
             float free = (Car.freeMph > 0f ? Car.freeMph : Car.topMph) / MetersPerSecondToMph * (1f - 0.45f * Damage);
             float ratio = Mathf.Clamp01(Mathf.Abs(Speed) / free), pull = Car.pull > 0f ? Car.pull : 2.4f;
-            float drag = 0.35f + 0.00042f * Speed * Speed + (OffRoad ? 3f + Mathf.Abs(Speed) * 0.1f : 0f);
+            bool powered = Car.power > 0f;
+            float drag = Resistance(Speed) + (OffRoad ? 3f + Mathf.Abs(Speed) * 0.1f : 0f);
             bool throttle = input.Throttle > 0.02f, brake = input.Brake > 0.02f;
+            // The engine answers the pedal at once from a crawl, and letting off is at once. Floored at speed, an automatic
+            // first pulls in the gear it's cruising in (about a quarter of its power) and kicks down a gear or two after a moment
+            // (throttleLag): the pause before the shove, longer in a family car than in a sport sedan.
+            float wantThrottle = Mathf.Clamp01(input.Throttle);
+            if (wantThrottle <= throttleNow || Car.throttleLag <= 0f) { throttleNow = wantThrottle; kickWait = 0f; }
+            else
+            {
+                float ceiling = wantThrottle;
+                // In town the gearbox is already in a low gear: the pause grows from nothing at 16 mph to all of it at 40.
+                float pause = Car.throttleLag * Mathf.Clamp01((Mathf.Abs(Speed) - 7f) / 11f);
+                if (pause > 0f) { kickWait += dt; if (kickWait < pause) ceiling = Mathf.Min(wantThrottle, Mathf.Max(throttleNow, CruiseGearShare)); }
+                throttleNow = Mathf.MoveTowards(throttleNow, ceiling, dt / .15f);
+            }
+            WheelSpin = TractionCut = 0f; driveLatF = driveLatR = 1f;
             if (Mathf.Abs(Speed) < 0.08f && !throttle && !brake) { Speed = 0; return; }
 
-            float a = -Mathf.Sign(Speed) * drag;
-            if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * input.Brake - drag;
+            // Off the gas in gear, the engine holds the car back a little too.
+            float coast = drag + (powered && Gear == 'D' ? EngineBraking : 0f);
+            float a = -Mathf.Sign(Speed) * coast;
+            if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * input.Brake - coast;
             else if (brake) a = Speed > -11f ? -4.5f * input.Brake : 0f; // reverse once stopped
             else if (throttle && Speed < -0.25f) a = Mathf.Min(Car.brake, grip * BrakeGrip) * input.Throttle;
-            else if (throttle && Speed < top) a = Car.accel * (1f - 0.4f * Damage) * input.Throttle * (1f - Mathf.Pow(ratio, pull)) - drag * (1f - input.Throttle);
+            else if (throttle && Speed < top && powered)
+            {
+                // Grip and torque set the pull at low speed; above that the engine's power does (pull = power / speed), and the
+                // air and the tires take their share all the way.
+                float pullNow = Mathf.Min(Car.accel, Car.power / Mathf.Max(1f, Mathf.Abs(Speed)));
+                a = Traction(pullNow * (1f - 0.4f * Damage) * throttleNow, grip) - drag - EngineBraking * (1f - throttleNow);
+            }
+            else if (throttle && Speed < top) a = Traction(Car.accel * (1f - 0.4f * Damage) * throttleNow * (1f - Mathf.Pow(ratio, pull)), grip) - drag * (1f - throttleNow);
             else if (Speed > top) a = -14f;
             if (input.Handbrake) a -= Mathf.Sign(Speed) * 5f;
 
@@ -365,7 +510,7 @@ namespace SurviveI95.Sim
         {
             float v = Mathf.Max(1f, Mathf.Abs(Speed));
             float delta = lateralAccel * Car.wheelbase / (v * v);
-            float shaped = delta * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / MaxWheelAngle;
+            float shaped = delta * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (MaxWheelAngle * steerGain);
             return Mathf.Clamp01(Mathf.Pow(Mathf.Clamp01(shaped), 1f / 1.35f));
         }
 
@@ -373,8 +518,8 @@ namespace SurviveI95.Sim
         public static float KeyTap = 0.2f, KeyBuild = 0.6f;
         /// <summary>Stability control: rear slip (radians) where it steps in, the range over which it reaches full strength, its strength (rad/s²) and the speed it costs.</summary>
         public static float EscSlip = 0.09f, EscRange = 0.1f, EscYaw = 4f, EscDrag = 0.4f;
-        // The slip angle (radians) where the tire curve above gives its most grip. Steering past it turns the car less, not more.
-        static readonly float PeakSlip = Mathf.Tan(Mathf.PI / (2f * TireC)) / TireB;
+        /// <summary>The slip angle (radians) where this car's tires give their most grip. Steering past it turns the car less, not more.</summary>
+        public float PeakSlip => peakSlip;
 
         /// <summary>
         /// Keyboard steering, 0..1, by how long the key has been held. A key is all or nothing, so time stands in for
@@ -385,8 +530,8 @@ namespace SurviveI95.Sim
         public float KeySteer(float held)
         {
             float v = Mathf.Max(1f, Mathf.Abs(Speed));
-            float limit = GripAccel * Car.wheelbase / (v * v) + PeakSlip;
-            float shaped = limit * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / MaxWheelAngle;
+            float limit = GripAccel * Car.wheelbase / (v * v) + peakSlip;
+            float shaped = limit * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (MaxWheelAngle * steerGain);
             float full = Mathf.Pow(Mathf.Clamp01(shaped), 1f / 1.35f);
             float build = Mathf.Lerp(KeyTap, 1f, Mathf.SmoothStep(0f, 1f, held / KeyBuild));
             return Mathf.Max(full * build, .12f);
@@ -395,14 +540,16 @@ namespace SurviveI95.Sim
         /// <summary>Most cornering force the tires give on dry pavement, in m/s².</summary>
         public float GripAccel => Car.gripG * G;
 
-        static float Tire(float slip, float peak) => -peak * Mathf.Sin(TireC * Mathf.Atan(TireB * slip));
+        float Tire(float slip, float peak, float b) => -peak * Mathf.Sin(tireC * Mathf.Atan(b * slip));
 
         void Integrate(RoutePath path, DriveInput input, float mu, float h)
         {
             float v = Mathf.Abs(Speed);
             // Road-wheel angle available from the input shrinks with speed like a person's hands do, but never to a safe limit.
             float shaped = Mathf.Sign(Steer) * Mathf.Pow(Mathf.Abs(Steer), 1.35f);
-            float delta = shaped * MaxWheelAngle / (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef));
+            // A quicker steering ratio turns the wheels further for the same turn of the hands, up to the same full lock.
+            float delta = Mathf.Clamp(shaped * steerGain, -1f, 1f) * MaxWheelAngle / (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef));
+            WheelAngle = delta;
 
             float L = Car.wheelbase, a = L * (1f - Car.frontWeight), b = L * Car.frontWeight;
             // Resistance to turning grows with the car's length: about its mass times the distances from the center of
@@ -414,13 +561,16 @@ namespace SurviveI95.Sim
             float brakeUse = Speed > 0.25f ? Mathf.Clamp01(input.Brake) : 0f;
             float lateralShare = Mathf.Sqrt(1f - 0.6f * brakeUse * brakeUse);
             float front = Car.frontWeight + LoadShift;
-            float frontPeak = mu * G * Car.mass * front * lateralShare * roadGripF;
-            float rearPeak = mu * 1.08f * G * Car.mass * (1f - front) * lateralShare * (input.Handbrake ? 0.3f : 1f) * roadGripR;
+            float frontPeak = mu * G * Car.mass * front * lateralShare * roadGripF * driveLatF;
+            float rearPeak = mu * rearGrip * G * Car.mass * (1f - front) * lateralShare * (input.Handbrake ? 0.3f : 1f) * roadGripR * driveLatR;
 
             float vx = Mathf.Max(3f, Speed);
             float slipF = Mathf.Atan2(SideSpeed + a * YawRate, vx) - delta;
             float slipR = Mathf.Atan2(SideSpeed - b * YawRate, vx);
-            float fyF = Tire(slipF, frontPeak), fyR = Tire(slipR, rearPeak);
+            // A tire pushing the car along loses most of its peak sideways grip, but much less of its stiffness at small angles
+            // (the combined-slip curves of a real tire): steady at a cruise, it lets go sooner at the limit.
+            float fyF = Tire(slipF, frontPeak, tireB / Mathf.Sqrt(driveLatF)), fyR = Tire(slipR, rearPeak, tireB / Mathf.Sqrt(driveLatR));
+            FrontSlip = slipF; RearSlip = slipR;
 
             float sideAccel = (fyF * Mathf.Cos(delta) + fyR) / Car.mass;
             float yawAccel = (a * fyF * Mathf.Cos(delta) - b * fyR) / inertia;
@@ -430,6 +580,7 @@ namespace SurviveI95.Sim
             float over = Mathf.Abs(slipR) - EscSlip;
             if (over > 0f && Car.stability > 0f && !input.Handbrake && stunned <= 0f && v > 8f && !flying)
             {
+                escNow = Mathf.Max(escNow, Mathf.Min(1f, over / EscRange));
                 float help = Mathf.Min(1f, over / EscRange) * EscYaw * Car.stability * (1f - Damage);
                 yawAccel += Mathf.Sign(slipR) * help;
                 Speed -= Mathf.Sign(Speed) * help * EscDrag * h;
