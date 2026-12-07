@@ -28,3 +28,6 @@
 
 # Partial downloads from Tools/fetch_landuse.js
 /Tools/Data/cache/
+
+# Python bytecode from the Blender scripts
+__pycache__/

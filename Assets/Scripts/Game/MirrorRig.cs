@@ -52,15 +52,20 @@ namespace SurviveI95.Game
         /// side (yaw: degrees out from straight back), its picture on the glass. The camera hangs on parent, so it goes
         /// when that body does.
         /// </summary>
-        public Camera AddMirror(Renderer glass, Transform parent, int w, int h, float yaw, float fov)
+        public Camera AddMirror(Renderer glass, Transform parent, int w, int h, float yaw, float fov) =>
+            AddMirrorAt(glass, parent, parent.InverseTransformPoint(glass.bounds.center), w, h, yaw, fov, .3f);
+
+        /// <summary>A mirror whose camera stands somewhere else (position in the parent's space): the one inside a car films
+        /// from just behind it, as the family sedan's does, so it shows the road and not the cabin.</summary>
+        public Camera AddMirrorAt(Renderer glass, Transform parent, Vector3 position, int w, int h, float yaw, float fov, float near)
         {
             var rt = new RenderTexture(w, h, 16, RenderTextureFormat.ARGB32) { name = glass.name };
             var go = new GameObject(glass.name + "Camera", typeof(Camera));
             go.transform.SetParent(parent, false);
-            go.transform.position = glass.bounds.center;
+            go.transform.localPosition = position;
             go.transform.rotation = parent.rotation * Quaternion.Euler(0, 180f + yaw, 0);
             var cam = go.GetComponent<Camera>();
-            cam.targetTexture = rt; cam.fieldOfView = fov; cam.nearClipPlane = .3f; cam.farClipPlane = 1500f; cam.depth = -10; cam.allowHDR = false; cam.allowMSAA = false;
+            cam.targetTexture = rt; cam.fieldOfView = fov; cam.nearClipPlane = near; cam.farClipPlane = 1500f; cam.depth = -10; cam.allowHDR = false; cam.allowMSAA = false;
             cam.cullingMask &= ~(1 << Minimap.Layer);
             var data = cam.GetUniversalAdditionalCameraData();
             data.renderShadows = false; data.requiresDepthTexture = false; data.requiresColorTexture = false;

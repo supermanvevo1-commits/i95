@@ -230,6 +230,7 @@ namespace SurviveI95.EditorTools
                     return "ERROR none found";
                 case "repair": car.Sim.Reset(car.Path, car.Sim.S); return "repaired";
                 case "setdamage": car.Sim.Damage = F(a, 2); return "damage set";
+                case "setcrush": car.Sim.FrontCrush = F(a, 2); return "front pushed in " + a[2] + " m"; // 7.4b: each body's crumple zone
                 case "frontview": car.FrontView = a[2] == "on"; return "front view " + a[2];
                 case "topview": car.TopView = F(a, 2); return "top view";
                 case "findwall": for (float q = F(a, 2); q < car.Path.Length; q += 50f) if (car.Path.HasSoundWall(q) && car.Path.HasSoundWall(q + 300f)) { car.Place(q); car.Sim.Speed = 25f; return "wall at " + q; } return "ERROR no wall";
@@ -485,7 +486,7 @@ namespace SurviveI95.EditorTools
                 case "carparts": // the player model's parts in car space (x right, y up, z forward), with materials, to find lamps and glass
                 {
                     var sbp = new System.Text.StringBuilder();
-                    foreach (var pr in car.transform.Find("Model").GetComponentsInChildren<MeshRenderer>())
+                    foreach (var pr in car.BodyRoot.GetComponentsInChildren<MeshRenderer>())
                     {
                         var pb = pr.bounds; var pc = car.transform.InverseTransformPoint(pb.center);
                         var pm = pr.sharedMaterial; string col = "";
@@ -551,6 +552,7 @@ namespace SurviveI95.EditorTools
                     PlayerCar.AutoDriver = (p, c) => new DriveInput { Throttle = ht, Brake = hbk, Steer = hst };
                     return FormattableString.Invariant($"holding throttle {ht} brake {hbk} steer {hst}");
                 }
+                case "carbody": return car.BodyState; // 7.4b: which body the player wears and what was found on it
                 case "rig": { var rs = car.Sim; return rs.Rig == null ? "no trailer" : FormattableString.Invariant($"trailer angle {rs.Rig.Angle * Mathf.Rad2Deg:F1} deg, its sideways g {rs.Rig.LateralAccel / 9.81f:F2}, tractor g {rs.LateralAccel / 9.81f:F2}, tipping {rs.RollRisk * 100f:F0}%, rolled {rs.RolledOver}, jackknifed {rs.Jackknifed}, air brakes {rs.BrakeApplied * 100f:F0}%"); }
                 case "campos": { var cam = car.chaseCamera.transform; var lp = car.transform.InverseTransformPoint(cam.position); return FormattableString.Invariant($"camera at {lp.x:F2} {lp.y:F2} {lp.z:F2} from the car, looking {cam.forward}, near {car.chaseCamera.nearClipPlane}"); }
                 case "swing": { float sw = TrafficManager.BiggestSwing; TrafficManager.BiggestSwing = 0f; return "biggest trailer angle in traffic since the last read: " + sw.ToString("F1") + " deg"; } // 7.4

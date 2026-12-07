@@ -2756,7 +2756,8 @@
       "faces": 54340,
       "likes": 67,
       "brandRisk": true,
-      "approved": true,
+      "approved": false,
+      "rejected": "Its page says it is a model from Need For Speed Heat: a game rip, whatever the license says (checked 2026-12-07)",
       "replaceBeforeRelease": true
     }
   ],

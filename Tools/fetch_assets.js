@@ -3,6 +3,8 @@
 //   node Tools/fetch_assets.js shortlist          Writes Tools/vehicle_candidates.json from Sketchfab search
 //   node Tools/fetch_assets.js vehicles           Downloads entries with "approved": true
 //                                                 (requires env var SKETCHFAB_TOKEN)
+//   node Tools/fetch_assets.js playercars         The player's cars with interiors (7.4b; SKETCHFAB_TOKEN), then
+//                                                 run Tools/blender/prep_cars.py
 // Every download is recorded in ASSET_CREDITS.md. CC BY assets legally require that credit.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -159,6 +161,40 @@ async function plants() {
   }
 }
 
+// The player's cars with full interiors (7.4b). Each was checked for where it came from, not only its license: the
+// author made it (its part and texture names are the author's own, not a game's: Forza, GTA, NFS or BeamNG rips name
+// theirs in telltale ways, and several "free" Sketchfab cars turned out to be those). Badges are removed by
+// Tools/blender/prep_cars.py, which turns each download into Assets/ThirdParty/Resources/Cars/<id>.glb.
+const PLAYER_CARS = [
+  // A rear-drive sport sedan, made in Maya by its author for real-time rendering.
+  { id: 'sport_sedan', uid: '342a503c89414637989663f6b72760fe', use: "player's sport sedan; badges, plate and flags removed, resized, parts separated" },
+  // A modern V8 coupe, made and rigged in Blender by its author.
+  { id: 'muscle', uid: '0eaa7a16796540f29461ddae05ecdeb3', use: "player's muscle car; badges removed, parts separated" },
+  // A brandless full-size pickup, no badges to remove.
+  { id: 'pickup', uid: '2a3afc6780614a819fb575fee959b3ab', use: "player's pickup; parts separated" },
+];
+
+async function playercars() {
+  const token = process.env.SKETCHFAB_TOKEN;
+  if (!token) throw new Error('Set the SKETCHFAB_TOKEN environment variable first.');
+  const { execFileSync } = require('child_process');
+  for (const c of PLAYER_CARS) {
+    const info = await json('https://api.sketchfab.com/v3/models/' + c.uid);
+    if (!/Attribution$|CC0/.test((info.license || {}).label || '')) throw new Error('Blocked license for ' + info.name);
+    const dir = path.join(ROOT, 'Tools', 'Downloads', 'playercars', c.id), zip = dir + '.zip';
+    if (!fs.existsSync(zip)) {
+      const d = await json('https://api.sketchfab.com/v3/models/' + c.uid + '/download', { Authorization: 'Token ' + token });
+      await save(d.gltf.url, zip);
+      await sleep(800);
+    }
+    // Windows' own tar (bsdtar) opens zips; Git Bash's would read "C:" as a host name.
+    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+    if (!fs.existsSync(path.join(dir, 'scene.gltf'))) execFileSync(tar, ['-xf', zip, '-C', (fs.mkdirSync(dir, { recursive: true }), dir)]);
+    console.log('player car', c.id, '|', info.name, '|', info.user.displayName, '|', info.license.label);
+    credit(`"${info.name}" by ${info.user.displayName}, ${info.license.label === 'CC Attribution' ? 'CC BY 4.0' : info.license.label}, ${info.viewerUrl} (${c.use})`);
+  }
+}
+
 // Real recordings for 5.9, from the Sonniss GDC Game Audio Bundles (royalty-free, commercial use, no attribution
 // required), fetched file by file from the Internet Archive's copies of the bundles.
 const SOUNDS = [
@@ -195,4 +231,4 @@ async function sounds() {
   }
 }
 
-({ environment, shortlist, vehicles, plants, sounds })[process.argv[2]]().catch(e => { console.error(e.message); process.exit(1); });
+({ environment, shortlist, vehicles, plants, sounds, playercars })[process.argv[2]]().catch(e => { console.error(e.message); process.exit(1); });

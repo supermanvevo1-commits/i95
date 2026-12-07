@@ -27,10 +27,22 @@ namespace SurviveI95.Game
         public CarLamps(Transform car, Transform model)
         {
             if (model == null) return;
-            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+            // A car's own model (7.4b, Tools/blender/prep_cars.py) names its lenses: Lamp_Tail, Lamp_Head, Lamp_Signal. Its
+            // headlamps' outer corners are the front signals only when it has no signal lenses of its own.
+            var all = model.GetComponentsInChildren<MeshRenderer>(true);
+            bool named = System.Array.Exists(all, r => r.name.StartsWith("Lamp_")), signals = System.Array.Exists(all, r => r.name.StartsWith("Lamp_Signal"));
+            foreach (var r in all)
             {
                 var f = r.GetComponent<MeshFilter>();
                 if (f == null || f.sharedMesh == null || !f.sharedMesh.isReadable || r.sharedMaterial == null) continue;
+                if (named)
+                {
+                    // Tail lamps can stand half a metre tall on a pickup; reflectors low on the bumper still stay dark.
+                    if (r.name.StartsWith("Lamp_Tail")) Split(car, r, tailL, tailR, lampsOnTop: true, unlitBelow: .55f);
+                    else if (r.name.StartsWith("Lamp_Signal")) Split(car, r, signalL, signalR);
+                    else if (r.name.StartsWith("Lamp_Head")) Split(car, r, headL, headR, outer: signals ? ((List<Half>, List<Half>)?)null : (cornerL, cornerR));
+                    continue;
+                }
                 var c = BaseColor(r.sharedMaterial);
                 float z = car.InverseTransformPoint(r.bounds.center).z;
                 bool red = c.r > .4f && c.g < .25f && c.b < .25f, amber = c.r > .4f && c.g > .1f && c.g < .4f && c.b < .1f;
@@ -55,11 +67,19 @@ namespace SurviveI95.Game
             return m;
         }
 
-        // Splits a lens into the triangles left and right of the car's center line, as two new parts beside the original.
-        static void Split(Transform car, MeshRenderer src, List<Half> left, List<Half> right, bool lampsOnTop = false, (List<Half> l, List<Half> r)? outer = null)
+        // Splits a lens into the triangles left and right of the car's center line, as two new parts beside the original
+        // (one pair for each of its materials).
+        static void Split(Transform car, MeshRenderer src, List<Half> left, List<Half> right, bool lampsOnTop = false, (List<Half> l, List<Half> r)? outer = null, float unlitBelow = .3f)
         {
             var mesh = src.GetComponent<MeshFilter>().sharedMesh;
-            var verts = mesh.vertices; var normals = mesh.normals; var uv = mesh.uv; var tris = mesh.triangles;
+            for (int sm = 0; sm < mesh.subMeshCount; sm++)
+                Split(car, src, mesh, sm, sm < src.sharedMaterials.Length ? src.sharedMaterials[sm] : src.sharedMaterial, left, right, lampsOnTop, outer, unlitBelow);
+            src.enabled = false;
+        }
+
+        static void Split(Transform car, MeshRenderer src, Mesh mesh, int sub, Material material, List<Half> left, List<Half> right, bool lampsOnTop, (List<Half> l, List<Half> r)? outer, float unlitBelow)
+        {
+            var verts = mesh.vertices; var normals = mesh.normals; var uv = mesh.uv; var tris = mesh.GetTriangles(sub);
             var toCar = car.worldToLocalMatrix * src.transform.localToWorldMatrix;
             // The tail lens mesh also holds the red reflectors low on the bumper. Those never light, so they stay a part of their own.
             float top = float.MinValue;
@@ -70,13 +90,13 @@ namespace SurviveI95.Game
             {
                 Vector3 a = toCar.MultiplyPoint3x4(verts[tris[i]]), b = toCar.MultiplyPoint3x4(verts[tris[i + 1]]), c = toCar.MultiplyPoint3x4(verts[tris[i + 2]]);
                 float x = (a.x + b.x + c.x) / 3f, y = (a.y + b.y + c.y) / 3f;
-                int side = lampsOnTop && y < top - .3f ? 2 : outer != null && Mathf.Abs(x) > wide - .14f ? (x < 0f ? 3 : 4) : x < 0f ? 0 : 1;
+                int side = lampsOnTop && y < top - unlitBelow ? 2 : outer != null && Mathf.Abs(x) > wide - .14f ? (x < 0f ? 3 : 4) : x < 0f ? 0 : 1;
                 sides[side].AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
             }
             for (int s = 0; s < 5; s++)
             {
                 if (sides[s].Count == 0) continue;
-                var half = new Mesh { indexFormat = IndexFormat.UInt32, name = src.name + new[] { "_L", "_R", "_unlit", "_cornerL", "_cornerR" }[s] };
+                var half = new Mesh { indexFormat = IndexFormat.UInt32, name = src.name + new[] { "_L", "_R", "_unlit", "_cornerL", "_cornerR" }[s] + (sub > 0 ? "_" + sub : "") };
                 half.SetVertices(verts); if (normals.Length == verts.Length) half.SetNormals(normals); if (uv.Length == verts.Length) half.SetUVs(0, uv);
                 half.SetTriangles(sides[s], 0); half.RecalculateBounds();
                 // The name keeps the source's, so crash crumpling still finds it.
@@ -84,11 +104,10 @@ namespace SurviveI95.Game
                 go.transform.SetParent(src.transform.parent, false);
                 go.transform.localPosition = src.transform.localPosition; go.transform.localRotation = src.transform.localRotation; go.transform.localScale = src.transform.localScale;
                 go.GetComponent<MeshFilter>().sharedMesh = half;
-                var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = src.sharedMaterial; r.shadowCastingMode = src.shadowCastingMode;
-                var h = new Half { r = r, off = src.sharedMaterial };
+                var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = material; r.shadowCastingMode = src.shadowCastingMode;
+                var h = new Half { r = r, off = material };
                 if (s == 0) left.Add(h); else if (s == 1) right.Add(h); else if (s == 3) outer?.l.Add(h); else if (s == 4) outer?.r.Add(h);
             }
-            src.enabled = false;
         }
 
         static void Set(List<Half> lamps, bool on, Color color)

@@ -37,7 +37,6 @@
 - "2017 Honda Civic Si custom" by Socksthecat, CC BY 4.0, https://sketchfab.com/3d-models/none-7cfbf41c94fc4f8a988ab441af702722
 - "2001 Crown Victoria Taxi Game Prop" by 8sianDude, CC BY 4.0, https://sketchfab.com/3d-models/none-2429a825ff1646568e8e6e1453f9c501
 - "Dodge Charger Police NYPD" by David_Holiday, CC BY 4.0, https://sketchfab.com/3d-models/none-578e2bfb9c8f415d932527a938e2fc64
-- "2018 Ford F-150 Raptor" by Galaxy Car Showroom, CC BY 4.0, https://sketchfab.com/3d-models/none-096aa1ba46984eeeb196b75f4d213a0a
 - "2009 Toyota Rav4" by Nieve5677, CC BY 4.0, https://sketchfab.com/3d-models/none-1ea8ca4618dc4742b60dc0a69022bcc3
 - "Chevrolet Tahoe 2007" by David_Holiday, CC BY 4.0, https://sketchfab.com/3d-models/none-a11d407e141b4a88b2a424060075e357
 - "3D Scanned Toyota Sienna (2006) [Free]" by agent, CC BY 4.0, https://sketchfab.com/3d-models/none-2aea96055cf24a818559b92c7e55ba81
@@ -98,3 +97,6 @@
 - qwantani_sunset_puresky (HDRI), Poly Haven, CC0, https://polyhaven.com/a/qwantani_sunset_puresky
 - qwantani_dusk_2_puresky (HDRI), Poly Haven, CC0, https://polyhaven.com/a/qwantani_dusk_2_puresky
 - qwantani_night_puresky (HDRI), Poly Haven, CC0, https://polyhaven.com/a/qwantani_night_puresky
+- "Cadillac CT5 - 2020" by Vladi, CC BY 4.0, https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe (player's sport sedan; badges, plate and flags removed, resized, parts separated)
+- "Ford Mustang Shelby GT500" by Jiaxing, CC BY 4.0, https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3 (player's muscle car; badges removed, parts separated)
+- "American pickup truck" by local.yany, CC BY 4.0, https://sketchfab.com/3d-models/american-pickup-truck-2a3afc6780614a819fb575fee959b3ab (player's pickup; parts separated)

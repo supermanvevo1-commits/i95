@@ -1286,6 +1286,7 @@ namespace SurviveI95.EditorTools
             Debug.Log($"[FloridaSlice] car lowered by {ground:F2} m onto its tires");
 
             FixCarMaterials(inst);
+            RemoveBadges(inst);
             SplitWheels(root.transform, wheels);
             BuildSteeringPivot(holder.transform, inst);
             MakeBodyDeformable(inst);
@@ -1518,6 +1519,64 @@ namespace SurviveI95.EditorTools
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             go.GetComponent<MeshRenderer>().sharedMaterial = r.sharedMaterial;
             go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // The maker's badges on the downloaded sedan (7.4b: fictional makes only). Each is a small piece (under 22 cm) of the
+        // chrome-painted mesh whose middle lies in one of these boxes (centre and half size, car coordinates: x right, y up,
+        // z forward, after sizing). Found with Tools/blender/prep_cars.py ("find sedan ..."); the middle, not the whole
+        // piece, is tested, because the editor sizes the car from bounding boxes a hair larger than the model itself. The
+        // dark plate behind the grille emblem stays, as a blank.
+        static readonly (Vector3 centre, Vector3 half)[] SedanBadges =
+        {
+            (new Vector3(0f, .673f, 2.225f), new Vector3(.06f, .05f, .05f)),      // the emblem in the grille
+            (new Vector3(0f, .98f, -2.191f), new Vector3(.05f, .05f, .05f)),      // the emblem on the trunk lid
+            (new Vector3(-.54f, 1f, -2.11f), new Vector3(.09f, .04f, .06f)),      // the maker's name on the trunk lid
+            (new Vector3(-.383f, .903f, .564f), new Vector3(.04f, .04f, .04f)),   // the emblem on the steering wheel
+        };
+
+        static void RemoveBadges(GameObject inst)
+        {
+            int removed = 0;
+            foreach (var r in inst.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.sharedMaterial == null || !r.sharedMaterial.name.Contains("main_paint")) continue; // saved copies are named "Car_main_paint..."
+                var filter = r.GetComponent<MeshFilter>(); var src = filter.sharedMesh; var m = r.transform.localToWorldMatrix;
+                if (src.subMeshCount != 1) continue;
+                var verts = src.vertices; var tris = src.triangles;
+                // Connected pieces: vertices joined by triangles, and vertices at the same spot (split at seams).
+                var parent = Enumerable.Range(0, verts.Length).ToArray();
+                Func<int, int> find = x => { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+                for (int i = 0; i < tris.Length; i += 3) { parent[find(tris[i])] = find(tris[i + 1]); parent[find(tris[i])] = find(tris[i + 2]); }
+                var spot = new Dictionary<Vector3Int, int>();
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var key = Vector3Int.RoundToInt(verts[i] * 10000f);
+                    if (spot.TryGetValue(key, out int j)) parent[find(i)] = find(j); else spot[key] = i;
+                }
+                var lo = new Dictionary<int, Vector3>(); var hi = new Dictionary<int, Vector3>();
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var w = m.MultiplyPoint3x4(verts[i]); int g = find(i);
+                    lo[g] = lo.TryGetValue(g, out var a) ? Vector3.Min(a, w) : w; hi[g] = hi.TryGetValue(g, out var b) ? Vector3.Max(b, w) : w;
+                }
+                var badge = new HashSet<int>(lo.Keys.Where(g =>
+                {
+                    var size = hi[g] - lo[g]; var mid = (lo[g] + hi[g]) / 2f;
+                    if (Mathf.Max(size.x, size.y, size.z) > .22f) return false;
+                    return SedanBadges.Any(box => Mathf.Abs(mid.x - box.centre.x) <= box.half.x && Mathf.Abs(mid.y - box.centre.y) <= box.half.y && Mathf.Abs(mid.z - box.centre.z) <= box.half.z);
+                }));
+                foreach (var g in badge) Debug.Log(FormattableString.Invariant($"[FloridaSlice] badge off {r.name}: middle ({(lo[g].x + hi[g].x) / 2:F3}, {(lo[g].y + hi[g].y) / 2:F3}, {(lo[g].z + hi[g].z) / 2:F3})"));
+                if (badge.Count == 0) continue;
+                var keep = new List<int>();
+                for (int i = 0; i < tris.Length; i += 3)
+                    if (badge.Contains(find(tris[i]))) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
+                var rest = UnityEngine.Object.Instantiate(src);
+                rest.SetTriangles(keep, 0); rest.RecalculateBounds();
+                var file = $"{Gen}/Meshes/Debadged_{meshCount++}.asset";
+                AssetDatabase.DeleteAsset(file); AssetDatabase.CreateAsset(rest, file);
+                filter.sharedMesh = rest;
+            }
+            Debug.Log("[FloridaSlice] badge triangles removed: " + removed);
         }
 
         // The lever is fused into the dash meshes, so its pieces are found by position and moved to their own object.

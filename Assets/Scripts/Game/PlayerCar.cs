@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 namespace SurviveI95.Game
 {
-    public class PlayerCar : MonoBehaviour
+    public partial class PlayerCar : MonoBehaviour
     {
         public string routeId = "florida_jupiter";
         public string handlingId = "sedan";
@@ -115,7 +115,7 @@ namespace SurviveI95.Game
                 {
                     var l = new GameObject(i == 0 ? "HeadlightL" : "HeadlightR").AddComponent<Light>();
                     l.transform.SetParent(transform, false);
-                    l.transform.localPosition = new Vector3(i == 0 ? -.62f : .62f, .72f, 2.25f);
+                    l.transform.localPosition = new Vector3(i == 0 ? -headBeamAt.x : headBeamAt.x, headBeamAt.y, headBeamAt.z);
                     l.type = LightType.Spot; l.shadows = LightShadows.None; l.color = new Color(.95f, .97f, 1f); // no shadows: they cost about a sixth of the frame rate
                     headBeams[i] = l;
                 }
@@ -177,6 +177,7 @@ namespace SurviveI95.Game
             Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
             BaseFov = Mathf.Clamp(PlayerPrefs.GetFloat("fov", DefaultFov), 40f, 80f); fovSmooth = BaseFov; RoadShake = PlayerPrefs.GetInt("roadShake", 1) == 1;
             FindMirrors();
+            UpdateCarBody();
         }
 
         void FindMirrors()
@@ -288,8 +289,8 @@ namespace SurviveI95.Game
         /// <summary>The player's cars, for F5 to step through until there is a garage.</summary>
         public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup", "semi" };
 
-        /// <summary>Swaps to another car's handling, engine and body motion on the move (the body stays the sedan's for now; a
-        /// rig gets its own: the tractor and its trailer, 7.4).</summary>
+        /// <summary>Swaps to another car's handling, engine and body motion on the move, and its own body with its interior
+        /// (7.4b, PlayerCar.Body.cs); a rig gets its own: the tractor and its trailer (7.4).</summary>
         public void UseCar(string id)
         {
             var c = CarHandling.Load(id);
@@ -297,6 +298,7 @@ namespace SurviveI95.Game
             Sim.Rig?.Reset(); // the trailer starts straight behind
             if (horn != null) { Destroy(horn); horn = null; } // a truck has an air horn
             UpdateRig();
+            UpdateCarBody();
             Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
         }
 
@@ -565,7 +567,7 @@ namespace SurviveI95.Game
             UpdateBody();
             // Real rotation is too fast for a display and strobes on the spokes, so cap the step per frame.
             // smoothDeltaTime removes the frame-to-frame jitter that showed up as a slight stutter.
-            float spinStep = Sim.Speed / WheelRadius * Mathf.Rad2Deg * Time.smoothDeltaTime;
+            float spinStep = Sim.Speed / wheelRadius * Mathf.Rad2Deg * Time.smoothDeltaTime;
             wheelSpin = Mathf.Repeat(wheelSpin + Mathf.Clamp(spinStep, -11f, 11f), 360f);
             visualSteer = Mathf.Lerp(visualSteer, Sim.Steer, 1f - Mathf.Exp(-Time.deltaTime * 32f));
             rumbleShake = Mathf.Lerp(rumbleShake, Sim.OnRumble && Mathf.Abs(Sim.Speed) > 5f ? 1f : 0f, 1f - Mathf.Exp(-Time.deltaTime * 18f));
@@ -670,7 +672,7 @@ namespace SurviveI95.Game
 
         void ApplyCrumple(float amount)
         {
-            const float zoneStart = 1.15f, nose = 2.35f;
+            float zoneStart = crumpleStart, nose = crumpleNose;
             foreach (var part in crumple)
             {
                 var v = new Vector3[part.rest.Length];
@@ -743,6 +745,7 @@ namespace SurviveI95.Game
             var audio = GetComponent<GameAudio>(); if (audio != null) rpm = audio.Rpm / 8000f;
             tachSmooth = Mathf.Lerp(tachSmooth, rpm, 1f - Mathf.Exp(-Time.deltaTime * 10f));
             if (tachNeedle) tachNeedle.localRotation = Quaternion.Euler(0, 0, 135f - 270f * tachSmooth);
+            BodyGauges(mph, tachSmooth);
             int rounded = Mathf.RoundToInt(mph);
             if (speedText && rounded != shownMph) { shownMph = rounded; speedText.text = rounded.ToString(); }
             string gear = UpdateShifter();
@@ -844,14 +847,14 @@ namespace SurviveI95.Game
             float ratio = Mathf.Clamp01(Mathf.Abs(Sim.Speed) / Sim.TopSpeed);
             float front = steer * Mathf.Lerp(32f, 9f, ratio);
             var steerRot = Quaternion.Euler(0, front, 0);
-            if (fl) fl.localRotation = steerRot;
-            if (fr) fr.localRotation = steerRot;
+            if (fl) fl.localRotation = wheelRest[0] * steerRot;
+            if (fr) fr.localRotation = wheelRest[1] * steerRot;
             var spin = Quaternion.Euler(wheelSpin, 0, 0);
-            if (flSpin) flSpin.localRotation = spin;
-            if (frSpin) frSpin.localRotation = spin;
-            if (rlSpin) rlSpin.localRotation = spin;
-            if (rrSpin) rrSpin.localRotation = spin;
-            if (steeringPivot) steeringPivot.localRotation = Quaternion.AngleAxis(steer * 140f, SteeringAxis);
+            if (flSpin) flSpin.localRotation = spinRest[0] * spin;
+            if (frSpin) frSpin.localRotation = spinRest[1] * spin;
+            if (rlSpin) rlSpin.localRotation = spinRest[2] * spin;
+            if (rrSpin) rrSpin.localRotation = spinRest[3] * spin;
+            if (steeringPivot) steeringPivot.localRotation = steeringRest * Quaternion.AngleAxis(steer * 140f, steeringLocalAxis);
             RigVisuals();
             // Only the body leans; tires stay planted on the road.
             if (model)
