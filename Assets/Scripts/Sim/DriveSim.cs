@@ -947,6 +947,9 @@ namespace SurviveI95.Sim
         public float ExitAtS = -1f;
         /// <summary>When set, holds this far right of the lane edge instead of a lane (tests: rumble strip, shoulder, grass).</summary>
         public float? EdgeOffset;
+        /// <summary>Proportional steering and pedal (live clips). Off for the benches, which keep the keyboard-like bot.</summary>
+        public bool Smooth;
+        public int Steps; public float SteerMove, PedalMove, YawJerkSq, AccJerkSq, ErrSum; float lastSteer, lastPedal, lastYaw, lastAcc;
 
         public DriveInput Think(RoutePath path, DriveSim car)
         {
@@ -958,11 +961,28 @@ namespace SurviveI95.Sim
             float aim = Mathf.Clamp((target - car.Lateral) * 0.055f, -0.09f, 0.09f);
             float look = path.Curvature(car.S + car.Speed * 0.4f);
             float err = aim - car.Theta - car.Beta - car.YawRate * 0.3f + look * car.Speed * 0.22f;
-            float steer = Mathf.Abs(err) < 0.004f ? 0f : Mathf.Sign(err);
-            // A rig (7.4) is steered within what it can take without tipping, as its driver (and the keys) would.
-            if (car.Car.rolloverG > 0f) steer *= car.KeySteer(10f);
             float mph = car.Speed * DriveSim.MetersPerSecondToMph;
-            return new DriveInput { Throttle = mph < SpeedMph ? 1f : 0f, Brake = mph > SpeedMph + 3f ? 1f : 0f, Steer = steer };
+            DriveInput result;
+            if (Smooth)
+            {
+                // Smooth hands for clips (the creator saw the bang-bang bot as jitter): the wheel turned in proportion to
+                // the error, never past what the tires take at this speed, and the pedal eased by how far off the speed is.
+                float steerS = Mathf.Clamp(err / 0.05f, -1f, 1f) * car.KeySteer(10f);
+                result = new DriveInput { Throttle = Mathf.Clamp01((SpeedMph - mph) * 0.25f + 0.25f), Brake = mph > SpeedMph + 3f ? Mathf.Clamp01((mph - SpeedMph - 3f) * 0.2f) : 0f, Steer = steerS };
+            }
+            else
+            {
+                float steer = Mathf.Abs(err) < 0.004f ? 0f : Mathf.Sign(err);
+                // A rig (7.4) is steered within what it can take without tipping, as its driver (and the keys) would.
+                if (car.Car.rolloverG > 0f) steer *= car.KeySteer(10f);
+                result = new DriveInput { Throttle = mph < SpeedMph ? 1f : 0f, Brake = mph > SpeedMph + 3f ? 1f : 0f, Steer = steer };
+            }
+            // How busy the hands are, for the live `drivestats` check.
+            float pedal = result.Throttle - result.Brake, yawStep = car.YawRate - lastYaw, accStep = car.LongAccel - lastAcc;
+            if (Steps > 0) { SteerMove += Mathf.Abs(result.Steer - lastSteer); PedalMove += Mathf.Abs(pedal - lastPedal); YawJerkSq += yawStep * yawStep; AccJerkSq += accStep * accStep; }
+            Steps++; ErrSum += Mathf.Abs(target - car.Lateral);
+            lastSteer = result.Steer; lastPedal = pedal; lastYaw = car.YawRate; lastAcc = car.LongAccel;
+            return result;
         }
     }
 }

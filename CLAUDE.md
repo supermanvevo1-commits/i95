@@ -71,6 +71,7 @@ An arcade survival driving game along I-95, from Miami to Maine. Unity 6 (6000.6
 - `Tools/desktop_push.ps1` only presses Ctrl+P when GitHub Desktop is really in front (it retries three times); in Unity Ctrl+P toggles Play mode.
 - `steerbench [car]` compares keyboard steering laws without rendering (dodge time, tap strength, spin). `kbswerve <mph> <secRight> <secLeft>` then `swerveresult` runs an exactly timed dodge in the running game.
 - Test bots stay attached to the player's car after a test. Always finish with `release` (or `stop`), or the creator finds the car driving itself with a jittering wheel.
+- The live `drive` bot steers and works the pedal smoothly (LaneBot.Smooth) so clips don't shake; `drive <mph> <lane> keys` gives the old all-or-nothing keyboard-like bot, which the benches still use. The creator saw the old bot's twitching as jitter (2026-12-07). `drivestats` reports how busy its hands are.
 - After bumping `SliceAutoRebuild.Version`, the automatic rebuild does not always start. Check `Assets/Generated/build_version.txt`; if it is stale, run `rebuild`.
 - Materials changed after `Lit(...)` returns (transparency, cull) need `EditorUtility.SetDirty(mat)`, or the change never reaches the saved file and Play mode shows the old material.
 - `rebuildpart city` rebuilds buildings, the far city, plants and pools (about 5 minutes; the bridge times out but it keeps going: wait for "[FloridaSlice] plants:" in console.log). A builder error shows only as a one-line `res_*.txt` reply in `.livebridge/`, so wrap new build steps to log the full error.

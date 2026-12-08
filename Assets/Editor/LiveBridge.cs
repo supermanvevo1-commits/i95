@@ -184,7 +184,7 @@ namespace SurviveI95.EditorTools
             switch (a[1])
             {
                 case "drive":
-                    bot = new LaneBot { SpeedMph = F(a, 2), TargetLaneFromRight = a.Length > 3 ? (int)F(a, 3) : 0 };
+                    bot = new LaneBot { SpeedMph = F(a, 2), TargetLaneFromRight = a.Length > 3 ? (int)F(a, 3) : 0, Smooth = Array.IndexOf(a, "keys") < 0 }; // smooth hands unless "keys"
                     PlayerCar.AutoDriver = (p, c) => bot.Think(p, c);
                     return "driving";
                 case "oldbody": PlayerCar.OldBody = a[2] == "on"; return "old body motion " + a[2];
@@ -554,6 +554,12 @@ namespace SurviveI95.EditorTools
                 }
                 case "carbody": return car.BodyState; // 7.4b: which body the player wears and what was found on it
                 case "rig": { var rs = car.Sim; return rs.Rig == null ? "no trailer" : FormattableString.Invariant($"trailer angle {rs.Rig.Angle * Mathf.Rad2Deg:F1} deg, its sideways g {rs.Rig.LateralAccel / 9.81f:F2}, tractor g {rs.LateralAccel / 9.81f:F2}, tipping {rs.RollRisk * 100f:F0}%, rolled {rs.RolledOver}, jackknifed {rs.Jackknifed}, air brakes {rs.BrakeApplied * 100f:F0}%"); }
+                case "drivestats": // how busy the drive bot's hands are since the last read (the jitter check)
+                {
+                    if (bot == null || bot.Steps == 0) return "no bot steps";
+                    var ds = FormattableString.Invariant($"{(bot.Smooth ? "smooth" : "keys")}: {bot.Steps} steps; per second the wheel input travels {bot.SteerMove * 60f / bot.Steps:F2}, the pedal {bot.PedalMove * 60f / bot.Steps:F2}; step-to-step shake: yaw {Mathf.Sqrt(bot.YawJerkSq / bot.Steps) * Mathf.Rad2Deg * 60f:F1} deg/s2, fore-aft {Mathf.Sqrt(bot.AccJerkSq / bot.Steps) * 60f:F1} m/s3; lane error {bot.ErrSum / bot.Steps:F2} m");
+                    bot.Steps = 0; bot.SteerMove = bot.PedalMove = bot.YawJerkSq = bot.AccJerkSq = bot.ErrSum = 0f; return ds;
+                }
                 case "campos": { var cam = car.chaseCamera.transform; var lp = car.transform.InverseTransformPoint(cam.position); return FormattableString.Invariant($"camera at {lp.x:F2} {lp.y:F2} {lp.z:F2} from the car, looking {cam.forward}, near {car.chaseCamera.nearClipPlane}"); }
                 case "swing": { float sw = TrafficManager.BiggestSwing; TrafficManager.BiggestSwing = 0f; return "biggest trailer angle in traffic since the last read: " + sw.ToString("F1") + " deg"; } // 7.4
                 case "trafficswing": TrafficManager.TrailerSwing = a[2] == "on"; return "traffic trailers " + (TrafficManager.TrailerSwing ? "swing on their hitches" : "ride rigid");
