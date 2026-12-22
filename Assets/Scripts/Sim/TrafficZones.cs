@@ -122,7 +122,7 @@ namespace SurviveI95.Sim
         void ClearObjects()
         {
             foreach (var o in RoadObjects) ObjectRemoved?.Invoke(o);
-            RoadObjects.Clear();
+            RoadObjects.Clear(); thrown.Clear();
             zonePlaced.Clear();
             Fires.Clear();
             Roadside.Clear();

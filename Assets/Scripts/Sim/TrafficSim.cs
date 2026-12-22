@@ -80,7 +80,7 @@ namespace SurviveI95.Sim
         // Run-ins with the player
         internal float PlayerLeadTime, TailTime, BlockTime, GrudgeCooldown, HonkCooldown, RageTimer, BrakeCheckLeft, AlongsideTime, RamCooldown;
         internal float RamAt = -10f, RamAccel = float.NaN, SinceChange = 99f, BlockSpeed, BlockLeft, ShoveLeft, ShoveDir;
-        internal int WantLane = -1;
+        internal int WantLane = -1, AskedLane = -1; // AskedLane: a test's request, kept until it's done
         internal bool AngryFlash, CutIn, FlippedOff, RamNoticed, TightFollow;
         /// <summary>Seconds left of a skilled chaser speeding off after getting their gesture in (6.0b).</summary>
         internal float PeelLeft;
@@ -483,7 +483,7 @@ namespace SurviveI95.Sim
         static float MaxAccel(TrafficCar c) => c.Racing ? RaceAccel(c) : Heavy(c) && c.Sheet != null ? HeavyPull(c) : c.Kind == DriverKind.Truck ? .55f + .3f * c.Traits.Aggression : 1.3f + 1.3f * c.Traits.Aggression;
 
         /// <summary>For tests: asks a vehicle to move to a lane as soon as it can.</summary>
-        public void AskLane(TrafficCar c, int lane) { c.WantLane = lane; c.Cooldown = 0f; }
+        public void AskLane(TrafficCar c, int lane) { c.AskedLane = lane; c.Cooldown = 0f; }
 
         // ---------------------------------------------------------------- heavy vehicles (7.4)
         static readonly System.Collections.Generic.Dictionary<string, CarHandling> sheets = new System.Collections.Generic.Dictionary<string, CarHandling>();
@@ -570,7 +570,7 @@ namespace SurviveI95.Sim
 
             // A driver with a grudge drives at the player, not just around them.
             c.SinceChange += dt; c.HonkCooldown -= dt; c.BrakeCheckLeft -= dt; c.RageTimer -= dt; c.RamCooldown -= dt; c.GrudgeCooldown -= dt; c.YieldedFor -= dt; c.YieldFor -= dt;
-            c.AngryFlash = false; c.TightFollow = false; c.RamAccel = float.NaN; c.WantLane = -1;
+            c.AngryFlash = false; c.TightFollow = false; c.RamAccel = float.NaN; c.WantLane = c.AskedLane;
             bool near = !far && player.Present;
             float cap = float.PositiveInfinity;
             // The speed this driver wants follows the posted limit as it changes.
@@ -764,7 +764,7 @@ namespace SurviveI95.Sim
         {
             int was = c.Lane;
             c.ChangeFrom = c.Lateral - c.Sway - LaneCenter(c.S, lane); // the sway carries on on top, so leave it out (it twitched the car before)
-            c.Lane = lane; c.PendingLane = -1; c.SinceChange = 0f; c.Changes++;
+            c.Lane = lane; c.PendingLane = -1; if (lane == c.AskedLane) c.AskedLane = -1; c.SinceChange = 0f; c.Changes++;
             c.ChangeTime = 0f;
             // Measured US lane changes take about 4.6 s on average, most 3 to 7 (Toledo and Zohar 2007; NHTSA's naturalistic
             // study, Lee et al. 2004, longer still). Weavers cut across in a little over 2; emergency swerves set their own (6.2).
@@ -844,7 +844,7 @@ namespace SurviveI95.Sim
         void Wreck(TrafficCar c, float yawRate, float side = 0f)
         {
             if (!c.Wrecked) { c.YawRate = yawRate; MaybeIgnite(c, c.Speed); } // a crashed tanker may burn (6.7)
-            if (c.Def.category == "motorcycle" && c.DownAt < 0f) { c.DownAt = clock; c.DownSide = side != 0f ? Mathf.Sign(side) : (yawRate >= 0f ? 1f : -1f); }
+            if (c.Def.category == "motorcycle" && c.DownAt < 0f) { c.DownAt = clock; c.DownSide = side != 0f ? Mathf.Sign(side) : (yawRate >= 0f ? 1f : -1f); thrown.Add(c); }
             c.Wrecked = true; c.Involved = true; c.Signal = 0; c.PendingLane = -1; c.ChangeDuration = 0f; c.PullingOver = false; c.Wobble = 0f;
             c.RunOff = 0; c.ShoulderOffset = 0f; c.SuddenLeft = 0f; c.PhoneLeft = 0f; c.EyesDown = false;
         }

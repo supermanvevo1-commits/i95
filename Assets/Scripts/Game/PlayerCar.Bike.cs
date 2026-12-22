@@ -17,7 +17,7 @@ namespace SurviveI95.Game
         Transform bikeRoot, bikeLean, bikeFront, bikeWheelF, bikeWheelR, bikeRider; Renderer[] bikeHead;
         Quaternion bikeFrontRest, bikeWheelFRest, bikeWheelRRest, bikeRiderRest; Vector3 bikeRiderBase, bikeSteerAxis = Vector3.up;
         string bikeFor = ""; CarLamps bikeLamps;
-        float prevLean, leanShown, bikeWheelRadius = .32f, riderHang;
+        float prevLean, leanShown, bikeWheelRadius = .32f, riderHang, footLean; GameObject[] rideLeg, stopLeg; bool footDown;
         /// <summary>The bike's lean as drawn this frame (degrees, + right), for the camera and tests.</summary>
         public float LeanShown => leanShown;
         public bool IsBike => bikeRoot != null;
@@ -31,7 +31,7 @@ namespace SurviveI95.Game
             bikeFor = want;
             if (bikeRoot != null) { Destroy(bikeRoot.gameObject); bikeRoot = null; }
             DropDoll();
-            bikeLean = bikeFront = bikeWheelF = bikeWheelR = bikeRider = null; bikeLamps = null;
+            bikeLean = bikeFront = bikeWheelF = bikeWheelR = bikeRider = null; bikeLamps = null; rideLeg = stopLeg = null; footDown = false;
             if (want == "") return;
             if (!cameraSaved) { carCameraBack = cameraBack; carCameraUp = cameraUp; cameraSaved = true; }
 
@@ -47,6 +47,10 @@ namespace SurviveI95.Game
                 var all = inst.GetComponentsInChildren<Transform>(true);
                 Transform Part(string n) => all.FirstOrDefault(t => t.name == n);
                 bikeFront = Part("Front"); bikeWheelF = Part("Wheel_F"); bikeWheelR = Part("Wheel_R"); bikeRider = Part("Rider");
+                // At a stop the left foot goes down: a second left leg stands in for the riding one.
+                rideLeg = new[] { "Rider_Thigh_L", "Rider_Shin_L" }.Select(Part).Where(p => p != null).Select(p => p.gameObject).ToArray();
+                stopLeg = new[] { "Stop_Thigh_L", "Stop_Shin_L" }.Select(Part).Where(p => p != null).Select(p => p.gameObject).ToArray();
+                footDown = false; footLean = 0f; foreach (var g in stopLeg) g.SetActive(false);
                 var headPart = Part("Rider_Head"); bikeHead = headPart != null ? headPart.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
                 var axis = Part("SteerAxis");
                 if (bikeFront != null && axis != null) bikeSteerAxis = bikeFront.InverseTransformDirection(axis.up);
@@ -86,7 +90,10 @@ namespace SurviveI95.Game
             // Down, the bike lies on its side: the side of its fairing or tank on the road rather than the tires' line.
             float lift = Sim.Down ? Mathf.Abs(Mathf.Sin(leanShown * Mathf.Deg2Rad)) * .16f : 0f;
             bikeLean.localPosition = Vector3.up * lift;
-            bikeLean.localRotation = Quaternion.Euler(Sim.Down ? 0f : pitch * .6f, 0f, -leanShown);
+            float slow = Mathf.Abs(Sim.Speed); bool foot = !Sim.Down && (footDown ? slow < 2.2f : slow < 1.4f);
+            if (foot != footDown && stopLeg != null && stopLeg.Length == 2) { footDown = foot; foreach (var g in stopLeg) g.SetActive(foot); foreach (var g in rideLeg) g.SetActive(!foot); }
+            footLean = Mathf.Lerp(footLean, footDown ? -3.2f : 0f, 1f - Mathf.Exp(-Time.deltaTime * 6f)); // it rests on that foot
+            bikeLean.localRotation = Quaternion.Euler(Sim.Down ? 0f : pitch * .6f, 0f, -leanShown - footLean);
             if (bikeFront != null) bikeFront.localRotation = bikeFrontRest * Quaternion.AngleAxis(Sim.WheelAngle * Mathf.Rad2Deg, bikeSteerAxis);
             var spin = Quaternion.Euler(wheelSpin * (.32f / bikeWheelRadius), 0f, 0f);
             if (bikeWheelF != null) bikeWheelF.localRotation = bikeWheelFRest * spin;
@@ -108,67 +115,23 @@ namespace SurviveI95.Game
             else if (!Sim.Down && doll != null) DropDoll();
         }
 
-        // ---- the rider thrown (7.5): the figure's own segments as a ragdoll
-        GameObject doll; Rigidbody dollPelvis; Transform dollGround; static PhysicsMaterial riderSkin;
+        // ---- the rider thrown (7.5): the figure's own segments as a ragdoll (RiderDoll, shared with traffic's riders)
+        RiderDoll thrown; GameObject doll => thrown?.Root; Rigidbody dollPelvis => thrown?.Pelvis;
         /// <summary>The thrown rider's hips, for the camera and tests (null while riding).</summary>
         public Rigidbody ThrownRider => dollPelvis;
 
-        /// <summary>Each segment, the one it hangs from, and its mass with its share of the gear (kg; about 83 in all, a
-        /// man of middle build in leathers and a helmet).</summary>
-        static readonly (string part, string parent, float kg)[] Segments =
-        {
-            ("Rider_Pelvis", null, 12f), ("Rider_Torso", "Rider_Pelvis", 28f), ("Rider_Head", "Rider_Torso", 6f),
-            ("Rider_UpperArm_L", "Rider_Torso", 2.5f), ("Rider_Forearm_L", "Rider_UpperArm_L", 2f),
-            ("Rider_UpperArm_R", "Rider_Torso", 2.5f), ("Rider_Forearm_R", "Rider_UpperArm_R", 2f),
-            ("Rider_Thigh_L", "Rider_Pelvis", 9f), ("Rider_Shin_L", "Rider_Thigh_L", 5f),
-            ("Rider_Thigh_R", "Rider_Pelvis", 9f), ("Rider_Shin_R", "Rider_Thigh_R", 5f),
-        };
-
-        /// <summary>
-        /// Throws the rider off the bike as a ragdoll: a copy of the figure where it sat, each segment a body with its
-        /// mass, joined at the neck, shoulders, elbows, hips and knees, moving at the bike's speed when it fell. They slide
-        /// and tumble on the road (leathers on asphalt hold about 0.6 g). The road isn't a physics surface, so a floor
-        /// follows the rider at the road's height.
-        /// </summary>
+        /// <summary>Throws the rider off the bike at the bike's speed when it fell.</summary>
         void ThrowRider()
         {
             if (bikeRider == null) return;
-            doll = Instantiate(bikeRider.gameObject, bikeRider.position, bikeRider.rotation);
-            doll.name = "RiderThrown"; doll.SetActive(true);
-            bikeRider.gameObject.SetActive(false);
-            if (riderSkin == null) riderSkin = new PhysicsMaterial("RiderOnRoad") { dynamicFriction = .6f, staticFriction = .75f, bounciness = .05f, frictionCombine = PhysicsMaterialCombine.Average, bounceCombine = PhysicsMaterialCombine.Minimum };
             var road = Sim.Current ?? Path;
-            var vel = road.Tangent(Sim.S) * Sim.RiderSpeedS + road.Right(Sim.S) * Sim.RiderSpeedLat;
             // A low-side drops the rider onto the road; a hit from a car or a wall throws them up a little and rolls them.
             bool hit = Sim.FallCause == "vehicle" || Sim.FallCause == "barrier" || Sim.FallCause.StartsWith("fall: vehicle");
-            var parts = doll.GetComponentsInChildren<Transform>(true);
-            var bodies = new System.Collections.Generic.Dictionary<string, Rigidbody>();
-            foreach (var (part, parent, kg) in Segments)
-            {
-                var t = parts.FirstOrDefault(x => x.name == part); if (t == null) continue;
-                var rb = t.gameObject.AddComponent<Rigidbody>();
-                rb.mass = kg; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rb.solverIterations = 12; rb.angularDamping = .3f; rb.linearDamping = .02f;
-                rb.linearVelocity = vel + Vector3.up * (hit ? 2.2f : .6f) + road.Right(Sim.S) * (Sim.DownSide * (hit ? 1.2f : .4f));
-                rb.angularVelocity = road.Tangent(Sim.S) * (-Sim.DownSide * (hit ? 4f : 2f));
-                FitCollider(t, part == "Rider_Head");
-                bodies[part] = rb;
-                if (parent != null && bodies.TryGetValue(parent, out var up))
-                {
-                    var j = t.gameObject.AddComponent<CharacterJoint>();
-                    j.connectedBody = up; j.anchor = Vector3.zero; j.autoConfigureConnectedAnchor = true; j.enableProjection = true;
-                    var mf = t.GetComponentInChildren<MeshFilter>();
-                    var along = mf != null ? t.InverseTransformPoint(mf.transform.TransformPoint(mf.sharedMesh.bounds.center)).normalized : Vector3.down;
-                    j.axis = along; j.swingAxis = Mathf.Abs(Vector3.Dot(along, Vector3.right)) < .9f ? Vector3.right : Vector3.up;
-                    bool limb = part.Contains("Forearm") || part.Contains("Shin"), neck = part == "Rider_Head";
-                    j.lowTwistLimit = new SoftJointLimit { limit = -20f }; j.highTwistLimit = new SoftJointLimit { limit = 20f };
-                    j.swing1Limit = new SoftJointLimit { limit = limb ? 110f : neck ? 40f : 70f };
-                    j.swing2Limit = new SoftJointLimit { limit = limb ? 12f : neck ? 35f : 45f };
-                }
-            }
-            bodies.TryGetValue("Rider_Pelvis", out dollPelvis);
-            dollGround = new GameObject("RiderGround").transform;
-            var box = dollGround.gameObject.AddComponent<BoxCollider>(); box.size = new Vector3(80f, 2f, 80f); box.material = riderSkin;
+            var vel = road.Tangent(Sim.S) * Sim.RiderSpeedS + road.Right(Sim.S) * Sim.RiderSpeedLat;
+            vel += Vector3.up * (hit ? 2.2f : .6f) + road.Right(Sim.S) * (Sim.DownSide * (hit ? 1.2f : .4f));
+            var spin = road.Tangent(Sim.S) * (-Sim.DownSide * (hit ? 4f : 2f));
+            thrown = RiderDoll.Throw(bikeRider.gameObject, bikeRider.position, bikeRider.rotation, vel, spin);
+            bikeRider.gameObject.SetActive(false);
             FollowGround();
             Flash($"You went down ({FallWords(Sim.FallCause)}). R gets you back on the bike.", 5f);
         }
@@ -179,39 +142,12 @@ namespace SurviveI95.Game
             "barrier" => "hit the barrier", "test" => "a test", var c => c
         };
 
-        void FitCollider(Transform t, bool head)
-        {
-            var mf = t.GetComponent<MeshFilter>() ?? t.GetComponentInChildren<MeshFilter>();
-            if (mf == null) { t.gameObject.AddComponent<SphereCollider>().radius = .1f; return; }
-            var b = mf.sharedMesh.bounds; var size = Vector3.Scale(b.size, mf.transform.lossyScale);
-            var centre = t.InverseTransformPoint(mf.transform.TransformPoint(b.center));
-            Collider c;
-            if (head) { var sc = t.gameObject.AddComponent<SphereCollider>(); sc.center = centre; sc.radius = Mathf.Min(size.x, size.y, size.z) * .5f; c = sc; }
-            else
-            {
-                int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
-                float other = axis == 0 ? (size.y + size.z) * .25f : axis == 1 ? (size.x + size.z) * .25f : (size.x + size.y) * .25f;
-                var cc = t.gameObject.AddComponent<CapsuleCollider>(); cc.direction = axis; cc.center = centre; cc.height = size[axis]; cc.radius = other * .9f; c = cc;
-            }
-            c.material = riderSkin;
-        }
-
         /// <summary>Keeps the floor under the thrown rider at the road's height there (called every physics step).</summary>
-        void FollowGround()
-        {
-            if (dollGround == null || dollPelvis == null) return;
-            var road = Sim.Current ?? Path; var p = dollPelvis.position;
-            var c0 = road.Center(Sim.S);
-            float s = Mathf.Clamp(Sim.S + Vector3.Dot(p - c0, road.Tangent(Sim.S)), 1f, road.Length - 1f);
-            var tan = road.Tangent(s); tan.y = 0f;
-            dollGround.SetPositionAndRotation(new Vector3(p.x, road.Center(s).y - 1f, p.z), Quaternion.LookRotation(tan.normalized, Vector3.up));
-        }
+        void FollowGround() => thrown?.FollowGround(Sim.Current ?? Path, Sim.S);
 
         void DropDoll()
         {
-            if (doll != null) Destroy(doll);
-            if (dollGround != null) Destroy(dollGround.gameObject);
-            doll = null; dollPelvis = null; dollGround = null;
+            thrown?.Remove(); thrown = null;
             if (bikeRider != null) bikeRider.gameObject.SetActive(true);
         }
     }

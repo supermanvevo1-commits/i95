@@ -200,7 +200,7 @@ namespace SurviveI95.EditorTools
                 case "clock": // HH:MM sets the clock for tests, off gives it back to the trip
                     if (a[2] == "off") SurviveI95.Game.DayNight.TestMinutes = null; else { var clk = a[2].Split(':'); SurviveI95.Game.DayNight.TestMinutes = int.Parse(clk[0]) * 60 + int.Parse(clk[1]); }
                     return "clock " + a[2];
-                case "wreckahead": { TrafficCar best = null; foreach (var o in car.GetComponent<TrafficManager>().Sim.Cars) if (o.S > car.Sim.S && (best == null || o.S < best.S)) best = o; if (best == null) return "no car ahead"; car.GetComponent<TrafficManager>().Sim.ForceWreck(best, F(a, 2)); return $"wrecked {best.Def.id} {best.S - car.Sim.S:F0} m ahead"; }
+                case "wreckahead": { TrafficCar best = null; foreach (var o in car.GetComponent<TrafficManager>().Sim.Cars) if (a.Length > 3 ? o.Id == (int)F(a, 3) : o.S > car.Sim.S && (best == null || o.S < best.S)) best = o; /* a third word picks the vehicle by id */ if (best == null) return "no car ahead"; car.GetComponent<TrafficManager>().Sim.ForceWreck(best, F(a, 2)); return $"wrecked {best.Def.id} {best.S - car.Sim.S:F0} m ahead"; }
                 case "swishes": { var pb = car.GetComponent<SurviveI95.Game.PassBy>(); return pb == null ? "no pass-by" : "swishes " + pb.Swishes; }
                 case "nightlamps": { int tails = 0, lows = 0, cars = 0; foreach (var tf in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include)) { if (tf.name == "Tail" && tf.gameObject.activeInHierarchy) tails++; if (tf.name == "Low" && tf.gameObject.activeInHierarchy) lows++; if (tf.name == "Brake") cars++; } return $"traffic cars {cars}, tail lamps lit {tails}, headlights lit {lows}, player lights {car.LightsOn}"; }
                 case "daynight": { var dn = UnityEngine.Object.FindAnyObjectByType<SurviveI95.Game.DayNight>(); return dn == null ? "no day-night" : dn.Status(); }
@@ -568,6 +568,32 @@ namespace SurviveI95.EditorTools
                     return FormattableString.Invariant($"lean {bs.Lean * Mathf.Rad2Deg:F1} deg (asked {bs.LeanWanted * Mathf.Rad2Deg:F1}), shown {car.LeanShown:F1}, scrape {bs.Scrape:F2}, down {bs.Down} ({bs.FallCause}) falls {bs.Falls}, mph {bs.Speed * DriveSim.MetersPerSecondToMph:F1}") +
                         (tr == null ? "" : FormattableString.Invariant($", rider at {Vector3.Distance(tr.position, car.transform.position):F1} m from the bike moving {tr.linearVelocity.magnitude * DriveSim.MetersPerSecondToMph:F1} mph, {tr.position.y - car.transform.position.y:F2} m above it"));
                 }
+                case "bikes": return car.GetComponent<TrafficManager>().BikeReport(); // traffic's bikes: lean, the turn they're making, foot down, thrown riders (7.5)
+                case "bikeshot": // name id|rider [metres] [angle: 0 behind, 90 its right, 180 ahead] [height]: a close look at a traffic bike or the last thrown rider (7.5)
+                {
+                    var bsim = car.GetComponent<TrafficManager>(); Transform bt = null; var bc = Camera.main; Vector3 bAt, bFwd;
+                    if (a[3] == "rider")
+                    {
+                        var lies = bsim.Sim.RoadObjects.FindLast(o => o.Kind == RoadObjectKind.Rider && o.View is RiderDoll); if (lies == null) return "no thrown rider in sight";
+                        bAt = ((RiderDoll)lies.View).Pelvis.position; bFwd = car.Path.Tangent(lies.S);
+                    }
+                    else
+                    {
+                        int bid = (int)F(a, 3); var bk = bsim.Sim.Cars.Find(o => o.Id == bid); bt = bk != null ? bsim.RootOf(bk) : null; if (bt == null) return "no bike " + a[3] + " in sight";
+                        bAt = bt.position + Vector3.up * .75f; bFwd = car.Path.Tangent(bk.S);
+                    }
+                    bFwd.y = 0f; float bDist = a.Length > 4 ? F(a, 4) : 4f, bAng = a.Length > 5 ? F(a, 5) : 30f, bUp = a.Length > 6 ? F(a, 6) : .5f;
+                    var bKeepP = bc.transform.position; var bKeepR = bc.transform.rotation;
+                    bc.transform.position = bAt - Quaternion.Euler(0f, -bAng, 0f) * bFwd.normalized * bDist + Vector3.up * bUp; bc.transform.LookAt(bAt);
+                    var bShot = Shot(a[2]); bc.transform.SetPositionAndRotation(bKeepP, bKeepR); return bShot;
+                }
+                case "bikespeed": // id mph: a traffic bike holds this speed (0 = it stops) (7.5)
+                {
+                    var hb = car.GetComponent<TrafficManager>().Sim.Cars.Find(o => o.Id == (int)F(a, 2)); if (hb == null) return "no bike " + a[2];
+                    hb.Desired = F(a, 3) / DriveSim.MetersPerSecondToMph; hb.HoldDesired = true; return "holds " + a[3] + " mph";
+                }
+                case "bikeleans": { var bl = TrafficManager.BigBikeLean; TrafficManager.BigBikeLean = ""; return bl.Length == 0 ? "no hard leans" : bl; } // what traffic bikes were doing past 0.4 g since the last read
+                case "bikecam": return a[2] == "off" ? SurviveI95.EditorTools.BikeCam.Off() : SurviveI95.EditorTools.BikeCam.Follow(car, (int)F(a, 2), a.Length > 3 ? F(a, 3) : 5f, a.Length > 4 ? F(a, 4) : 20f, a.Length > 5 ? F(a, 5) : .8f); // id [metres] [angle] [height] | off: the camera follows a traffic bike, for clips (7.5)
                 case "bikefall": car.Sim.Fall(a.Length > 2 ? a[2] : "test", a.Length > 3 ? F(a, 3) : 1f); return "down"; // [cause] [side]
                 case "campos": { var cam = car.chaseCamera.transform; var lp = car.transform.InverseTransformPoint(cam.position); return FormattableString.Invariant($"camera at {lp.x:F2} {lp.y:F2} {lp.z:F2} from the car, looking {cam.forward}, near {car.chaseCamera.nearClipPlane}"); }
                 case "swing": { float sw = TrafficManager.BiggestSwing; TrafficManager.BiggestSwing = 0f; return "biggest trailer angle in traffic since the last read: " + sw.ToString("F1") + " deg"; } // 7.4

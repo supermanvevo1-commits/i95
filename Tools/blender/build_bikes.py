@@ -325,7 +325,8 @@ def sport():
     gauge('Gauge_Tach', G(-.045, .975, .565), .045, 52, None)
     gauge('Gauge_Speed', G(.055, .965, .57), .035, 52, None)
 
-    rider.build_rider(G(0, .86, -.16), (G(-.33, .835, .41), G(.33, .835, .41)), (G(-.2, .39, -.21), G(.2, .39, -.21)), 40, 'sport')
+    rider.build_rider(G(0, .86, -.16), (G(-.33, .835, .41), G(.33, .835, .41)), (G(-.2, .39, -.21), G(.2, .39, -.21)), 40, 'sport',
+                      stop_foot=G(-.36, .115, -.06))  # the ground is a little higher on that side: the bike leans on the foot
     return 'motorcycle_sport'
 
 
@@ -418,7 +419,7 @@ def cruiser():
     mech.done()
     wheel('Wheel_R', axle_r, rr, .18, 'wire', None, disc_x=(-.075,), disc_r=.14)
 
-    tail_lamp('Lamp_Tail', axle_r + G(0, .30, -.30), (.05, .03, .03), M['Red'], None)
+    tail_lamp('Lamp_Tail', axle_r + G(0, .325, -.325), (.055, .034, .03), M['Red'], None)  # on the fender's skin (it was inside it, and never showed)
     for s, n in ((-1, 'L'), (1, 'R')):
         tail_lamp('Lamp_Signal_F' + n, head + G(s * .16, -.12, .12), (.03, .03, .035), M['Amber'], None)
         tail_lamp('Lamp_Signal_R' + n, axle_r + G(s * .15, .24, -.3), (.03, .03, .035), M['Amber'], None)
@@ -426,7 +427,7 @@ def cruiser():
 
     hip = G(0, .70, -.23)
     pegs = (G(-.29, .32, .45), G(.29, .32, .45))
-    rider.build_rider(hip, grips, pegs, 4, 'cruiser')
+    rider.build_rider(hip, grips, pegs, 4, 'cruiser', stop_foot=G(-.42, .118, .05))
     return 'motorcycle_cruiser'
 
 

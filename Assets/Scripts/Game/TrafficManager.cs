@@ -10,7 +10,7 @@ namespace SurviveI95.Game
     /// <summary>Draws the traffic simulation with pooled objects, so cars appearing and leaving never allocate scene objects.</summary>
     [DefaultExecutionOrder(50)]
     [RequireComponent(typeof(PlayerCar))]
-    public class TrafficManager : MonoBehaviour
+    public partial class TrafficManager : MonoBehaviour
     {
         public string chapterId = "florida";
         public int carCount = 40;
@@ -35,6 +35,7 @@ namespace SurviveI95.Game
             public float Roll, RollV, Pitch, PitchV, Heave, HeaveV, LatVel; public bool Fresh = true;
             // The trailer (7.4): its own piece on the hitch, its swing worked out by its own physics as the truck pulls it.
             public Trailer Rig; public Transform TrailerRoot; public MeshRenderer TrailerRenderer; public GameObject TSignalLeft, TSignalRight;
+            public BikeParts Bike; // a motorcycle with its own model (7.5, TrafficManager.Bikes.cs)
             public float RigYaw, TowYaw; public Vector3 PrevHitch, HitchVel, HitchAcc; public bool RigFresh = true;
             public void Lamp(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
         }
@@ -72,6 +73,7 @@ namespace SurviveI95.Game
             {
                 var def = catalog.vehicles.Find(v => v.id == row.id);
                 sets[def.id] = TrafficModels.Create(def);
+                if (def.category == "motorcycle") sets[def.id] = BikeSet(def.id, sets[def.id]);
             }
         }
 
@@ -122,6 +124,7 @@ namespace SurviveI95.Game
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Sim.Step(Time.fixedDeltaTime, player.Sim);
             Sim.HitPlayer(player.Sim);
+            SyncRiders(); // thrown riders: the ragdolls and the simulation agree on where they lie (7.5)
             SimMs = Mathf.Lerp(SimMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
         }
 
@@ -132,6 +135,7 @@ namespace SurviveI95.Game
             v.Root.SetActive(true);
             v.Used = false; v.PhoneLit = false;
             v.Roll = v.RollV = v.Pitch = v.PitchV = v.Heave = v.HeaveV = 0f; v.Fresh = true;
+            if (v.Bike != null) { DressBike(v, c); return v; }
             v.Renderer.sharedMaterials = MaterialsFor(c, false);
             if (v.TrailerRoot != null) { v.TrailerRenderer.sharedMaterials = MaterialsFor(c, false); v.RigFresh = true; v.TrailerRoot.localRotation = Quaternion.identity; v.Rig?.Reset(); }
             return v;
@@ -147,6 +151,7 @@ namespace SurviveI95.Game
             go.transform.SetParent(root, false);
             var v = new View { Root = go, Set = set, Filter = go.AddComponent<MeshFilter>(), Renderer = go.AddComponent<MeshRenderer>() };
             v.Filter.sharedMesh = set.Near;
+            MakeBike(v, c.Def.id);
             v.Renderer.shadowCastingMode = ShadowCastingMode.On;
             v.SignalLeft = Lamp(go.transform, "SignalL", set.SignalLeft, amber);
             v.SignalRight = Lamp(go.transform, "SignalR", set.SignalRight, amber);
@@ -266,6 +271,7 @@ namespace SurviveI95.Game
                 var v = c.View as View;
                 if (v == null) c.View = v = Acquire(c);
                 if (v.TrailerRoot != null) Swing(c, v, pos, rot);
+                if (v.Bike != null) RideBike(c, v, road, s, lat, distance, ref pos, ref rot);
                 if (BodyMotion && !bike && !c.Wrecked) { Lean(c, v, road, s, lat, distance); rot *= Quaternion.Euler(v.Pitch, 0f, v.Roll); pos += Vector3.up * v.Heave; }
                 v.Root.transform.SetPositionAndRotation(pos, rot);
                 if (far != v.IsFar || !v.Used)
@@ -275,7 +281,7 @@ namespace SurviveI95.Game
                 }
                 nearCount++;
                 var shadow = distance > shadowReach ? ShadowCastingMode.Off : ShadowCastingMode.On;
-                if (v.Renderer.shadowCastingMode != shadow) { v.Renderer.shadowCastingMode = shadow; if (v.TrailerRenderer != null) v.TrailerRenderer.shadowCastingMode = shadow; }
+                if (v.Renderer.shadowCastingMode != shadow) { v.Renderer.shadowCastingMode = shadow; if (v.TrailerRenderer != null) v.TrailerRenderer.shadowCastingMode = shadow; if (v.Bike != null) foreach (var piece in v.Bike.Pieces) piece.shadowCastingMode = shadow; }
 
                 bool lamps = !far;
                 v.Lamp(v.SignalLeft, lamps && blink && (c.Hazards || c.Signal < 0));
@@ -292,7 +298,7 @@ namespace SurviveI95.Game
             DrawBatches();
             UpdateBeams(playerS, night);
             UpdateWreckSmoke(playerS);
-            UpdateObjects(road, t);
+            UpdateObjects(road, t, playerS);
             ViewMs = Mathf.Lerp(ViewMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
         }
 
@@ -537,10 +543,11 @@ namespace SurviveI95.Game
         readonly Dictionary<RoadObjectKind, Stack<GameObject>> objectPool = new Dictionary<RoadObjectKind, Stack<GameObject>>();
         Material rubber, aluminum, fabric, plywood, cardboard, crateWood, gatorSkin, rim;
 
-        void UpdateObjects(RoutePath road, float t)
+        void UpdateObjects(RoutePath road, float t, float playerS)
         {
             foreach (var o in Sim.RoadObjects)
             {
+                if (o.Kind == RoadObjectKind.Rider) { UpdateRider(o, road, playerS); continue; }
                 if (!(o.View is GameObject g)) o.View = g = TrafficSim.IsZoneDevice(o.Kind) ? MakeDevice(o) : AcquireObject(o.Kind);
                 float s = Mathf.Lerp(o.PrevS, o.S, t), lat = Mathf.Lerp(o.PrevLateral, o.Lateral, t);
                 var rot = Quaternion.LookRotation(road.Tangent(s), Vector3.up) * Quaternion.Euler(0f, Mathf.LerpAngle(o.PrevYaw * Mathf.Rad2Deg, o.Yaw * Mathf.Rad2Deg, t), 0f);
@@ -559,6 +566,7 @@ namespace SurviveI95.Game
 
         void ReleaseObject(RoadObject o)
         {
+            if (o.View is RiderDoll doll) { doll.Remove(); o.View = null; ridersOut--; return; }
             if (!(o.View is GameObject g)) return;
             o.View = null;
             if (TrafficSim.IsZoneDevice(o.Kind)) { devicePool.TryGetValue(DeviceKey(o), out var st); if (st == null) devicePool[DeviceKey(o)] = st = new Stack<GameObject>(); g.SetActive(false); st.Push(g); return; }

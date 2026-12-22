@@ -155,10 +155,12 @@ def material(name, rgb, rough=.6, metal=0.0, alpha=1.0):
     return m
 
 
-def build_rider(hip, grips, pegs, lean_deg, style):
+def build_rider(hip, grips, pegs, lean_deg, style, stop_foot=None):
     """Poses the rider: hip is the hips' middle on the seat, grips the two hand points (left, right), pegs the two foot
     points, lean_deg the torso's lean forward from upright. style 'sport' (a one-piece leather suit, full-face helmet,
-    tucked) or 'cruiser' (a jacket and jeans, upright). Returns the Rider empty."""
+    tucked) or 'cruiser' (a jacket and jeans, upright). stop_foot is where the left ankle goes when the bike stands still, foot on
+    the road: a second left leg, Stop_Thigh_L and Stop_Shin_L, that the game shows in place of the riding one at a stop.
+    Returns the Rider empty."""
     sport = style == 'sport'
     suit = material('RiderSuit_' + style, (.05, .07, .16) if sport else (.10, .055, .03), rough=.45 if sport else .6)
     trim = material('RiderTrim_' + style, (.75, .75, .78) if sport else (.03, .03, .03), rough=.5)
@@ -211,4 +213,11 @@ def build_rider(hip, grips, pegs, lean_deg, style):
         if sport:  # a knee slider on the outside of each knee
             slider = blob('Rider_Slider_' + s, knee + G(side * .06, 0, .02), (.02, .05, .06), trim, root)
             join_into(bpy.data.objects['Rider_Thigh_' + s], [slider])
+    if stop_foot is not None:
+        hipj = hip + G(-HIP_W / 2, 0, 0)
+        knee, ankle = two_bone(hipj, stop_foot, THIGH, SHIN, G(-.25, 0, 1))
+        capsule('Stop_Thigh_L', hipj, knee, .085, .065, pants, root)
+        shin = capsule('Stop_Shin_L', knee, ankle, .06, .05, boot if sport else pants, root)
+        foot = capsule('Stop_Foot_L', ankle, ankle + G(-.03, -.05, .2), .05, .04, boot, root)
+        join_into(shin, [foot])
     return root
