@@ -67,6 +67,9 @@ namespace SurviveI95.Sim
         /// <summary>The trailer body's length ahead of the hitch (a semi's 0.9 m, a fifth wheel's over the bed 2.5 m), and the
         /// towing vehicle's own body: its length and width and its front bumper to the front axle (m; 0 = a sedan's box).</summary>
         public float trailerFront, bodyLength, bodyWidth, bodyFront;
+        /// <summary>Motorcycles (7.5): the lean (degrees) where the pegs, floorboards or pipes touch the road (0 = not a bike;
+        /// a sport bike about 52, a cruiser about 31), and how quickly a rider can roll it over in a hurry (degrees a second).</summary>
+        public float maxLean, leanRate;
 
         /// <summary>Every vehicle's sheet, for the stats bench.</summary>
         public static List<CarHandling> All()
@@ -91,7 +94,7 @@ namespace SurviveI95.Sim
     /// Fixed-step two-axle tire model in road coordinates. Nothing limits the driver: too much steering
     /// overloads the tires, and the car pushes wide, slides or spins. No scene objects, so it can run on a server.
     /// </summary>
-    public class DriveSim
+    public partial class DriveSim
     {
         public const float MetersPerSecondToMph = 2.23694f;
         const float G = 9.81f, RightShoulder = 3.05f, LeftShoulder = 1.3f, WorldEdge = 640f;
@@ -277,7 +280,7 @@ namespace SurviveI95.Sim
             throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
-            ResetRoad();
+            ResetRoad(); ResetBike();
             Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
         }
@@ -299,6 +302,15 @@ namespace SurviveI95.Sim
             SideSpeed = -along * s + across * c;
             YawRate += yawKick;
             LastHitKind = "vehicle";
+            if (IsBike && !Down)
+            {
+                // A bike can't shrug off a shove: a sideways push of more than a walking pace, or a hard knock along the road,
+                // takes it out from under the rider; a lighter one rocks it, and the rider has to catch the lean.
+                float side = Mathf.Abs(dvLat), knock = Mathf.Abs(dvS);
+                if (impact > 3f && (side > 1.2f || knock > 2.5f || Mathf.Abs(yawKick) > .5f)) { Fall("vehicle", dvLat != 0f ? -dvLat : pull); }
+                else LeanRate -= dvLat * .8f;
+                YawRate -= yawKick * .5f; // the shove turned it less than the push alone (the rider holds the bars)
+            }
             if (damage <= 0f) return;
             TakeDamage(damage, impact, pull);
             FrontCrush = Mathf.Min(0.55f, FrontCrush + crush);
@@ -365,6 +377,12 @@ namespace SurviveI95.Sim
             lastDt = dt;
             var mainRoad = path;
             if (Current != null) path = Current;
+            if (IsBike && Down)
+            {
+                // On its side the bike only slides (7.5); the walls and what's lying in the road still stop it.
+                StepFallen(path, dt); ApplyLimits(path); CheckJunctions(mainRoad); Ceiling(Current ?? mainRoad);
+                return;
+            }
             if (stunned > 0f) { stunned -= dt; input.Throttle = 0f; input.Brake = 0f; }
             if (RolledOver) { input.Throttle = 0f; input.Brake = 0f; input.Steer = 0f; } // on its side: the wheels touch nothing
             // In the air the wheels touch nothing: no throttle, no brakes, no steering grip (6.6).
@@ -378,8 +396,12 @@ namespace SurviveI95.Sim
             OnRumble = !OffRoad && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
             float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
             float before = Speed, sBefore = S, latBefore = Lateral;
+            int impactsBefore = ImpactCount;
 
-            UpdateSpeed(input, mu * G, dt);
+            // A leaned bike's tires are busy cornering (7.5). A gentle squeeze gets what the turn leaves (the friction circle);
+            // a hard grab takes more than that, as hands do (no cornering ABS), and the turn loses what the brake takes.
+            float along = IsBike ? Mathf.Lerp(Mathf.Sqrt(Mathf.Max(.04f, 1f - Mathf.Pow(Mathf.Min(1f, Mathf.Abs(LateralAccel) / Mathf.Max(.1f, mu * G)), 2f))), 1f, .45f * Mathf.Clamp01(input.Brake)) : 1f;
+            UpdateSpeed(input, mu * G * along, dt);
             if (Speed < -0.25f) Gear = 'R';
             else if (input.Throttle > 0.02f && Speed > -0.25f) Gear = 'D';
 
@@ -389,7 +411,7 @@ namespace SurviveI95.Sim
 
             float h = dt / Substeps;
             escNow = 0f;
-            for (int i = 0; i < Substeps; i++) Integrate(path, input, mu, h);
+            for (int i = 0; i < Substeps && !Down; i++) { if (IsBike) IntegrateBike(path, input, mu, h); else Integrate(path, input, mu, h); }
             escLast = escNow;
 
             LongAccel = (Speed - before) / dt;
@@ -405,6 +427,8 @@ namespace SurviveI95.Sim
             CheckJunctions(mainRoad);
             StepVertical(dt);
             Ceiling(Current ?? mainRoad);
+            // A bike that hits a wall or something in the road harder than a nudge goes down (7.5).
+            if (IsBike && !Down && ImpactCount != impactsBefore && LastImpact > 2.5f) Fall(LastHitKind, -Lateral);
         }
 
         // ---------------------------------------------------------------- the road under the tires (7.2)
@@ -606,6 +630,8 @@ namespace SurviveI95.Sim
         /// </summary>
         public float KeySteer(float held)
         {
+            // A bike's key asks for a lean (7.5): a tap a little, held for about half a second the most the rider would use.
+            if (IsBike) return Mathf.Lerp(KeyTap, 1f, Mathf.SmoothStep(0f, 1f, held / KeyBuild));
             float v = Mathf.Max(1f, Mathf.Abs(Speed));
             // A car's key goes to its tires' limit. A rig's (7.4) asks for the turn it can take without tipping: the geometry,
             // plus the front tires' slip at that load less the rear's (they slip about as much), no more.
@@ -963,7 +989,19 @@ namespace SurviveI95.Sim
             float err = aim - car.Theta - car.Beta - car.YawRate * 0.3f + look * car.Speed * 0.22f;
             float mph = car.Speed * DriveSim.MetersPerSecondToMph;
             DriveInput result;
-            if (Smooth)
+            if (car.IsBike)
+            {
+                // A rider (7.5) steers by the lean: the turn wanted from how far off the lane they are and how fast they're
+                // drifting, plus the road's own curve, then the lean that gives that turn (tan lean = g's), as a share of
+                // the most they'd use.
+                float v = Mathf.Max(3f, car.Speed), drift = car.Speed * Mathf.Sin(car.Theta) + car.SideSpeed * Mathf.Cos(car.Theta);
+                float laneMoves = path.IsRamp || EdgeOffset.HasValue || ExitAtS > 0f ? 0f : path.HalfWidth(car.S + v) - half; // a lane added or dropped slides the lane over
+                float ayWant = Mathf.Clamp(.5f * (target - car.Lateral) - 1.5f * (drift - laneMoves), -3f, 3f) + path.Curvature(car.S + v * .3f) * v * v;
+                float leanWant = Mathf.Atan(ayWant / 9.81f);
+                float steerB = Mathf.Clamp(leanWant / Mathf.Max(.05f, car.LeanLimit(car.Car.gripG)), -1f, 1f);
+                result = new DriveInput { Steer = steerB, Throttle = Mathf.Clamp01((SpeedMph - mph) * .25f + .3f), Brake = mph > SpeedMph + 3f ? Mathf.Clamp01((mph - SpeedMph - 3f) * .2f) : 0f };
+            }
+            else if (Smooth)
             {
                 // Smooth hands for clips (the creator saw the bang-bang bot as jitter): the wheel turned in proportion to
                 // the error, never past what the tires take at this speed, and the pedal eased by how far off the speed is.

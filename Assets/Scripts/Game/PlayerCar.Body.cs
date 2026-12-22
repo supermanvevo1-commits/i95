@@ -48,21 +48,22 @@ namespace SurviveI95.Game
         void UpdateCarBody()
         {
             if (!Application.isPlaying) return;
-            string want = Sim.Rig == null && Resources.Load<GameObject>("Cars/" + Sim.Car.id) != null ? Sim.Car.id : "";
+            string want = Sim.IsBike ? "#bike" : Sim.Rig == null && Resources.Load<GameObject>("Cars/" + Sim.Car.id) != null ? Sim.Car.id : "";
             if (want == bodyFor) return;
             bodyFor = want;
             SaveScene();
             foreach (var p in bodyParts) if (p != null) Destroy(p);
             bodyParts.Clear(); bodyNeedles.Clear();
-            bool own = want != "", rig = Sim.Rig != null;
+            bool own = want != "" && !Sim.IsBike, rig = Sim.Rig != null || Sim.IsBike; // a rig or a bike wears its own body (7.4, 7.5)
             if (sceneModel != null) sceneModel.gameObject.SetActive(!own && !rig);
             foreach (var w in sceneWheels) if (w != null) w.gameObject.SetActive(!own && !rig);
-            if (mirrors != null) mirrors.SetActive(!own); // the family sedan's mirror cameras
+            if (mirrors != null) mirrors.SetActive(!own && !Sim.IsBike); // the family sedan's mirror cameras
             if (headBeams != null) { foreach (var l in headBeams) if (l != null) Destroy(l.gameObject); headBeams = null; }
             modelBaseSet = false;
             if (!cameraSaved) { carCameraBack = cameraBack; carCameraUp = cameraUp; cameraSaved = true; }
             if (own) BuildCarBody(Resources.Load<GameObject>("Cars/" + want));
             else RestoreScene(rig);
+            if (Sim.IsBike) { mirrorParts = new Renderer[3]; mirrorHalfWidth = new[] { .1f, .1f, .1f }; if (bikeLamps != null) lamps = bikeLamps; } // the bike's own lamps (7.5)
         }
 
         void SaveScene()

@@ -81,6 +81,8 @@ namespace SurviveI95.EditorTools
                 case "drivemodel": DriveSim.DriveModel = a.Length < 3 || a[2] != "off"; return "drive model " + (DriveSim.DriveModel ? "on" : "off (the engine just pushes)");
                 case "heavybench": return HeavyBench.Run(a.Length > 2 ? a[2] : "all"); // [vehicle|all]: trucks and trailers (7.4, no Play mode)
                 case "heavytrace": return HeavyBench.Trace(a[2], F(a, 3));
+                case "bikebench": return BikeBench.Run(a.Length > 2 ? a[2] : "all"); // [bike|all]: how each motorcycle rides (7.5, no Play mode)
+                case "biketrace": return BikeBench.Trace(a[2], F(a, 3)); // bike mph: a held key step by step
                 case "feelbench": return FeelBench.Run(a.Length > 2 ? a[2] : "player"); // [car|player|cars]: how each car drives (7.3, no Play mode)
                 case "statsheet": return DriveSmokeTest.Sheet(a.Length > 2 && a[2] == "tune", Path.Combine(Application.dataPath, "..", "Docs", "VEHICLES.md"));
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
@@ -560,6 +562,13 @@ namespace SurviveI95.EditorTools
                     var ds = FormattableString.Invariant($"{(bot.Smooth ? "smooth" : "keys")}: {bot.Steps} steps; per second the wheel input travels {bot.SteerMove * 60f / bot.Steps:F2}, the pedal {bot.PedalMove * 60f / bot.Steps:F2}; step-to-step shake: yaw {Mathf.Sqrt(bot.YawJerkSq / bot.Steps) * Mathf.Rad2Deg * 60f:F1} deg/s2, fore-aft {Mathf.Sqrt(bot.AccJerkSq / bot.Steps) * 60f:F1} m/s3; lane error {bot.ErrSum / bot.Steps:F2} m");
                     bot.Steps = 0; bot.SteerMove = bot.PedalMove = bot.YawJerkSq = bot.AccJerkSq = bot.ErrSum = 0f; return ds;
                 }
+                case "bike": // the motorcycle's state (7.5)
+                {
+                    var bs = car.Sim; var tr = car.ThrownRider;
+                    return FormattableString.Invariant($"lean {bs.Lean * Mathf.Rad2Deg:F1} deg (asked {bs.LeanWanted * Mathf.Rad2Deg:F1}), shown {car.LeanShown:F1}, scrape {bs.Scrape:F2}, down {bs.Down} ({bs.FallCause}) falls {bs.Falls}, mph {bs.Speed * DriveSim.MetersPerSecondToMph:F1}") +
+                        (tr == null ? "" : FormattableString.Invariant($", rider at {Vector3.Distance(tr.position, car.transform.position):F1} m from the bike moving {tr.linearVelocity.magnitude * DriveSim.MetersPerSecondToMph:F1} mph, {tr.position.y - car.transform.position.y:F2} m above it"));
+                }
+                case "bikefall": car.Sim.Fall(a.Length > 2 ? a[2] : "test", a.Length > 3 ? F(a, 3) : 1f); return "down"; // [cause] [side]
                 case "campos": { var cam = car.chaseCamera.transform; var lp = car.transform.InverseTransformPoint(cam.position); return FormattableString.Invariant($"camera at {lp.x:F2} {lp.y:F2} {lp.z:F2} from the car, looking {cam.forward}, near {car.chaseCamera.nearClipPlane}"); }
                 case "swing": { float sw = TrafficManager.BiggestSwing; TrafficManager.BiggestSwing = 0f; return "biggest trailer angle in traffic since the last read: " + sw.ToString("F1") + " deg"; } // 7.4
                 case "trafficswing": TrafficManager.TrailerSwing = a[2] == "on"; return "traffic trailers " + (TrafficManager.TrailerSwing ? "swing on their hitches" : "ride rigid");

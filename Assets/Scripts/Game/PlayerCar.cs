@@ -177,6 +177,7 @@ namespace SurviveI95.Game
             Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
             BaseFov = Mathf.Clamp(PlayerPrefs.GetFloat("fov", DefaultFov), 40f, 80f); fovSmooth = BaseFov; RoadShake = PlayerPrefs.GetInt("roadShake", 1) == 1;
             FindMirrors();
+            UpdateBike();
             UpdateCarBody();
         }
 
@@ -287,7 +288,7 @@ namespace SurviveI95.Game
         }
 
         /// <summary>The player's cars, for F5 to step through until there is a garage.</summary>
-        public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup", "semi" };
+        public static readonly string[] CarIds = { "sedan", "sport_sedan", "muscle", "pickup", "semi", "motorcycle_sport", "motorcycle_cruiser" };
 
         /// <summary>Swaps to another car's handling, engine and body motion on the move, and its own body with its interior
         /// (7.4b, PlayerCar.Body.cs); a rig gets its own: the tractor and its trailer (7.4).</summary>
@@ -298,6 +299,7 @@ namespace SurviveI95.Game
             Sim.Rig?.Reset(); // the trailer starts straight behind
             if (horn != null) { Destroy(horn); horn = null; } // a truck has an air horn
             UpdateRig();
+            UpdateBike();
             UpdateCarBody();
             Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
         }
@@ -483,7 +485,7 @@ namespace SurviveI95.Game
             eyeMeasured = true;
         }
 
-        void StorePrevious() { prevS = Sim.S; prevLat = Sim.Lateral; prevTheta = Sim.Theta; }
+        void StorePrevious() { prevS = Sim.S; prevLat = Sim.Lateral; prevTheta = Sim.Theta; prevLean = Sim.Lean * Mathf.Rad2Deg; }
 
         public void Place(float s)
         {
@@ -496,6 +498,7 @@ namespace SurviveI95.Game
 
         void FixedUpdate()
         {
+            FollowGround(); // the thrown rider's floor (7.5)
             var input = AutoDriver != null ? AutoDriver(Path, Sim) : ReadKeyboard();
             StorePrevious();
             int roads = Sim.RoadSwitches;
@@ -572,6 +575,7 @@ namespace SurviveI95.Game
             visualSteer = Mathf.Lerp(visualSteer, Sim.Steer, 1f - Mathf.Exp(-Time.deltaTime * 32f));
             rumbleShake = Mathf.Lerp(rumbleShake, Sim.OnRumble && Mathf.Abs(Sim.Speed) > 5f ? 1f : 0f, 1f - Mathf.Exp(-Time.deltaTime * 18f));
             ApplyVisuals(visualSteer);
+            BikeVisuals(t);
             UpdateGauges();
             UpdateDamageVisuals();
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
@@ -815,7 +819,7 @@ namespace SurviveI95.Game
             var c = Sim.Car;
             float rollPerG = c.rollPerG > 0f ? c.rollPerG : RollPerG, dive = c.divePerG > 0f ? c.divePerG : DivePerG;
             float squat = c.squatPerG > 0f ? c.squatPerG : SquatPerG, hz = c.rideHz > 0f ? c.rideHz : 1.3f;
-            float rollTo = Mathf.Clamp(Sim.LateralAccel / 9.81f * rollPerG, -9f, 9f);
+            float rollTo = Sim.IsBike ? 0f : Mathf.Clamp(Sim.LateralAccel / 9.81f * rollPerG, -9f, 9f); // a bike leans instead (7.5)
             float decel = -Sim.LongAccel / 9.81f;
             float pitchTo = Mathf.Clamp(decel * (decel > 0f ? dive : squat), -3f, 5f);
             // Riding over something low (a fallen bike): the front wheels jolt the nose up, then the rear a wheelbase later.
@@ -904,10 +908,10 @@ namespace SurviveI95.Game
         {
             if (chaseCamera == null) return;
             float yaw = transform.eulerAngles.y;
-            camYaw = Mathf.LerpAngle(camYaw, yaw, 1f - Mathf.Exp(-Time.deltaTime * 7f));
+            if (dollPelvis == null) camYaw = Mathf.LerpAngle(camYaw, yaw, 1f - Mathf.Exp(-Time.deltaTime * 7f)); // held while the rider tumbles
             ApplyCamera();
             float ratio = Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
-            float fov = Cockpit ? BaseFov + 4f * ratio : BaseFov - 4f + 8f * ratio * ratio; // the chase view: 54 at rest, widening to 62 at top speed
+            float fov = Cockpit ? BaseFov + 4f * ratio + (IsBike ? 8f : 0f) : BaseFov - 4f + 8f * ratio * ratio; // a helmet sees more around it than a windshield frames // the chase view: 54 at rest, widening to 62 at top speed
             fovSmooth = Mathf.Lerp(fovSmooth, fov, 1f - Mathf.Exp(-Time.deltaTime * 4f));
             float g = Mathf.SmoothStep(0f, 1f, Glance);
             chaseCamera.fieldOfView = lookingBack ? BaseFov : Mathf.Lerp(fovSmooth, glanceFov, g);
@@ -962,7 +966,17 @@ namespace SurviveI95.Game
                 chaseCamera.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(0f, 1.05f, -14f) - from, Vector3.up);
                 return;
             }
-            if (Cockpit)
+            if (Cockpit && IsBike && doll == null)
+            {
+                // From the helmet (7.5): the head leans with the bike about the tires' line, and hangs off with the rider; the
+                // eyes tilt about 60% as far as the bike (riders hold their heads nearer level).
+                var leanQ = Quaternion.Euler(0f, 0f, -leanShown);
+                var eyeAt = leanQ * (cockpitEye + Vector3.right * riderHang * .14f + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * .08f, 0f, 0f));
+                chaseCamera.transform.position = transform.TransformPoint(eyeAt + Vector3.up * heave);
+                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(9f - lookPitch, lookYaw, 0f); // eyes a little down the road, as riders scan
+                return;
+            }
+            if (Cockpit && doll == null) // a thrown rider is watched from the chase camera
             {
                 // The head rides the body as it leans and dives; the eyes hold on to the horizon a little.
                 var body = Quaternion.Euler(pitch, 0, roll);
@@ -991,20 +1005,22 @@ namespace SurviveI95.Game
             // roof, always looking at that point, so the car stays at the same place on screen however you swing, a little
             // below the middle so the road ahead shows. Straight behind it frames the car exactly as before; it can climb to
             // about 30 degrees above the car (it used to reach 57, a drone's view) and dip a little below the roof.
-            var pivot = transform.position + Vector3.up * pivotHeight;
+            var followed = dollPelvis != null ? dollPelvis.position - Vector3.up * .35f : transform.position; // a thrown rider, or the vehicle
+            var pivot = followed + Vector3.up * pivotHeight;
             float back = cameraBack + 0.9f * Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
             float radius = Mathf.Sqrt(back * back + (cameraUp - pivotHeight) * (cameraUp - pivotHeight));
             float restPitch = Mathf.Atan2(cameraUp - pivotHeight, back) * Mathf.Rad2Deg;
             float p = Mathf.Clamp(restPitch + orbitPitch, -6f, 30f) * Mathf.Deg2Rad;
             var dir = Quaternion.Euler(0, camYaw + orbitYaw, 0) * Vector3.forward;
             var pos = pivot - dir * radius * Mathf.Cos(p) + Vector3.up * radius * Mathf.Sin(p);
-            pos.y = Mathf.Max(pos.y, transform.position.y + 0.45f);
+            pos.y = Mathf.Max(pos.y, followed.y + 0.45f);
             chaseCamera.transform.position = pos;
             // Aim at the roof point, then tilt up a little (the same tilt that put the car where it sits straight behind).
             float lift = restPitch - Mathf.Atan2(cameraUp - 1.05f, back + 12f) * Mathf.Rad2Deg;
             chaseCamera.transform.rotation = Quaternion.LookRotation(pivot - pos) * Quaternion.Euler(-lift, 0f, 0f);
             // The camera sways a little with the body's lean, so the weight is felt, not just seen.
-            if (!OldBody) chaseCamera.transform.rotation *= Quaternion.Euler(0f, 0f, roll * .2f);
+            if (IsBike && dollPelvis == null) chaseCamera.transform.rotation *= Quaternion.Euler(0f, 0f, -leanShown * .35f); // the camera leans with the bike (7.5), not once you're off it
+            else if (!OldBody) chaseCamera.transform.rotation *= Quaternion.Euler(0f, 0f, roll * .2f);
         }
 
         // ---- speed feel (5b.4): the road through the camera, never shake for its own sake

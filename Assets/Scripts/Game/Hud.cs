@@ -245,7 +245,7 @@ namespace SurviveI95.Game
                 var keep = GUI.color; float d = car.Sim.Damage; GUI.color = Color.Lerp(new Color(1f, .82f, .2f), new Color(1f, .2f, .12f), d);
                 GUI.DrawTexture(new Rect(r.x + 64f * s, r.y + 12f * s, (w - 74f * s) * Mathf.Clamp01(1f - d), 8f * s), white);
                 GUI.color = new Color(1f, 1f, 1f, .15f); GUI.DrawTexture(new Rect(r.x + 64f * s, r.y + 12f * s, w - 74f * s, 8f * s), white); GUI.color = keep;
-                Text(new Rect(r.x + 6f * s, r.y, 56f * s, r.height), "CAR", small, Ink);
+                Text(new Rect(r.x + 6f * s, r.y, 56f * s, r.height), car.Sim.IsBike ? "BIKE" : "CAR", small, Ink);
             }
 
             // Turn signals: green arrows either side of the dial top, blinking with the lamps.
@@ -266,7 +266,7 @@ namespace SurviveI95.Game
             if (car.FlashText != null)
                 Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); // below the car, clear of it
             if (car.LookingBack) Text(new Rect(0, 18f * s, Screen.width, 40f * s), "LOOKING BACK", label, Ink);
-            if (car.Sim.Disabled) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
+            if (car.Sim.Disabled || car.Sim.Down) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
         }
 
         void Mark(Vector2 c, float R, float mph, Color tint)

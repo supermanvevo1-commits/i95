@@ -170,16 +170,16 @@
       "rolloverG": 0.5, "brakeLag": 0.45, "rolling": 0.0065,
       "engine": "diesel", "redline": 2600, "tankGal": 50, "mpgCity": 8, "mpgHwy": 10, "test060": 22, "test600": 200 },
     { "id": "motorcycle_cruiser", "name": "Cruiser motorcycle",
-      "basis": "A big V-twin cruiser with its rider (about 800 lb, 365 kg): 0-60 about 4.5 s, 60-0 about 125 ft, about 0.85 g before the footboards touch down, 67 in (1.70 m) wheelbase, top speed about 110 mph, 42 mpg.",
+      "basis": "A big V-twin cruiser with its rider (about 800 lb, 365 kg): 0-60 about 4.5 s, 60-0 about 125 ft, tires that hold about 0.85 g, but the floorboards touch down at about 31 degrees of lean (28-35 on cruisers), so it corners at about 0.6 g; rolls over slowly (heavy, long and raked out), 67 in (1.70 m) wheelbase, top speed about 110 mph, 42 mpg.",
       "topMph": 110, "pull": 1, "accel": 8.64, "brake": 8.88, "gripG": 0.85, "wheelbase": 1.7, "steerIn": 3.2, "steerOut": 6.8,
       "mass": 365, "frontWeight": 0.48, "cgHeight": 0.7, "stability": 0,
-      "rideHz": 1.6,
+      "rideHz": 1.6, "maxLean": 31, "leanRate": 45, "bodyLength": 2.45, "bodyWidth": 0.95, "bodyFront": 0.45,
       "engine": "vtwin", "redline": 5500, "tankGal": 5, "mpgCity": 42, "mpgHwy": 44, "test060": 4.5, "test600": 125 },
     { "id": "motorcycle_sport", "name": "Sport motorcycle",
-      "basis": "A 600-1,000 cc sport bike with its rider (about 600 lb, 275 kg): 0-60 about 3.0 s, 60-0 about 115 ft, about 1.0 g leaned over, 55 in (1.40 m) wheelbase, top speed about 165 mph.",
+      "basis": "A 600-1,000 cc sport bike with its rider (about 600 lb, 275 kg): 0-60 about 3.0 s, 60-0 about 115 ft, about 1.0 g leaned over (about 44 degrees on street tires; the pegs would let it go to about 54), quick to flick from side to side, 55 in (1.40 m) wheelbase, top speed about 165 mph.",
       "topMph": 165, "freeMph": 175, "pull": 0.9, "accel": 11.38, "brake": 9.7, "gripG": 1, "wheelbase": 1.4, "steerIn": 3.6, "steerOut": 7.4,
       "mass": 275, "frontWeight": 0.5, "cgHeight": 0.62, "stability": 0,
-      "rideHz": 1.8,
+      "rideHz": 1.8, "maxLean": 54, "leanRate": 80, "bodyLength": 2.08, "bodyWidth": 0.74, "bodyFront": 0.33,
       "engine": "i4", "redline": 13000, "tankGal": 4.5, "mpgCity": 35, "mpgHwy": 40, "test060": 3, "test600": 115 }
   ]
 }

@@ -180,6 +180,7 @@ namespace SurviveI95.Game
         /// <summary>The partner says one of the lines for a moment. Each moment once (or again after its cooldown); never two lines on top of each other unless it matters.</summary>
         void Say(string on, float cooldown = -1f, bool urgent = false)
         {
+            if (car.Sim.IsBike) return; // the passenger rides in the car; a motorcycle (7.5) is the player alone
             float now = Time.time;
             if (said.TryGetValue(on, out var at) && (cooldown < 0f || now - at < cooldown)) return;
             if (!urgent && now - lastSaid < 8f) return;
