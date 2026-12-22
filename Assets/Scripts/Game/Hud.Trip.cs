@@ -15,9 +15,9 @@ namespace SurviveI95.Game
             float s = scale;
 
             // The strip: CLOCK · DUE · MONEY · GAS, centered at the top like a phone's status bar.
-            if (!trip.Arrived)
+            if (!trip.Arrived && !trip.Hold)
             {
-                string clock = trip.Now, due = "DUE " + trip.Due, money = "$" + trip.Money.ToString("0");
+                string clock = trip.Now, due = "DUE " + trip.Due + (trip.Hold ? "" : "   ETA " + trip.Eta), money = "$" + trip.Money.ToString("0");
                 float cw = small.CalcSize(new GUIContent(clock)).x, dw = small.CalcSize(new GUIContent(due)).x, mw = small.CalcSize(new GUIContent(money)).x;
                 float gauge = 110f * s, gap = 22f * s, pad = 16f * s;
                 float w = pad * 2f + cw + dw + mw + gauge + 38f * s + gap * 3f, h = 36f * s;
@@ -39,7 +39,7 @@ namespace SurviveI95.Game
             // The partner's line, as a subtitle above the bottom messages.
             if (trip.Line != null && Time.time < trip.LineUntil)
             {
-                string who = trip.Plan.partner.ToUpper() + ":  ";
+                string who = trip.Speaker.ToUpper() + ":  ";
                 var st = new GUIStyle(label) { wordWrap = false };
                 float ww = st.CalcSize(new GUIContent(who)).x, lw = st.CalcSize(new GUIContent(trip.Line)).x;
                 float total = ww + lw, y = Screen.height - (trip.Arrived ? 70f : 118f) * s, x0 = (Screen.width - total) / 2f;
@@ -54,7 +54,8 @@ namespace SurviveI95.Game
 
         void DrawArrival(Trip trip)
         {
-            float s = scale, w = 620f * s, h = 470f * s;
+            var who = car.Life != null ? car.Life.Who : null; // the driver has a line of their own (7b.3)
+            float s = scale, w = 620f * s, h = (who != null ? 508f : 470f) * s;
             var r = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f - 30f * s, w, h);
             Panel(r, new Color(.05f, .06f, .07f, .88f), 14f * s);
             Text(new Rect(r.x, r.y + 22f * s, w, 22f * s), Spaced("ARRIVED"), small, Accent, false);
@@ -79,6 +80,7 @@ namespace SurviveI95.Game
                 ("Money left", $"${trip.Money:0.00}" + (fine <= 0f ? "" : trip.Money - fine >= 0f ? $"   (${trip.Money - fine:0.00} after that ticket)" : $"   (that ticket: ${fine - trip.Money:0.00} short)")),
             };
             if (trip.Crashes == 0 && trip.Missed) rows[2] = ("Crashes", "None  ·  missed the exit");
+            if (who != null) { rows = new System.Collections.Generic.List<(string, string)>(rows) { (who.@short, fine > 0f ? who.stop : car.Life.Summary) }.ToArray(); }
             var key = new GUIStyle(tiny) { alignment = TextAnchor.MiddleLeft };
             var val = new GUIStyle(tiny) { alignment = TextAnchor.MiddleRight, font = car.hudFontBold };
             float y = r.y + 186f * s;

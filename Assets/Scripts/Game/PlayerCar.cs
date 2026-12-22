@@ -68,6 +68,13 @@ namespace SurviveI95.Game
         /// <summary>Set by the trip when the tank runs dry.</summary>
         [NonSerialized] public bool OutOfGas;
         public Trip Trip { get; private set; }
+        /// <summary>The person driving (7b.3): their hands, foot and needs come between the controls and the car.</summary>
+        public DriverLife Life { get; private set; }
+        /// <summary>The menu is up (7b.1): it has the keys and the camera, and a bot drives.</summary>
+        [NonSerialized] public bool InMenu;
+        /// <summary>The paint picked in the garage (7b.4), or null for the color the model came in.</summary>
+        public Color? Paint { get; private set; }
+        public void SetPaint(Color? c) { Paint = c; CarPaint.Apply(transform, c); }
         AudioSource horn;
         static readonly string[] MirrorParts = { "Mirror_L", "Mirror_Rear", "Mirror_R" };
         Renderer[] mirrorParts;
@@ -174,7 +181,7 @@ namespace SurviveI95.Game
 
         void Awake()
         {
-            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
+            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); Life = gameObject.AddComponent<DriverLife>(); Life.Init(this); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
             BaseFov = Mathf.Clamp(PlayerPrefs.GetFloat("fov", DefaultFov), 40f, 80f); fovSmooth = BaseFov; RoadShake = PlayerPrefs.GetInt("roadShake", 1) == 1;
             FindMirrors();
             UpdateBike();
@@ -275,7 +282,7 @@ namespace SurviveI95.Game
             glancing = wantGlance && mirrorParts != null && mirrorParts[glanceMirror] != null;
             lookingBack = TestLookBack || (k != null && k.cKey.isPressed) || (pad != null && pad.rightStickButton.isPressed) || Wheel.Held(Wheel.LookBack) || (!Cockpit && right);
             UpdateSignals(k, pad);
-            Honking = TestHorn || (k != null && k.eKey.isPressed) || (pad != null && pad.leftStickButton.isPressed) || Wheel.Held(Wheel.Horn);
+            Honking = TestHorn || (k != null && k.eKey.isPressed) || (pad != null && pad.leftStickButton.isPressed) || Wheel.Held(Wheel.Horn) || (Life != null && Life.Horn);
             if (Honking && horn == null)
             {
                 horn = gameObject.AddComponent<AudioSource>();
@@ -301,7 +308,8 @@ namespace SurviveI95.Game
             UpdateRig();
             UpdateBike();
             UpdateCarBody();
-            Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
+            CarPaint.Apply(transform, Paint);
+            if (!InMenu) Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
         }
 
         // ---- a rig (7.4): the tractor and its trailer, two pieces bending at the hitch
@@ -499,7 +507,8 @@ namespace SurviveI95.Game
         void FixedUpdate()
         {
             FollowGround(); // the thrown rider's floor (7.5)
-            var input = AutoDriver != null ? AutoDriver(Path, Sim) : ReadKeyboard();
+            var input = AutoDriver != null ? AutoDriver(Path, Sim) : InMenu ? new DriveInput() : ReadKeyboard();
+            if (Life != null) input = Life.Drive(input, AutoDriver != null);
             StorePrevious();
             int roads = Sim.RoadSwitches;
             BrakeLights = TestBrakeLights ?? (input.Brake > .02f && Sim.Speed > -.3f);
@@ -552,18 +561,7 @@ namespace SurviveI95.Game
             var pad = Gamepad.current;
             Wheel.Update(this);
             RigNotices();
-            if (k != null && k.rKey.wasPressedThisFrame) { Sim.Reset(Path, Sim.S); StorePrevious(); }
-            // GTA-style layout: V changes the camera, C looks back, E is the horn.
-            if ((k != null && k.vKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame) || Wheel.Pressed(Wheel.Camera)) SetCockpit(!Cockpit);
-            if (k != null && k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
-            if (k != null && k.f5Key.wasPressedThisFrame) NextCar();
-            if (k != null && k.f3Key.wasPressedThisFrame) { RoadShake = !RoadShake; PlayerPrefs.SetInt("roadShake", RoadShake ? 1 : 0); Flash(RoadShake ? "Road feel on" : "Road feel off"); }
-            // A click in the game takes the mouse back, as games do after Escape.
-            var mClick = Mouse.current;
-            if (mClick != null && mClick.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; mouseSettle = 0.3f; }
-            UpdateControls(k, pad);
-            if (Cockpit) UpdateLook(pad); else UpdateOrbit(pad);
-
+            if (!InMenu) PlayerKeys(k, pad);
             float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             Pose(Mathf.Lerp(prevS, Sim.S, t), Mathf.Lerp(prevLat, Sim.Lateral, t), Mathf.Lerp(prevTheta, Sim.Theta, t));
 
@@ -586,6 +584,22 @@ namespace SurviveI95.Game
             // The cabin light fills shadow in daylight; at night the cabin is dark but for the gauges.
             if (cabinLight != null) cabinLight.intensity = dayNight != null ? Mathf.Lerp(.4f, .03f, dayNight.Night) : .4f;
             if (Sim.BrokenCount != shownBroken) { shownBroken = Sim.BrokenCount; KnockDownSign(); }
+        }
+
+        /// <summary>The player's keys that aren't steering or pedals. The menu holds them while it's up.</summary>
+        void PlayerKeys(Keyboard k, Gamepad pad)
+        {
+            if (k != null && k.rKey.wasPressedThisFrame) { Sim.Reset(Path, Sim.S); StorePrevious(); }
+            // GTA-style layout: V changes the camera, C looks back, E is the horn.
+            if ((k != null && k.vKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame) || Wheel.Pressed(Wheel.Camera)) SetCockpit(!Cockpit);
+            if (k != null && k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } // and GameMenu pauses (7b.5)
+            if (k != null && k.f5Key.wasPressedThisFrame) NextCar();
+            if (k != null && k.f3Key.wasPressedThisFrame) { RoadShake = !RoadShake; PlayerPrefs.SetInt("roadShake", RoadShake ? 1 : 0); Flash(RoadShake ? "Road feel on" : "Road feel off"); }
+            // A click in the game takes the mouse back, as games do after Escape.
+            var mClick = Mouse.current;
+            if (mClick != null && mClick.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; mouseSettle = 0.3f; }
+            UpdateControls(k, pad);
+            if (Cockpit) UpdateLook(pad); else UpdateOrbit(pad);
         }
 
         // Staggered gate: the lever steps sideways between detents as it travels P, R, N, D.
@@ -909,6 +923,7 @@ namespace SurviveI95.Game
             if (chaseCamera == null) return;
             float yaw = transform.eulerAngles.y;
             if (dollPelvis == null) camYaw = Mathf.LerpAngle(camYaw, yaw, 1f - Mathf.Exp(-Time.deltaTime * 7f)); // held while the rider tumbles
+            if (InMenu) return; // the menu points the camera
             ApplyCamera();
             float ratio = Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
             float fov = Cockpit ? BaseFov + 4f * ratio + (IsBike ? 8f : 0f) : BaseFov - 4f + 8f * ratio * ratio; // a helmet sees more around it than a windshield frames // the chase view: 54 at rest, widening to 62 at top speed
@@ -973,7 +988,7 @@ namespace SurviveI95.Game
                 var leanQ = Quaternion.Euler(0f, 0f, -leanShown);
                 var eyeAt = leanQ * (cockpitEye + Vector3.right * riderHang * .14f + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * .08f, 0f, 0f));
                 chaseCamera.transform.position = transform.TransformPoint(eyeAt + Vector3.up * heave);
-                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(9f - lookPitch, lookYaw, 0f); // eyes a little down the road, as riders scan
+                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(9f - lookPitch + EyesDown * 26f, lookYaw + EyesDown * 7f, 0f); // eyes a little down the road, as riders scan
                 return;
             }
             if (Cockpit && doll == null) // a thrown rider is watched from the chase camera
@@ -981,7 +996,7 @@ namespace SurviveI95.Game
                 // The head rides the body as it leans and dives; the eyes hold on to the horizon a little.
                 var body = Quaternion.Euler(pitch, 0, roll);
                 var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, 0)) + Vector3.up * (heave + Sim.CabinHeave * RoadBody));
-                var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch, lookYaw, 0);
+                var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch + EyesDown * 30f, lookYaw + EyesDown * 11f, 0);
                 if (Glance > 0f && mirrorParts != null && mirrorParts[glanceMirror] != null)
                 {
                     var mirror = mirrorParts[glanceMirror].bounds.center;
@@ -1086,6 +1101,9 @@ namespace SurviveI95.Game
             orbitYaw = Mathf.SmoothDampAngle(orbitYaw, orbitYawTarget, ref orbitYawVel, .06f);
             orbitPitch = Mathf.SmoothDamp(orbitPitch, orbitPitchTarget, ref orbitPitchVel, .06f);
         }
+
+        /// <summary>The driver's eyes off the road (7b.3): 0 up, 1 on the phone.</summary>
+        float EyesDown => Life == null ? 0f : Life.LooksUp ? Life.EyesDown * -.45f : Life.EyesDown;
 
         public void SnapCamera()
         {

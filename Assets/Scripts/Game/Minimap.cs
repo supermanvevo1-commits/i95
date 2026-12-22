@@ -17,7 +17,7 @@ namespace SurviveI95.Game
         const float Floor = -4000f, Size = 1024; // sharp enough for the expanded map (M)
         // Map widths are wider than the real roads so a side street still reads at highway zoom.
         static readonly Color Ground = new Color(.115f, .13f, .145f), Street = new Color(.25f, .275f, .3f), Avenue = new Color(.34f, .365f, .39f);
-        static readonly Color Ramp = new Color(.62f, .65f, .68f), Casing = new Color(.03f, .1f, .2f), Route = new Color(.24f, .56f, 1f);
+        static readonly Color Ramp = new Color(.62f, .65f, .68f), Highway = new Color(.47f, .5f, .53f), Casing = new Color(.03f, .1f, .2f), Route = new Color(.24f, .56f, 1f);
 
         public RenderTexture Texture { get; }
         /// <summary>Half the map's height in meters, and which way is up on it (degrees from north).</summary>
@@ -100,10 +100,8 @@ namespace SurviveI95.Game
                 }
             var road = car.Path;
             foreach (var j in road.Junctions) lines.Add(Sample(j.road, 8f), 13f, .4f, Ramp);
-            // I-95 is the route: blue with a dark edge, as a navigation app draws the way you're going.
-            var main = Sample(road, 12f);
-            lines.Add(main, 36f, .6f, Casing);
-            lines.Add(main, 24f, .8f, Route);
+            // The highway itself in gray; the way you're going is drawn over it in blue as you drive (DrawRoute).
+            lines.Add(Sample(road, 12f), 26f, .6f, Highway);
 
             var mesh = new Mesh { name = "Minimap", indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(lines.v);
@@ -114,6 +112,46 @@ namespace SurviveI95.Game
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = new Material(Shader.Find("Hidden/SurviveI95/MinimapFlat"));
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            var way = new GameObject("MinimapRoute") { layer = Layer };
+            routeMesh = new Mesh { name = "MinimapRoute", indexFormat = IndexFormat.UInt32 }; routeMesh.MarkDynamic(); way.AddComponent<MeshFilter>().sharedMesh = routeMesh;
+            var wr = way.AddComponent<MeshRenderer>(); wr.sharedMaterial = mr.sharedMaterial; wr.shadowCastingMode = ShadowCastingMode.Off; wr.receiveShadows = false;
+        }
+
+        Mesh routeMesh; readonly Lines way = new Lines(); readonly List<Vector2> wayPts = new List<Vector2>(); readonly List<Color> wayColors = new List<Color>();
+        Vector3 routeFrom = Vector3.positiveInfinity; RoutePath routeOn; RouteJunction routeTo;
+        const float Drawn = 5200f; // farther than the big map can see
+        /// <summary>How many meters of route are drawn, and where the blue line starts (tests).</summary>
+        public float RouteDrawn { get; private set; }
+        public Vector2 RouteStart => wayPts.Count > 0 ? wayPts[0] : Vector2.zero;
+
+        /// <summary>
+        /// The blue line: from the car, along the road or ramp it's really on, back onto the highway if that ramp isn't the
+        /// one it wants, and up the destination's ramp. Drawn again every few meters, so nothing is left behind the car.
+        /// </summary>
+        public void DrawRoute(PlayerCar car, RouteJunction exit, float endS)
+        {
+            var at = car.transform.position; var sim = car.Sim;
+            if (routeOn == sim.Current && routeTo == exit && (at - routeFrom).sqrMagnitude < 9f) return;
+            routeFrom = at; routeOn = sim.Current; routeTo = exit; wayPts.Clear(); RouteDrawn = 0f;
+            var road = car.Path; float s = sim.S; bool there = false;
+            wayPts.Add(new Vector2(at.x, at.z));
+            if (sim.Current != null) { there = sim.CurrentJunction == exit; Along(sim.Current, s + 14f, there ? Mathf.Min(sim.Current.Length, Mathf.Max(s, RampStop)) : sim.Current.Length); s = sim.CurrentJunction.mergeS - 14f; }
+            if (!there)
+            {
+                Along(road, s + 14f, endS);
+                if (exit != null && endS > s) Along(exit.road, 0f, Mathf.Min(RampStop, exit.road.Length));
+            }
+            way.v.Clear(); way.c.Clear(); way.t.Clear(); wayColors.Clear();
+            if (wayPts.Count > 1) { way.Add(wayPts, 36f, .8f, Casing); way.Add(wayPts, 24f, 1f, Route); }
+            foreach (var c in way.c) wayColors.Add(c.linear);
+            routeMesh.Clear(); routeMesh.SetVertices(way.v); routeMesh.SetColors(wayColors); routeMesh.SetTriangles(way.t, 0); routeMesh.RecalculateBounds();
+        }
+        /// <summary>How far up its ramp the destination is.</summary>
+        public const float RampStop = 300f;
+
+        void Along(RoutePath road, float from, float to)
+        {
+            for (float s = from; s <= to && RouteDrawn < Drawn; s += 12f) { var p = road.Center(s); wayPts.Add(new Vector2(p.x, p.z)); RouteDrawn += 12f; }
         }
 
         /// <summary>Follows the car: heading up, smoothed so a bump doesn't shake the map, zooming out with speed.</summary>

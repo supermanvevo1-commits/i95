@@ -1,0 +1,102 @@
+{
+  "note": "The people you can drive as (7b.3). hands, reflexes, nerve, luck and police run 0-1 (1 is best). hands: how steady the wheel is held; reflexes: how quickly the foot gets to the brake; nerve: how fast they settle after a scare; luck: how often trouble happens on the road around them; police: how a stop would go (used from M8). need: what builds while they drive (tired, phone, mirror, thrill, temper, smoke, or none), needEvery is the seconds it takes to start asking. wallet is what they leave with, lateMin how many minutes late they leave, startFuel the share of a tank they left it with. standing: clean, points, suspended or warrant. People are invented.",
+  "characters": [
+    {
+      "id": "ray", "name": "RAY DELGADO", "short": "Ray", "age": 52, "job": "Long-haul trucker, off the clock", "from": "Ocala, FL",
+      "tag": "2.9 million miles. Zero patience for yours.",
+      "reason": "He's missed four of his daughter's birthdays. He isn't missing this one.",
+      "standing": "clean", "record": ["Clean license, 31 years", "One logbook fine, 2009"],
+      "stop": "Ray's record is clean, so the fine is all it is.",
+      "pros": ["Steadiest hands on the interstate", "Nothing rattles him"],
+      "cons": ["Up since 3 a.m.", "Nods off if you let him"],
+      "hands": 0.95, "reflexes": 0.6, "nerve": 0.95, "luck": 0.5, "police": 0.65,
+      "need": "tired", "needName": "COFFEE", "needEvery": 150, "wallet": 180, "lateMin": 0, "startFuel": 0.95, "car": "pickup",
+      "ask": ["Could use some coffee.", "Eyes are getting heavy.", "Long day. Pour me one."],
+      "fed": ["There we go.", "Black. Like the road."],
+      "snap": ["...Huh? I'm up. I'm up.", "I was just resting my eyes."]
+    },
+    {
+      "id": "tee", "name": "TASHA MONROE", "short": "Tee", "age": 23, "job": "Nursing student, night shift", "from": "Miami Gardens, FL",
+      "tag": "She sees everything. Except the road.",
+      "reason": "Her sister is in labor in Fort Lauderdale and the whole family is in the group chat.",
+      "standing": "points", "record": ["Two tickets for texting, 3 points", "Backed into a mailbox, 2024"],
+      "stop": "Tee already has points: this one puts her insurance up again.",
+      "pros": ["Lightning on the brakes", "Good luck finds her"],
+      "cons": ["Cannot leave the phone alone", "Will look, whether you do or not"],
+      "hands": 0.72, "reflexes": 0.96, "nerve": 0.6, "luck": 0.75, "police": 0.45,
+      "need": "phone", "needName": "PHONE", "needEvery": 55, "wallet": 85, "lateMin": 3, "startFuel": 0.35, "car": "sedan",
+      "ask": ["It's buzzing. It's buzzing again.", "That could be about the baby.", "One second. I just need one second."],
+      "fed": ["Okay. Okay okay okay.", "Not yet! They're still waiting."],
+      "snap": ["I'm just checking who it is.", "I only looked for like a second."],
+      "texts": ["MOM|WHERE ARE YOU", "KEISHA|7 centimeters!!! hurry UP", "MOM|are you driving. do NOT text me if you are driving", "UNCLE DRE|who is bringing the ice", "KEISHA|she says if you miss this shes naming it after me"]
+    },
+    {
+      "id": "nico", "name": "NICO VARGA", "short": "Nico", "age": 29, "job": "Owns a window tint shop", "from": "Hialeah, FL",
+      "tag": "The best driver you'll ever regret riding with.",
+      "reason": "He says it's dinner. It's never just dinner.",
+      "standing": "suspended", "record": ["Reckless driving, twice", "Racing on a highway, 2025", "License suspended until June"],
+      "stop": "Nico's license is suspended: a stop could mean a ride to jail.",
+      "pros": ["Hands like a surgeon", "Fear never got installed"],
+      "cons": ["Bored under 90", "Every trooper knows the car"],
+      "hands": 0.98, "reflexes": 0.92, "nerve": 1.0, "luck": 0.45, "police": 0.1,
+      "need": "thrill", "needName": "SPEED", "needEvery": 70, "wallet": 240, "lateMin": 6, "startFuel": 0.6, "car": "muscle",
+      "ask": ["We're being passed by a minivan.", "I can hear the engine getting sad.", "Just a little. Just to clear its throat."],
+      "fed": ["THERE she is.", "Okay. I'm good. For now."],
+      "snap": ["Nope. Can't do it. Hold on.", "Somebody had to."]
+    },
+    {
+      "id": "walt", "name": "WALT PRUITT", "short": "Walt", "age": 71, "job": "Retired mail carrier", "from": "Homestead, FL",
+      "tag": "54 years. Not one ticket. Not one hurry.",
+      "reason": "He told her he'd be there at dinnertime, so he will be.",
+      "standing": "clean", "record": ["No tickets. None. Ever."],
+      "stop": "In 54 years nobody has ever stopped Walt. He'd want to frame it.",
+      "pros": ["Needs nothing, wants nothing", "Trouble goes around him"],
+      "cons": ["Slow to the brake", "Drifts a little in the lane"],
+      "hands": 0.55, "reflexes": 0.3, "nerve": 0.8, "luck": 0.97, "police": 0.98,
+      "need": "none", "needName": "", "needEvery": 0, "wallet": 200, "lateMin": -4, "startFuel": 1.0, "car": "sedan",
+      "ask": [], "fed": [], "snap": []
+    },
+    {
+      "id": "carla", "name": "CARLA WHITFIELD", "short": "Carla", "age": 44, "job": "Divorce attorney", "from": "Coral Gables, FL",
+      "tag": "She bills by the hour. You are wasting it.",
+      "reason": "She has never been late to anything and she isn't starting with you people.",
+      "standing": "points", "record": ["Five speeding tickets, all dismissed", "Asked to leave a parking garage, 2023"],
+      "stop": "Carla would have that dismissed by Thursday.",
+      "pros": ["Talks her way out of anything", "Deep pockets"],
+      "cons": ["Takes traffic personally", "Honks first"],
+      "hands": 0.82, "reflexes": 0.78, "nerve": 0.35, "luck": 0.5, "police": 0.88,
+      "need": "temper", "needName": "TEMPER", "needEvery": 60, "wallet": 400, "lateMin": 2, "startFuel": 0.7, "car": "sport_sedan",
+      "ask": ["The left lane. Is for. PASSING.", "Oh, take your time. Really.", "Somebody honk at this man or I will."],
+      "fed": ["Better.", "And I'd do it again."],
+      "snap": ["MOVE!", "Are you KIDDING me?"]
+    },
+    {
+      "id": "eddie", "name": "EDDIE BASCOMBE", "short": "Eddie", "age": 36, "job": "Line cook, home three weeks", "from": "Opa-locka, FL",
+      "tag": "Doing everything right. It has never helped.",
+      "reason": "First dinner invitation in fourteen months. He bought a pie.",
+      "standing": "warrant", "record": ["14 months, burglary, served", "Open warrant in Broward (nobody told him)"],
+      "stop": "There's a warrant for Eddie in Broward: that stop ends in handcuffs.",
+      "pros": ["Quick when it counts", "Forgettable face, forgettable car"],
+      "cons": ["If it can go wrong, it's near him", "Hands shake without a cigarette"],
+      "hands": 0.6, "reflexes": 0.82, "nerve": 0.35, "luck": 0.08, "police": 0.05,
+      "need": "smoke", "needName": "SMOKE", "needEvery": 85, "wallet": 46, "lateMin": 0, "startFuel": 0.28, "car": "sedan",
+      "ask": ["I'm quitting. After this one.", "Hands are doing the thing again.", "Is it hot in here? It's hot in here."],
+      "fed": ["Okay. Okay. We're fine.", "Last one. I mean it."],
+      "snap": []
+    },
+    {
+      "id": "roxy", "name": "ROXANNE VALE", "short": "Roxy", "age": 29, "job": "Headliner at a Miami club", "from": "North Miami, FL",
+      "tag": "Everybody underestimates her once.",
+      "reason": "She owns two condos and is about to own the club. The papers get signed tonight.",
+      "standing": "points", "record": ["Three speeding stops, one ticket", "Threw a drink at a promoter, 2024 (dropped)"],
+      "stop": "Roxy would have talked it down to a warning, and got the badge number.",
+      "pros": ["Can talk to anybody", "Quick, and never flustered"],
+      "cons": ["The mirror comes first", "Long nails, loose grip"],
+      "hands": 0.62, "reflexes": 0.86, "nerve": 0.92, "luck": 0.4, "police": 0.8,
+      "need": "mirror", "needName": "MIRROR", "needEvery": 65, "wallet": 640, "lateMin": 5, "startFuel": 0.45, "car": "sport_sedan",
+      "ask": ["Hold on. Is that lipstick or a crime scene?", "One look. I have a meeting.", "This lighting is doing something."],
+      "fed": ["Okay. Dangerous.", "There she is."],
+      "snap": ["What? I can see the road. Sort of.", "Two seconds! Relax!"]
+    }
+  ]
+}

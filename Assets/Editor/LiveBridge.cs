@@ -81,6 +81,20 @@ namespace SurviveI95.EditorTools
                 case "drivemodel": DriveSim.DriveModel = a.Length < 3 || a[2] != "off"; return "drive model " + (DriveSim.DriveModel ? "on" : "off (the engine just pushes)");
                 case "heavybench": return HeavyBench.Run(a.Length > 2 ? a[2] : "all"); // [vehicle|all]: trucks and trailers (7.4, no Play mode)
                 case "heavytrace": return HeavyBench.Trace(a[2], F(a, 3));
+                case "driver": // [id|off]: who is driving, or swaps them in mid-drive; "driver bots on|off": their hands on the test bots too
+                    if (a.Length > 3 && a[2] == "bots") { DriverLife.OnBots = a[3] == "on"; return "bots drive " + (DriverLife.OnBots ? "as the driver" : "as themselves"); }
+                    if (a.Length > 2) car.Life.Begin(a[2] == "off" ? null : DriverSheet.All().Find(d => d.id == a[2]));
+                    return car.Life.Status();
+                case "need": car.Life.TestNeed(F(a, 2)); return car.Life.Status(); // level: 1 asks, 1.5 and they do it themselves
+                case "feed": return "fed: " + car.Life.Feed() + "  " + car.Life.Status();
+                case "menu": // what's on screen; or a key: menu left|right|up|down|pick|back, "menu page <name>"
+                {
+                    var gm = UnityEngine.Object.FindAnyObjectByType<GameMenu>();
+                    if (gm == null) return "no menu (start with: play menu)";
+                    if (a.Length > 2) gm.TestKey(a[2]);
+                    return gm.Status();
+                }
+                case "driverbench": return DriverBench.Run(a.Length > 2 ? a[2] : "sedan"); // [car]: what each playable person does to a drive (7b.3, no Play mode)
                 case "bikebench": return BikeBench.Run(a.Length > 2 ? a[2] : "all"); // [bike|all]: how each motorcycle rides (7.5, no Play mode)
                 case "biketrace": return BikeBench.Trace(a[2], F(a, 3)); // bike mph: a held key step by step
                 case "feelbench": return FeelBench.Run(a.Length > 2 ? a[2] : "player"); // [car|player|cars]: how each car drives (7.3, no Play mode)
@@ -88,7 +102,7 @@ namespace SurviveI95.EditorTools
                 case "bench": DriveSmokeTest.Run(Path.Combine(Dir, "bench.txt")); return File.ReadAllText(Path.Combine(Dir, "bench.txt"));
                 case "islands": return Islands();
                 case "refresh": AssetDatabase.Refresh(); return "refreshing";
-                case "play": EditorApplication.isPlaying = true; return "entering play";
+                case "play": SessionState.SetBool("SurviveI95.SkipMenu", a.Length < 3 || a[2] != "menu"); EditorApplication.isPlaying = true; return "entering play"; // [menu]: tests start on the road; "play menu" starts at the title, as the Play button does (7b)
                 case "stop": PlayerCar.AutoDriver = null; EditorApplication.isPlaying = false; return "stopping";
                 case "lanesort": TrafficSim.LaneSorting = a[2] == "on"; return "lane sorting " + a[2];
                 case "phonebrake": return PhoneBrakeBench(a.Length > 2 ? F(a, 2) : 1.6f, a.Length > 3 && a[3] == "trace");
@@ -243,6 +257,7 @@ namespace SurviveI95.EditorTools
                     bot = new LaneBot { SpeedMph = F(a, 3), TargetLaneFromRight = 0, ExitAtS = j.divergeS - 120f };
                     PlayerCar.AutoDriver = (p, c) => bot.Think(p, c);
                     return $"exit {a[2]} at s={j.divergeS:F0} merge {j.mergeS:F0} length {j.road.Length:F0} of {car.Path.Junctions.Count}";
+                case "route": return car.Hud.MapStatus(); // what the map's blue line covers, how far is left and when you'd arrive
                 case "release": PlayerCar.AutoDriver = null; return "released";
                 case "cockpit": car.SetCockpit(a[2] == "on"); return "cockpit " + a[2];
                 case "orbit": car.TestOrbit(F(a, 2), F(a, 3)); return "orbit set; now " + car.OrbitYaw.ToString("F0"); // yaw pitch: swings the chase camera as the mouse would

@@ -76,6 +76,21 @@ namespace SurviveI95.Game
             sceneCrumple.AddRange(crumple);
         }
 
+        /// <summary>A still copy of the scene's family sedan, for the garage (7b.4): the body and its four wheels.</summary>
+        public GameObject CopyFamilySedan(Transform parent)
+        {
+            SaveScene();
+            var g = new GameObject("Sedan"); g.transform.SetParent(parent, false);
+            var parts = new List<Transform> { sceneModel }; parts.AddRange(sceneWheels);
+            foreach (var p in parts)
+            {
+                if (p == null) continue;
+                var c = Instantiate(p.gameObject, g.transform); c.name = p.name; c.SetActive(true);
+                c.transform.localPosition = transform.InverseTransformPoint(p.position); c.transform.localRotation = Quaternion.Inverse(transform.rotation) * p.rotation;
+            }
+            return g;
+        }
+
         void RestoreScene(bool rig)
         {
             model = sceneModel; steeringPivot = sceneSteering;

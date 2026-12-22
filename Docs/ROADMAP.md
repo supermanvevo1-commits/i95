@@ -369,7 +369,44 @@ Every vehicle drives like what it is. The same stats drive the player and traffi
 
 Done when: a sedan, a pickup, a semi and a motorcycle each feel clearly different to drive.
 
+## M7b Title, drivers and garage (moved up by the creator, 2026-12-22)
+The game should open like an arcade cabinet, and you should have a favorite person to drive as. Pulled forward from 9.4 (menu), 10.5c (loadout) and 10.5e (paint).
+References watched and measured frame by frame with their sound: The Fast and the Furious (arcade), Super Bikes 3, Cruis'n Blast, Daytona USA, Crazy Taxi, Wangan Midnight, Underground 2. What makes them hit: moving the cursor swaps the picture in one frame, within a frame of the sound; choosing blows the screen out to white for about 0.4 s, cuts to black, and slams the next scene in; the vehicle turns on a stage whose color changes with it; the title runs over live driving.
+- [x] 7b.1 Title: the creator's song blaring over live I-95 traffic at night, camera cuts on the song's hits (found while it plays, so any song works), the logo slamming in when the song does, PRESS START. The song plays here instead of when you pull away. Its rights need checking before release
+- [x] 7b.2 Mode (single player; multiplayer shown as coming with M13) and scenarios on highway signs: the road trip open, the others closed until M10
+- [x] 7b.3 Drivers: people you play as, each with a job, a reason to be on the road, a record (or none), strengths and flaws that change how the vehicle handles, their own wallet, and a need that builds while you drive: feed it at a cost, or ignore it and they do something stupid on their own
+- [x] 7b.4 Garage: the vehicle on a turntable, real figures, what this driver changes about them, paint
+- [x] 7b.5 Pause (Esc): resume, restart, back to the title. A setting tones the flashing down
+    - Built 2026-12-22 (`GameMenu`, `GameMenu.Draw`, `MenuStage`, `ArcadeSounds`, `CarPaint`, `DriverLife`, `Hud.Driver`, `Sim/DriverMind`, `Resources/Data/characters.json`, art by `Tools/art/make_menu_art.py`). Seven drivers: Ray, Tee, Nico, Walt, Carla, Eddie, Roxy.
+    - Measured on the driver bench (`driverbench`), family sedan, the same bot through each person: a stop from 60 mph is 121 ft with nobody's foot, 122 with Tee's and 136 with Walt's; hands off for 3 s at 70 mph the car drifts 0.22 m with Ray rested and 0.93 m with Ray asleep. White flashes in a filmed run came 4.6 s apart at the closest; picks are held to one per 0.45 s.
+    - Second look: "Start over" did nothing until the next pause (fixed); the sedan floated above the turntable (fixed); night was too dark to see behind the title, so it runs at dusk. Not checked yet: gamepad and steering wheel in the menus, the horn and speed needs by a person's own hands, and how loud the song is on the creator's speakers.
+- [x] 7b.6 The map's route (reported by the creator, 2026-12-22): all of I-95 was painted blue once, so nothing was used up behind you and ramps were ignored. The blue line now starts at the car, follows the ramp it's really on, rejoins the highway or climbs the destination's ramp, and reroutes on a wrong ramp or a missed exit (150 m past it), with the miles left and an arrival time (ETA) corrected as you go
+- Later: police reading the driver's record, looks and luck (M8); unlocking drivers and vehicles with money (M9); turbo and handling parts that exist for that car (10.5e); drivers tied to scenarios (10.5); gamepad and wheel prompts by device (5.10)
+
+Done when: someone sits down, hears the song, picks a person and a car without help, and has an opinion about the person by the first exit.
+
+## M7c People you can see (the creator, 2026-12-22)
+The motorcycle rider is a mannequin and the cars look empty. Real 3D people, seen from outside and from their own eyes, and moving for a reason. Takes in 10.7.
+- [ ] 7c.1 A 3D body for every driver, matching their portrait, with a skeleton, fingers and a face; the menu shows the 3D person instead of the drawing
+- [ ] 7c.2 In first person, your own arms and hands on the wheel in that car: hands that turn the wheel and pass over each other, and each person's own way of holding it (two hands high, two low, one over the top, one underneath, a wrist)
+- [ ] 7c.3 The right hand to the shifter: automatic (P R N D) and manual (each gear's own place, with the clutch foot); the signal stalk, horn, and handbrake; feet on the pedals
+- [ ] 7c.4 Heads: the driver's turns with where you look and checks mirrors before a lane change; passengers look around, at you, out of the window, text, and talk with their hands. Several versions of each, so it doesn't repeat
+- [ ] 7c.5 The needs of 7b.3 acted out: the phone in the hand, the cup, the cigarette, the visor
+- [ ] 7c.6 Motorcycle riders rebuilt on the same bodies, posed for the bike: tucked on a sport bike, upright on a cafe racer, feet forward on a cruiser or chopper; clutch hand and shift foot, or neither on an automatic; a foot down at a stop, a look over the shoulder
+- [ ] 7c.7 Working dashboards in every vehicle: speedometer, tachometer and fuel needles that move, seen from the driver's seat
+- [ ] 7c.8 People in traffic: drivers and passengers in the cars around you, simpler farther away
+
+## M7d Radio (moved up from 12.10)
+- [ ] 7d.1 A radio in each car with knobs you see the hand turn, and the display changing with the station
+- [ ] 7d.2 Stations by genre, talk and news, original or licensed only
+- [ ] 7d.3 Idea to look into: real internet stations in the game, streamed from the station's own public address and never copied. Rights and streamers' takedowns need checking first; the player adding their own is the safer form
+
+## M7e Phone (moved up from 10.4)
+- [ ] 7e.1 The map lives on the phone: to change or mute directions you pick it up, a quick texting-and-driving maneuver with your eyes down, and an officer nearby can see it
+- [ ] 7e.2 Contacts and messages that come back later in the run
+
 ## M8 Police and traffic law
+- From the creator, 2026-12-22 (with 8.x below): a stop is a conversation. The officer asks, you choose how to answer, and the choices depend on who you're driving as: one doesn't care, one is scared, one charms. Officers differ too: by the book, kind, lazy, crooked. A crooked one may ask for something he has no right to (cash, a phone number, worse); you can refuse, play along, record him or report him, and he may write the ticket anyway. Played in words and choices; nothing sexual is shown. Give an officer your number and he's a contact who might help at the next stop, or won't leave you alone
 Florida law first. Police are part of traffic, not only a chase.
 - [ ] 8.1 Florida rules the game checks: speed tiers (100+ mph or 50+ over is criminal), Move Over, hands-free phone law, left lane, doubled fines in work zones with workers, and lane splitting on a motorcycle (illegal in Florida; how much police care is researched per state)
 - [ ] 8.2 Patrol cars in traffic, hidden in medians and behind overpasses. Everyone slows near them
@@ -389,7 +426,7 @@ One scenario, the road trip, playable from menu to finish on the Miami test road
 - [ ] 9.1 Gas by real tank size and mileage, with a station on the test road
 - [ ] 9.2 Money: start funds, gas, food, tickets, repairs
 - [ ] 9.3 Bathroom, food and sleep at a basic level
-- [ ] 9.4 Main menu with scenario, season, time of day (day, night, or a moving clock) and car select, pause, save and load
+- [ ] 9.4 (Menu, vehicle select and pause done in M7b; season, time of day, save and load remain) Main menu with scenario, season, time of day (day, night, or a moving clock) and car select, pause, save and load
 - [ ] 9.5 Breakdowns and wrecks cost time, money and stress, not the run. Limp to the shoulder or the next exit on a damaged car. Quick fixes yourself (spare tire, taping a bumper). Florida's Road Rangers, the free FDOT patrol on urban interstates, show up for small problems. Call a tow with the phone and wait on the shoulder while traffic and police roll past. A mechanic in the next town costs money and clock hours. Roadside membership makes tows cheaper. The instant R reset stays as a test key only. Damage is by location: a front hit can kill the engine or the radiator, a side hit can bend a wheel, and that decides whether you can fix it yourself (change the wheel) or need a tow. Your character's skills (mechanic, driving) improve with use, so fixing it yourself gets faster over a run
 - [ ] 9.6 Getting hurt: a hard hit can daze or concuss your character by where the car was struck (rear: whiplash; front or side: concussion). The view blurs and sways until it's treated with medicine from the next stop or by an ambulance, which costs time and money. Or rest: sleeping at a rest stop or motel heals a light daze or whiplash slowly for free; a real concussion still needs care
 
@@ -402,7 +439,7 @@ Every car is someone with somewhere to be. The story comes out of the systems.
 - [ ] 10.1 Every AI driver has a life: who they are, where they're going, what they carry, and how they drive because of it
 - [ ] 10.2 An event director that spaces out incidents and lets them feed each other
 - [ ] 10.3 Mood and stress for your character
-- [ ] 10.4 The phone: first-person texting mini-game, with the risk of being seen
+- [ ] 10.4 (Now M7e) The phone: first-person texting mini-game, with the risk of being seen
     - A texting-and-driving trip (asked by the creator on 2026-12-07): you drive to see your girlfriend while she texts you the whole way. Answer and risk the road and the police; ignore her and she gets upset. Built on the phone mini-game
 - [ ] 10.5 Scenarios: family with kids and a crying baby, trucker, smuggler, cannonballer (unlocked with money and upgrades), free drive. Cannonballers also appear as rare AI drivers running 100+ mph, and races get stakes, a finish line and a way to accept or decline
     - The trucker (the creator, 2026-12-07: a truck sim's depth inside this game, where the other stories cross yours; a cannonballer blows past your rig, the smuggler's load is in your trailer). Our own design from real trucking, in the genre of truck sims rather than a copy of one: pick a load at a shipper (what it is, its weight, its pay, its deadline, and whether it's hazardous, fragile, high value or perishable), hook up the trailer, drive it, back it into the receiver's dock. Pay by distance and cargo, less for damage to the load and for lateness. The real rules: 11 hours of driving inside a 14-hour day, a 30-minute break after 8 hours of driving, 10 hours off before the next day (an electronic log keeps count; a trooper or a weigh station checks it), a federal 80,000 lb limit (weigh stations open or closed by sign, a transponder that waves you past or pulls you in, an overweight ticket or offloading), fuel at truck stops, tolls, fines for crashes and offenses, a tired driver drifting at 3 a.m. In the cab: the air gauges and brake lag, the engine brake on long downgrades, the mirrors you need to change lanes, a CB radio's chatter about traps and wrecks ahead. Career: company trucks first, your own truck and trailer later, money, reputation. A truck stop on the test road to start
@@ -413,7 +450,7 @@ Every car is someone with somewhere to be. The story comes out of the systems.
 - [ ] 10.5d Deliveries off the highway: each scenario's stops are a short drive from a real exit (station, rest area, motel, warehouse, hospital dock), on streets built around that exit; beyond them the world ends naturally (canals, fences, dead ends, police who notice circling)
 - [ ] 10.6 A passenger who can take the wheel while you sleep, driving by their own skill
 - [ ] 10.7b Race challenges you answer (creator, 2026-11-20): a racer pulls up beside you, left or right, and lines up with you. A prompt asks: race? One key for yes, one for no. Yes starts a 3-2-1 countdown on screen, then the race to a point down the road, with a winner. In the driver's view your character answers with a hand: a thumbs-up or nod for yes, a wave-off or a hand across the throat for no (needs the animated hands from 10.7). Builds on 4.8g, where racers already challenge by revving and pulling alongside
-- [ ] 10.7 Animated people in the car: in first person you see your own hands on the wheel, the shifter, the signal stalk and the phone; a partner in the passenger seat and kids in the back, reacting to the road
+- [ ] 10.7 (Now M7c) Animated people in the car: in first person you see your own hands on the wheel, the shifter, the signal stalk and the phone; a partner in the passenger seat and kids in the back, reacting to the road
 - [ ] 10.8 Stops you walk into: get out at a gas station or rest stop, go inside, pay the cashier for gas, buy snacks (snacks quiet the kids down), use the bathroom. Or pay at the pump with your card, where a sketchy station can skim it, and miles later your phone buzzes with a big charge you didn't make
 
 Done when: three scenarios feel like three different games, and an AI driver's story visibly causes trouble for you.

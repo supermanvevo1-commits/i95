@@ -25,6 +25,14 @@ namespace SurviveI95.Game
         [Serializable] class File { public Def[] trips; }
 
         public Def Plan { get; private set; }
+        /// <summary>The clock is stopped: the menu is up, or there's nowhere to be (7b).</summary>
+        [NonSerialized] public bool Hold;
+        DriverSheet who => car != null && car.Life != null ? car.Life.Who : null; // their wallet, tank and how late they leave (7b.3)
+        float DueIn => Plan.dueMinutes - (who != null ? who.lateMin : 0f);
+        /// <summary>Whose line is showing: the partner's, or the driver's own.</summary>
+        public string Speaker { get; private set; }
+        /// <summary>The driver says something themselves (7b.3), in the same subtitles.</summary>
+        public void Speak(string name, string line, float seconds = 3.5f) { Speaker = name; Line = line; LineUntil = Time.time + seconds; lastSaid = Time.time; }
         PlayerCar car;
         RouteJunction dest; bool missed;
         float leaveMinutes, elapsed, startS;
@@ -34,7 +42,7 @@ namespace SurviveI95.Game
         public float GallonsUsed { get; private set; }
         public float TankGal => car.Sim.Car.tankGal > 0f ? car.Sim.Car.tankGal : 15f;
         public float FuelFraction => Mathf.Clamp01(Gallons / TankGal);
-        public float Money => Plan.budget - GallonsUsed * Plan.gasPrice - Tolls;
+        public float Money => (who != null ? who.wallet : Plan.budget) - GallonsUsed * Plan.gasPrice - Tolls;
         /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
         public float Tolls { get; private set; }
         public void PayToll(float amount) => Tolls += amount;
@@ -51,8 +59,12 @@ namespace SurviveI95.Game
 
         public string Clock(float minutesAfterLeaving) => ClockText(leaveMinutes + DayNight.StartShift + minutesAfterLeaving);
         public string Now => Clock(elapsed / 60f);
-        public string Due => Clock(Plan.dueMinutes);
-        public float MinutesLate => (Arrived ? ArriveMinutes : elapsed / 60f) - Plan.dueMinutes;
+        public string Due => Clock(DueIn);
+        float pace = 1f, etaMinutes;
+        /// <summary>When you'll arrive at this rate, and how many minutes after you're due.</summary>
+        public string Eta => Clock(etaMinutes);
+        public float EtaLate => etaMinutes - DueIn;
+        public float MinutesLate => (Arrived ? ArriveMinutes : elapsed / 60f) - DueIn;
 
         static string ClockText(float m)
         {
@@ -66,7 +78,6 @@ namespace SurviveI95.Game
             var asset = Resources.Load<TextAsset>("Data/trips");
             if (asset == null) { enabled = false; return; }
             Plan = JsonUtility.FromJson<File>(asset.text).trips[0];
-            var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]);
             Begin();
         }
 
@@ -76,7 +87,10 @@ namespace SurviveI95.Game
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
             Arrived = missed = false; elapsed = 0f; Miles = TopMph = WorstOver = 0f; Crashes = 0; overFor = 0f;
-            Gallons = TankGal * Plan.startFuel; GallonsUsed = 0f; Tolls = 0f; car.OutOfGas = false;
+            if (who != null) car.Life.Begin(who); // rested, for a fresh start
+            var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
+            countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
+            Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = 0f; car.OutOfGas = false;
             said.Clear(); lastSaid = -99f; Line = null; lastImpacts = car.Sim.ImpactCount; lastS = car.Sim.S;
             dest = FindExit(Plan.exit, 0f);
             Aim();
@@ -99,7 +113,7 @@ namespace SurviveI95.Game
         void Aim()
         {
             if (car.Hud == null) return;
-            car.Hud.DestinationName = Plan.place;
+            car.Hud.DestinationName = Plan.place; car.Hud.DestinationExit = dest;
             car.Hud.DestinationS = dest != null ? dest.divergeS : car.Path.Length;
         }
 
@@ -107,7 +121,8 @@ namespace SurviveI95.Game
 
         void Update()
         {
-            if (Plan == null) return;
+            if (Plan == null || car.InMenu) return;
+            if (Hold) { BurnFuel(Time.deltaTime, Mathf.Abs(car.Sim.Speed)); return; }
             var k = Keyboard.current;
             if (Arrived)
             {
@@ -121,6 +136,9 @@ namespace SurviveI95.Game
             float moved = Mathf.Abs(s.S - lastS); if (moved < 60f) Miles += moved / 1609.34f; lastS = s.S;
             TopMph = Mathf.Max(TopMph, mph);
             BurnFuel(dt, v);
+            // When you'll get there: what's left at the limits, at the pace you've been keeping (the last couple of minutes).
+            if (Miles > .4f) pace = Mathf.Lerp(pace, Mathf.Clamp(mph / Mathf.Max(45f, car.LimitMph), .25f, 1.5f), 1f - Mathf.Exp(-dt / 120f)); // not while you're still pulling away
+            if (car.Hud != null) etaMinutes = elapsed / 60f + car.Hud.MetersLeft() / 1609.34f / (62f * Mathf.Max(.35f, pace)) * 60f;
 
             // The partner's lines, when something happens.
             if (elapsed > 6f) Say("start");
@@ -138,13 +156,15 @@ namespace SurviveI95.Game
             if (!countyDone && routeS > 25300f) { countyDone = true; Say("county", 0f, true); }
             if (dest != null && !exitSoonDone && s.Current == null && dest.divergeS - s.S < 3200f && dest.divergeS > s.S) { exitSoonDone = true; Say("exitsoon", 0f, true); }
             if (!lowFuelDone && FuelFraction < .125f) { lowFuelDone = true; Say("lowfuel", 0f, true); }
-            if (!lateDone && elapsed / 60f > Plan.dueMinutes) { lateDone = true; Say("late", 0f, true); }
+            if (!lateDone && elapsed / 60f > DueIn) { lateDone = true; Say("late", 0f, true); }
 
             // Missed the exit: the next one will do, a little late.
-            if (dest != null && s.Current == null && s.S > dest.mergeS)
+            // (Or took a ramp that comes back past it.)
+            bool past = dest != null && (s.Current == null ? s.S > dest.divergeS + RoutePath.GateLength + 5f : s.CurrentJunction != dest && s.CurrentJunction.mergeS > dest.divergeS);
+            if (past)
             {
-                var next = FindExit(null, dest.mergeS);
-                if (next != null) { missed = true; dest = next; Aim(); Say("missed", 0f, true); }
+                var next = FindExit(null, Mathf.Max(dest.mergeS, s.Current != null ? s.CurrentJunction.mergeS : 0f));
+                if (next != null) { missed = true; dest = next; Aim(); car.Hud.Rerouted(); Say("missed", 0f, true); }
             }
             // Arrived: well along the destination's ramp.
             if (dest != null && s.Current != null && s.CurrentJunction == dest && s.S > 300f)
@@ -186,7 +206,7 @@ namespace SurviveI95.Game
             if (!urgent && now - lastSaid < 8f) return;
             Lines pick = null; foreach (var l in Plan.lines) if (l.on == on) pick = l;
             if (pick == null || pick.say.Length == 0) return;
-            said[on] = now; lastSaid = now;
+            said[on] = now; lastSaid = now; Speaker = Plan.partner;
             Line = pick.say[UnityEngine.Random.Range(0, pick.say.Length)].Replace("{due}", Due);
             LineUntil = now + 4.5f;
         }

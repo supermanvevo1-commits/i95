@@ -30,6 +30,8 @@ namespace SurviveI95.Game
         public int Corner { get; private set; }
         /// <summary>True once the title card has come up (as you first pull away); the title music starts with it.</summary>
         public bool TitleShown { get; private set; }
+        /// <summary>The menu already showed the title (7b.1): pulling away shows only where you are.</summary>
+        [System.NonSerialized] public bool SkipTitle;
 
         public void Init(PlayerCar owner) { car = owner; }
 
@@ -82,6 +84,7 @@ namespace SurviveI95.Game
             {
                 // The title waits for you to pull away, and comes in with the title music, like a film's opening.
                 if (Mathf.Abs(car.Sim.Speed) < 3f) return;
+                if (SkipTitle) { shownPlace = PlaceAt(s); lastS = s; pendingPlace = shownPlace; cardStart = -99f; return; }
                 ShowCard("", "SURVIVE THE I-95", "MIAMI  →  HOULTON, MAINE   ·   1,908 MILES", 5.5f);
                 TitleShown = true;
                 shownPlace = PlaceAt(s); lastS = s; pendingPlace = shownPlace; return;
@@ -261,6 +264,7 @@ namespace SurviveI95.Game
             DrawMap(!right, bottom); // across from the speedometer
             DrawCard();
             DrawTrip();
+            DrawDriver();
 
             // Center messages: short confirmations, looking back, and a disabled car.
             if (car.FlashText != null)

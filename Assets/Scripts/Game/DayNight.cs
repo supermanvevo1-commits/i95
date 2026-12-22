@@ -69,7 +69,7 @@ namespace SurviveI95.Game
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.f7Key.wasPressedThisFrame)
+            if (k != null && k.f7Key.wasPressedThisFrame && (car == null || !car.InMenu))
             {
                 startPick = (startPick + 1) % Starts.Length; StartShift = Starts[startPick];
                 if (car != null) car.Flash("Leaving at " + Clock(15f * 60f + 40f + StartShift), 2.5f);

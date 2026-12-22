@@ -44,6 +44,9 @@ Every scenario starts on one screen where you choose what you go with, and every
   - A texter keeps looking down at the phone (the chain-crash risk in 6.2).
   - Neglect a need and the driver goes erratic, and it shows in how the car drives.
 
+## People you play as (creator, 2026-12-22)
+You pick a person, not a skill level: a job, a reason to be on the road, a record or none, and a need they give in to if you don't. What the vehicle can do comes from the vehicle; how it goes comes from the person. Players should have a favorite and be able to say why. They are 3D people you see in the menu, at the wheel and on a motorcycle, and who they are changes how a police stop goes. Every one of them is written as a whole person, including the ones people underestimate.
+
 ## Modifications (creator, 2026-11-12)
 Any car can be modified, but only with modifications that are really possible for that car: real parts, real gains, real costs. It mostly belongs to the scenarios that need it, like the cannonballer, street racer or runner. Grounded: a tune changes the numbers it would really change, including noise and how much police notice.
 

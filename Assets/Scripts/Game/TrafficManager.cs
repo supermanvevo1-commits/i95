@@ -234,7 +234,7 @@ namespace SurviveI95.Game
 
         void OnGUI()
         {
-            if (string.IsNullOrEmpty(notice) || Time.time > noticeUntil) return;
+            if (string.IsNullOrEmpty(notice) || Time.time > noticeUntil || player.InMenu) return;
             float alpha = Mathf.Clamp01((noticeUntil - Time.time) / .6f);
             if (player.Hud != null) player.Hud.DrawNotice(notice, alpha);
         }

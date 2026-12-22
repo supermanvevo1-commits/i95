@@ -13,6 +13,23 @@ namespace SurviveI95.Game
         public string DestinationName { get; set; }
         public float DestinationS { get; set; } = -1f;
 
+        /// <summary>The exit the trip ends at (null: the end of the road).</summary>
+        public RouteJunction DestinationExit { get; set; }
+        float reroutedAt = -99f;
+        /// <summary>The route changed: a wrong ramp, or a missed exit.</summary>
+        public void Rerouted() { reroutedAt = Time.time; }
+
+        /// <summary>Meters left to drive, by the roads the car will really take from where it is.</summary>
+        public float MetersLeft()
+        {
+            var sim = car.Sim; float ramp = DestinationExit != null ? Minimap.RampStop : 0f;
+            if (sim.Current == null) return Mathf.Max(0f, DestinationS - sim.S + ramp);
+            if (sim.CurrentJunction == DestinationExit) return Mathf.Max(0f, ramp - sim.S);
+            return Mathf.Max(0f, sim.Current.Length - sim.S) + Mathf.Max(0f, DestinationS - sim.CurrentJunction.mergeS + ramp);
+        }
+
+        public string MapStatus() => map == null ? "no map" : System.FormattableString.Invariant($"left={MetersLeft():F0} m drawn={map.RouteDrawn:F0} m, line starts {Vector2.Distance(map.RouteStart, new Vector2(car.transform.position.x, car.transform.position.z)):F1} m from the car, onRamp={car.Sim.Current != null} rerouting={Time.time - reroutedAt < 2.5f} eta={(car.Trip != null ? car.Trip.Eta : "")}");
+
         void StartMap()
         {
             map = new Minimap(car);
@@ -31,7 +48,12 @@ namespace SurviveI95.Game
             if ((k != null && k.mKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) MapExpanded = !MapExpanded;
             map.ZoomScale = MapExpanded ? 4f : 1f;
             map.Follow(car.transform, car.Sim.Speed, Time.deltaTime);
+            // On a ramp that isn't ours, the way back is drawn at once.
+            var on = car.Sim.CurrentJunction; if (on != lastJunction) { if (on != null && on != DestinationExit) Rerouted(); lastJunction = on; }
+            map.DrawRoute(car, DestinationExit, DestinationS);
         }
+
+        RouteJunction lastJunction;
 
         /// <summary>Draws the minimap in the given corner (it takes the corner across from the speedometer).</summary>
         void DrawMap(bool right, bool bottom)
@@ -57,7 +79,7 @@ namespace SurviveI95.Game
             Text(new Rect(cc.x - cr, cc.y - cr + 1f * s, cr * 2f, cr * 2f), "N", tiny, Ink, false);
 
             // The destination: a red dot on the map, or on the edge pointing the way when it's farther than the map shows.
-            var dest = car.Path.Center(DestinationS);
+            var dest = DestinationExit != null ? DestinationExit.road.Center(Mathf.Min(Minimap.RampStop, DestinationExit.road.Length)) : car.Path.Center(DestinationS);
             var dm = map.ToMap(dest);
             bool inside = Mathf.Abs(dm.x) < .9f && Mathf.Abs(dm.y) < .9f;
             var dp = inside ? Px(dm) : c + EdgeClamp(dm.normalized, half - 14f * s);
@@ -80,13 +102,13 @@ namespace SurviveI95.Game
             Rotated(carArrow, new Rect(you.x - aw / 2f, you.y - ah / 2f, aw, ah), you, carYaw - map.Yaw, Color.white);
 
             // The destination and how far, in a band along the bottom of the map.
-            float milesLeft = Mathf.Max(0f, DestinationS - RouteS()) / 1609.34f;
+            float milesLeft = MetersLeft() / 1609.34f;
             var band = new Rect(r.x, r.yMax - 40f * s, M, 40f * s); // taller than twice the corner radius, or the rounding eats its bottom edge
             GUI.DrawTexture(band, white, ScaleMode.StretchToFill, true, 0f, new Color(.03f, .04f, .05f, .78f), Vector4.zero, new Vector4(0f, 0f, radius, radius));
             GUI.color = DestRed; GUI.DrawTexture(new Rect(band.x + 12f * s, band.center.y - 5f * s, 10f * s, 10f * s), ring); GUI.color = keep;
             var left = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft };
             var rightAlign = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-            Text(new Rect(band.x + 30f * s, band.y, M - 110f * s, band.height), DestinationName, left, Ink, false);
+            Text(new Rect(band.x + 30f * s, band.y, M - 110f * s, band.height), Time.time - reroutedAt < 2.5f ? "REROUTING" : DestinationName, left, Time.time - reroutedAt < 2.5f ? LimitAmber : Ink, false);
             Text(new Rect(band.x, band.y, M - 12f * s, band.height), Miles(milesLeft), rightAlign, Ink, false);
 
             DrawNextExit(r, bottom);
