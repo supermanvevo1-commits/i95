@@ -385,16 +385,30 @@ References watched and measured frame by frame with their sound: The Fast and th
 
 Done when: someone sits down, hears the song, picks a person and a car without help, and has an opinion about the person by the first exit.
 
+- Title lights (creator, 2026-12-22): red and blue on the title while the song's sirens sound. Measured from the song: a yelp every 0.408 s from 7.09 s to 33.6 s and nowhere else (`GameMenu.Police.cs`). About 2.5 swaps a second; the gentle setting fades slowly instead.
+- Motorcycle falls (creator, 2026-12-22: "too floaty"): the thrown rider has muscles now (`RiderDoll.Muscles.cs`): a first grab for the road, then long and flat in a slide or tucked when knocked off, then slack. Knees and elbows are hinges, the floor stays put under the slide, and your own rider keeps their real body through the fall instead of the cut-up figure. From 55 mph: down, sliding and at rest in about 3.5 s, some 16-21 m from the bike.
+
 ## M7c People you can see (the creator, 2026-12-22)
 The motorcycle rider is a mannequin and the cars look empty. Real 3D people, seen from outside and from their own eyes, and moving for a reason. Takes in 10.7.
-- [ ] 7c.1 A 3D body for every driver, matching their portrait, with a skeleton, fingers and a face; the menu shows the 3D person instead of the drawing
-- [ ] 7c.2 In first person, your own arms and hands on the wheel in that car: hands that turn the wheel and pass over each other, and each person's own way of holding it (two hands high, two low, one over the top, one underneath, a wrist)
+- [x] 7c.1 A 3D body for every driver, matching their portrait, with a skeleton, fingers and a face; the menu shows the 3D person instead of the drawing
+  - Second look: seven drivers, the trip partner (Sam) and two motorcycle riders, built by `Tools/blender/build_people.py` from MPFB's CC0 body (30-50k triangles, 1.2-1.8 MB each). The driver page films the 3D person live, each with their own stance. First version was overexposed and cut elbows off; both fixed.
+  - Redone (creator's notes, 2026-12-22): every named driver is their own person now, with photographed skin (MakeHuman's CC0 skins and hair), wrinkles, veins and pores as relief, brows and beards of real hairs, and clothes with seams, folds, pockets, collars, zips and hoods (`Tools/blender/people_look.py`). Walt's face is as it was. The brown-jacket rider has a new body, jacket and jeans.
+- [x] 7c.2 In first person, your own arms and hands on the wheel in that car: hands that turn the wheel and pass over each other, and each person's own way of holding it (two hands high, two low, one over the top, one underneath, a wrist)
+  - Second look: nine ways of holding the wheel, chosen by character. Hands measured 0.0-0.1 cm from their mark on the rim in the sedan, sport sedan, muscle car, pickup and semi, and at full lock both ways (136 degrees) with the hands crossing and re-gripping. The semi's wheel sits below the first-person view, so its hands are only seen looking down.
 - [ ] 7c.3 The right hand to the shifter: automatic (P R N D) and manual (each gear's own place, with the clutch foot); the signal stalk, horn, and handbrake; feet on the pedals
-- [ ] 7c.4 Heads: the driver's turns with where you look and checks mirrors before a lane change; passengers look around, at you, out of the window, text, and talk with their hands. Several versions of each, so it doesn't repeat
-- [ ] 7c.5 The needs of 7b.3 acted out: the phone in the hand, the cup, the cigarette, the visor
+  - Done: the hand to the automatic lever, the signal stalk, the horn; feet on gas and brake. Not done: a manual gearbox (no car in the game has one yet), the clutch foot, the handbrake.
+- [x] 7c.4 Heads: the driver's turns with where you look and checks mirrors before a lane change; passengers look around, at you, out of the window, text, and talk with their hands. Several versions of each, so it doesn't repeat
+  - Second look: mirror and shoulder checks before a lane change; Sam rides, texts, talks with hands, looks out, holds the door, braces when scared, sleeps. Only the front passenger so far; the back seat is empty.
+- [x] 7c.5 The needs of 7b.3 acted out: the phone in the hand, the cup, the cigarette, the visor
+  - Second look: phone, cup, cigarette and visor all acted out with the right hand.
 - [ ] 7c.6 Motorcycle riders rebuilt on the same bodies, posed for the bike: tucked on a sport bike, upright on a cafe racer, feet forward on a cruiser or chopper; clutch hand and shift foot, or neither on an automatic; a foot down at a stop, a look over the shoulder
-- [ ] 7c.7 Working dashboards in every vehicle: speedometer, tachometer and fuel needles that move, seen from the driver's seat
+  - Done for the two bikes in the game: a tucked sport rider and an upright cruiser rider, yours alive (`BikeBody.cs`: throttle, brake and clutch fingers, shift toe, left foot down at a stop, hanging off in turns, one hand resting on an easy road), traffic's in the same bodies, and the falls use them cut in pieces. Second look: a thrown rider gaped at the waist (closed with rounded joints inside the body); the helmet blocked the first-person view (fixed), the first-person view now shows the clocks, mirrors and hands. Still to do: cafe racer and chopper (no such bikes yet), bikes' mirrors show plain gray.
+- [x] 7c.7 Working dashboards in every vehicle: speedometer, tachometer and fuel needles that move, seen from the driver's seat
+  - Second look: needles move in every car, and now on both motorcycles, whose dials had none (60 on the dial at 60 mph). Also fixed an older bug found here: going from a first motorcycle back to the sedan kept using the bike's removed lamps and logged errors.
+- [ ] 7c.9 The creator's own driver (from FemaleBase_Hourglass.fbx, proportions kept but for chest and hips, 17.5% smaller by volume as asked): rigged, Humanoid, two outfits that swap (`Outfit.cs`), 13 seated clips with a controller for wheel, automatic and manual shifter, head turns and idle, and a seat in every car (`Docs/NEW_DRIVER_SETUP.md`). Hands within 0.5 cm of the wheel in the sedan, muscle car and semi, and 3 cm on one side in the pickup. Left: her name, record, strengths and flaws, and a place on the driver page
 - [ ] 7c.8 People in traffic: drivers and passengers in the cars around you, simpler farther away
+  - Not started: traffic's windows are solid dark glass, so they have to become see-through first.
+  - Cost of the people so far: about 3 to 5 frames a second out of 80 (`people on|off` + `fps`).
 
 ## M7d Radio (moved up from 12.10)
 - [ ] 7d.1 A radio in each car with knobs you see the hand turn, and the display changing with the station
@@ -508,6 +522,11 @@ Steam page, itch demo, legal review (car lookalikes, music licenses), credits, l
 More interstates, ghost races, open multiplayer highways, artist and podcast partnerships on the radio.
 
 ## Ideas list
+- **Unreal remake (the creator plans to start January 13, 2027): the women's wardrobe and presence.** Direction: confident, at ease, unapologetic; women who own their age. The reference pictures are for clothes, hair and attitude only, never anyone's face, body or likeness. Saved for the remake:
+  - Outfits: emerald satin off-shoulder dress with a gathered bodice; oversized check suit with high-waisted pleated trousers; taupe suit with a white open-collar shirt and layered gold chains; structured white V-neck dress; crystal-studded halter dress; color-block polo with jeans; black tank with a pendant. Everything covers properly while seated and reaching for the wheel.
+  - Hair: big glossy waves; dense dark curls; a copper cut with bangs; a swept-back updo.
+  - Attitude: level gaze, chin slightly up, relaxed shoulders, hand on hip, an easy half smile.
+  - Use real garment models (Style3D, CLO3D), not cloth grown from the body, and Unreal's own cloth simulation. Keep models as FBX with separate pictures, so they move over.
 - Florida's Turnpike as an alternate route with toll plazas
 - School-zone speed cameras on city streets off the exits
 - A Montreal-to-Miami scenario start: Quebec plates, the long drive south

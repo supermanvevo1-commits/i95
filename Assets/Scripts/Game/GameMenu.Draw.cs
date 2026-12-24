@@ -74,7 +74,7 @@ namespace SurviveI95.Game
             if (Now == Page.Off || Event.current.type != EventType.Repaint || car.hudFontBold == null) return;
             GUI.depth = -50; spots.Clear();
             u = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f); ox = (Screen.width - 1920f * u) / 2f; oy = (Screen.height - 1080f * u) / 2f;
-            tint = Color.white; nudge = 0f; ghost = false; Backdrop();
+            tint = Color.white; nudge = 0f; ghost = false; Backdrop(); DrawPolice();
             float p = Soft ? 0f : punch * punch; var keep = GUI.matrix;
             // On a hit the page swells and shakes, and its red and blue come apart.
             float grow = 1f + .09f * p; var mid = new Vector3(Screen.width / 2f, Screen.height / 2f);
@@ -150,14 +150,14 @@ namespace SurviveI95.Game
         void DrawMode()
         {
             Logo(1400f + In(.05f, 700f), 470f, 560f);
-            string[] names = { "SINGLE PLAYER", "MULTIPLAYER", "FLASHING LIGHTS", "QUIT" };
-            string[] under = { "Pick a road, a person and something to drive", "Coming later: a friend in your passenger seat, or in the next lane", Soft ? "Gentle: no white-outs, no shaking" : "Full arcade. Turn it down if flashing bothers you", "" };
-            for (int i = 0; i < 4; i++)
+            string[] names = { "SINGLE PLAYER", "MULTIPLAYER", "FLASHING LIGHTS", "RUDE GESTURES", "QUIT" };
+            string[] under = { "Pick a road, a person and something to drive", "Coming later: a friend in your passenger seat, or in the next lane", Soft ? "Gentle: no white-outs, no shaking" : "Full arcade. Turn it down if flashing bothers you", PlayerCar.Rude ? "Q  the finger      B  the Italian one      7  cuckoo      8  loser      (1 to 6 are the friendly ones)" : "Off: only the friendly ones, 1 to 6", "" };
+            for (int i = 0; i < 5; i++)
             {
-                bool on = i == mode; float y = 210f + i * 168f - (i > 1 ? (i - 1) * 34f : 0f), x = 150f + In(i * .05f, -900f), size = i < 2 ? 100f : 60f, h = i < 2 ? 122f : 82f;
+                string label = names[i] + (i == 2 ? Soft ? ":  GENTLE" : ":  FULL" : i == 3 ? PlayerCar.Rude ? ":  ON" : ":  OFF" : ""); bool on = i == mode; float y = 210f + i * 168f - (i > 1 ? (i - 1) * 58f : 0f), x = 150f + In(i * .05f, -900f), size = i < 2 ? 100f : 60f, h = i < 2 ? 122f : 82f;
                 int me = i; Spot(120f, y - 6f, 900f, h, click => { if (mode != me) { mode = me; Moved(); } if (click) Pick(); });
-                if (on) { float push = (deniedAt > 0f && T - deniedAt < .3f) ? Mathf.Sin((T - deniedAt) * 70f) * 12f : 0f; Box(x - 40f + push, y, Wide(names[i], size) + 110f, h, i == 1 ? new Color(.45f, .47f, .5f) : Orange, 5f); x += 16f + push; }
-                Say(names[i] + (i == 2 ? Soft ? ":  GENTLE" : ":  FULL" : ""), x, y + (i < 2 ? 0f : 4f), 1200f, size, on ? Ink : i == 1 ? new Color(1f, 1f, 1f, .4f) : White, -1, false, false, on ? 0f : 3f);
+                if (on) { float push = (deniedAt > 0f && T - deniedAt < .3f) ? Mathf.Sin((T - deniedAt) * 70f) * 12f : 0f; Box(x - 40f + push, y, Wide(label, size) + 110f, h, i == 1 ? new Color(.45f, .47f, .5f) : Orange, 5f); x += 16f + push; }
+                Say(label, x, y + (i < 2 ? 0f : 4f), 1200f, size, on ? Ink : i == 1 ? new Color(1f, 1f, 1f, .4f) : White, -1, false, false, on ? 0f : 3f);
                 if (on && under[i] != "") Say(under[i], 154f, 846f, 1000f, 34f, White, -1, true, false, 2f);
             }
             Help("UP / DOWN  CHOOSE        ENTER  SELECT        ESC  BACK");
@@ -200,7 +200,7 @@ namespace SurviveI95.Game
             // Left: the face, on their own color.
             float px = In(0f, -900f); Box(-400f + px, 0f, 1070f, 1080f, c);
             if (dots != null) { GUI.color = C(new Color(0f, 0f, 0f, .2f)); GUI.DrawTextureWithTexCoords(R(-400f + px, 545f, 1070f, 535f), dots, new Rect(0f, 0f, 2f, 1f)); GUI.color = Color.white; }
-            float big = 1f + .1f * jump, fw = 760f * big, fh = 950f * big; Img(faces[d.id], 335f - fw / 2f + px - 60f * jump, 1084f - fh, fw, fh, Color.white);
+            float big = 1f + .1f * jump, fw = 760f * big, fh = 950f * big; var film = studio != null ? studio.Film : null; if (film != null) { fw = 864f * big; fh = 1080f * big; GUI.color = C(Color.white); float fx = 335f - fw / 2f + px - 60f * jump, cut = Mathf.Clamp01((670f + px - fx) / fw); GUI.DrawTextureWithTexCoords(R(fx, 1080f - fh, fw * cut, fh), film, new Rect(0f, 0f, cut, 1f), true); GUI.color = Color.white; } else Img(faces[d.id], 335f - fw / 2f + px - 60f * jump, 1084f - fh, fw, fh, Color.white);
             // Right: what's on file.
             float x = 730f + In(.05f, 900f), y = 52f; float size = 104f; while (Wide(d.name, size) > 1120f) size -= 4f;
             Say(d.name, x + 40f * jump, y, 1100f, size, White, -1, false, false, 4f);
@@ -225,7 +225,8 @@ namespace SurviveI95.Game
             for (int i = 0; i < drivers.Count; i++)
             {
                 bool on = i == driver; float bx = tx + i * (tw + 12f), up = on ? 16f : 0f; int me = i; Spot(bx, 800f, tw, 200f, click => { if (driver != me) { if (click) { driver = me; Moved(); } } else if (click) Pick(); });
-                Box(bx, 812f - up, tw, 186f + up, DriverColors[i % DriverColors.Length] * (on ? 1f : .55f)); var face = faces[drivers[i].id];
+                Box(bx, 812f - up, tw, 186f + up, DriverColors[i % DriverColors.Length] * (on ? 1f : .55f)); var still = studio != null ? studio.Still(drivers[i].id) : null; var face = still == null ? faces[drivers[i].id] : null;
+                if (still != null) { GUI.color = C(new Color(1f, 1f, 1f, on ? 1f : .6f)); float hh = 186f + up, share = tw / hh * 404f / 344f; GUI.DrawTextureWithTexCoords(R(bx, 812f - up, tw, hh), still, share <= 1f ? new Rect(.5f - share / 2f, 0f, share, 1f) : new Rect(0f, .5f - .5f / share, 1f, 1f / share)); GUI.color = Color.white; }
                 if (face != null) { GUI.color = C(new Color(1f, 1f, 1f, on ? 1f : .6f)); GUI.DrawTextureWithTexCoords(R(bx, 812f - up, tw, 186f + up), face, new Rect(.5f - .31f * tw / 172f, .3f, .62f * tw / 172f, .62f)); GUI.color = Color.white; }
                 Box(bx, 966f, tw, 34f, new Color(0f, 0f, 0f, .7f)); Say(drivers[i].@short.ToUpper(), bx, 965f, tw, 29f, on ? Yellow : White, 0); if (on) Frame(bx - 5f, 807f - up, tw + 10f, 198f + up, White, 5f);
             }
