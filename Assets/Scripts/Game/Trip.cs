@@ -10,8 +10,8 @@ namespace SurviveI95.Game
     /// <summary>
     /// A thin first trip (5b.3): a reason to go, a time you're expected, a partner who says a few lines when something
     /// happens, a destination exit, and an arrival card. A thin wallet: a budget, gas burned by the car's real tank and
-    /// mileage, and what your speeding would have cost in Florida fines (police come in M8, so for now it's "if a trooper
-    /// had clocked you"). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
+    /// mileage, and what the worst thing you did would have cost in Florida (8.1; police come later in M8, so for now it's
+    /// "if a trooper had seen you"). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
     /// </summary>
     public class Trip : MonoBehaviour
     {
@@ -52,7 +52,9 @@ namespace SurviveI95.Game
         public float Miles { get; private set; }
         public float TopMph { get; private set; }
         public int Crashes { get; private set; }
-        public float WorstOver { get; private set; } float worstMph, worstLimit, overFor;
+        float overFor;
+        TrafficManager traffic;
+        TrafficSim Law { get { if (traffic == null) traffic = GetComponent<TrafficManager>(); return traffic != null ? traffic.Sim : null; } }
         public bool Missed => missed;
         public float Elapsed => elapsed;
         public float LeaveMinutes => leaveMinutes;
@@ -86,7 +88,7 @@ namespace SurviveI95.Game
         {
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
-            Arrived = missed = false; elapsed = 0f; Miles = TopMph = WorstOver = 0f; Crashes = 0; overFor = 0f;
+            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses();
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
@@ -144,7 +146,6 @@ namespace SurviveI95.Game
             if (elapsed > 6f) Say("start");
             float limit = car.LimitMph, over = limit > 0f ? mph - limit : 0f;
             overFor = over >= 6f ? overFor + dt : 0f;
-            if (overFor > 3f && over > WorstOver) { WorstOver = over; worstMph = mph; worstLimit = limit; }
             if (over >= 25f && overFor > 3f) Say("wayover", 45f);
             else if (over >= 12f && overFor > 4f) Say("speeding", 60f);
             if (s.ImpactCount != lastImpacts)
@@ -211,21 +212,14 @@ namespace SurviveI95.Game
             LineUntil = now + 4.5f;
         }
 
-        /// <summary>What Florida would charge for the worst speeding you held for 3 seconds: the state's base fine by how far
-        /// over (s. 318.18) plus typical Broward County court costs; 50 over or 100 mph is a crime since July 2025 (court date,
-        /// up to $500 and 30 days in jail the first time).</summary>
+        /// <summary>What Florida would charge for the worst thing you did this trip (8.1, FloridaLaw).</summary>
         public string Ticket(out float dollars)
         {
-            dollars = 0f;
-            float o = WorstOver;
-            if (o < 6f) return "No ticket-worthy speeding";
-            string what = $"{worstMph:0} in a {worstLimit:0}";
-            if (o >= 50f || worstMph >= 100f) { dollars = 500f; return $"{what}: a court date, up to $500 and 30 days in jail"; }
-            dollars = o >= 30f ? 354f : o >= 20f ? 279f : o >= 15f ? 254f : o >= 10f ? 204f : 129f;
-            return $"{what}: ${dollars:0} fine";
+            dollars = 0f; var law = Law;
+            return law == null ? "Nothing to write you up for" : FloridaLaw.Summary(law.PlayerOffenses, who != null ? who.phoneTickets : 0, out dollars);
         }
 
         public string Status() => Plan == null ? "no trip" :
-            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} worstOver={WorstOver:F0} arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
+            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
     }
 }

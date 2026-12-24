@@ -118,6 +118,7 @@ namespace SurviveI95.Game
             if (Sim == null) return;
             // What other drivers can see and hear from the player.
             Sim.PlayerSignal = player.Signal; Sim.PlayerHorn = player.Honking; Sim.PlayerFlash = player.HighBeams;
+            Sim.PlayerPhone = player.Life != null && player.Life.OnPhone; // the law is watching (8.1)
             // Rush hour follows the game clock (6.5).
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
             if (dayNight != null) Sim.DayMinutes = dayNight.Minutes;

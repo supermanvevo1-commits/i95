@@ -10,6 +10,8 @@ namespace SurviveI95.Sim
     {
         public string id, name, @short, job, from, tag, reason, standing, stop, need, needName, car;
         public int age;
+        /// <summary>Texting tickets in the last five years: the next one costs more and carries points (8.1).</summary>
+        public int phoneTickets;
         public string[] record, pros, cons, ask, fed, snap, texts;
         public float hands = 1f, reflexes = 1f, nerve = 1f, luck = .5f, police = .5f, needEvery, wallet, lateMin, startFuel = .7f;
 

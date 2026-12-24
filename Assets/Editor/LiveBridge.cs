@@ -125,6 +125,14 @@ namespace SurviveI95.EditorTools
                 case "recording": return SurviveI95.EditorTools.ClipRecorder.State + " " + SurviveI95.EditorTools.ClipRecorder.LastFile;
                 case "resolvepackages": UnityEditor.PackageManager.Client.Resolve(); return "resolving packages";
                 case "mcpautostart": EditorPrefs.SetBool("MCPForUnity.AutoStartOnLoad", true); EditorPrefs.SetBool("MCPForUnity.UseHttpTransport", true); EditorUtility.RequestScriptReload(); return "MCP for Unity starts its server and connects on every editor load (reloading scripts now)";
+                case "lawbench": return LawBench.Run(); // Florida's rules against scripted traffic (8.1, no Play mode)
+                case "law": // [clear | workers on|off|auto]: what you did and its price, and what traffic did (8.1)
+                {
+                    var law = car.GetComponent<TrafficManager>().Sim;
+                    if (a.Length > 2 && a[2] == "clear") law.ClearPlayerOffenses();
+                    if (a.Length > 3 && a[2] == "workers") law.WorkersOverride = a[3] == "on" ? true : a[3] == "off" ? false : (bool?)null;
+                    return law.LawSpread();
+                }
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];

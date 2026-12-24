@@ -20,6 +20,8 @@ namespace SurviveI95.Game
         public float EyesShut { get; private set; }
         /// <summary>The visor mirror is up, not down.</summary>
         public bool LooksUp => Who != null && Who.need == "mirror";
+        /// <summary>Reading a text, whether you let them or not. Coffee, a smoke or the mirror don't count.</summary>
+        public bool OnPhone => Mind != null && Mind.Busy > 0f && Who.need == "phone";
         public bool Horn => Mind != null && Mind.Horn;
         /// <summary>The message on the phone: who it's from, and what it says.</summary>
         public string TextFrom { get; private set; } = "";

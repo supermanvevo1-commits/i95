@@ -108,6 +108,8 @@ namespace SurviveI95.Sim
         internal float StartWait = -1f;
         /// <summary>Drifting out of the lane toward the edge (+1 right, -1 left) until the rumble strip wakes them.</summary>
         internal int RunOff, SeenObject, LastObject;
+        /// <summary>What the law checks remember about this driver (8.1).</summary>
+        internal TrafficSim.LawWatch Law;
 
         public bool Changing => ChangeDuration > 0f && ChangeTime < ChangeDuration;
         public int PaintIndex => Paint;
@@ -431,6 +433,7 @@ namespace SurviveI95.Sim
             }
             foreach (var c in Cars) Move(c, dt);
             Collide();
+            StepLaw(dt, car);
         }
 
         // --------------------------------------------------------------- driving decisions

@@ -80,6 +80,7 @@ namespace SurviveI95.Sim
             string which = z.Side > 0 ? "LEFT" : "RIGHT";
             Device(RoadObjectKind.Sign, z.Start - 460f, hw + 3.45f, "ROAD\nWORK\nAHEAD");
             Device(RoadObjectKind.Sign, z.Start - 300f, signLat, $"{which}\nLANE\nCLOSED\nAHEAD");
+            Device(RoadObjectKind.Sign, z.Start - 230f, hw + 3.45f, "SPEEDING\nFINES\nDOUBLED\nWHEN\nWORKERS\nPRESENT").Dir = 0; // the law only doubles them where a sign says so (8.1)
             Device(RoadObjectKind.Sign, z.LimitFrom, hw + 3.45f, $"WORK ZONE\nSPEED\nLIMIT\n{slow:F0}").Dir = 0; // a white limit sign, not a diamond
             Device(RoadObjectKind.Sign, z.End + 150f, hw + 3.45f, "END\nROAD WORK").Dir = 0;
             float taperGap = posted * .3048f, alongGap = 2f * taperGap;
