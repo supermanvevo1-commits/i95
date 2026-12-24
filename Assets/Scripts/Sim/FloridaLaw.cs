@@ -17,6 +17,8 @@ namespace SurviveI95.Sim
         /// <summary>Lane splitting: how much faster than the cars on each side, mph.</summary>
         public float FasterBy;
         public bool WorkZone, Workers;
+        /// <summary>Already dealt with at a stop (8.5).</summary>
+        public bool Cited;
         /// <summary>Whole mph over the limit, as a radar shows it.</summary>
         public int Over => Mathf.FloorToInt(Mph - Limit + .05f);
     }
@@ -38,9 +40,10 @@ namespace SurviveI95.Sim
         public static string Summary(System.Collections.Generic.IList<Offense> did, int phoneTicketsBefore, out float dollars)
         {
             dollars = 0f;
-            Charge worst = default; bool any = false;
+            Charge worst = default; bool any = false; int cited = 0;
             foreach (var o in did)
             {
+                if (o.Cited) { cited++; continue; }
                 var c = Of(o, phoneTicketsBefore);
                 if (!any || c.Crime && !worst.Crime || c.Crime == worst.Crime && c.Dollars > worst.Dollars) { worst = c; any = true; }
             }
@@ -48,7 +51,7 @@ namespace SurviveI95.Sim
             dollars = worst.Dollars;
             string points = worst.Points == 0 ? "no points" : worst.Points + " points";
             string line = worst.What + (worst.Crime ? $": a crime, up to ${worst.Dollars} and 30 days in jail" : worst.Court ? $": court, about ${worst.Dollars} and {points}" : $": ${worst.Dollars}, {points}");
-            return did.Count > 1 ? $"{line}  +{did.Count - 1} more" : line;
+            return did.Count - cited > 1 ? $"{line}  +{did.Count - cited - 1} more" : line;
         }
 
         static int BaseFine(int over) => over >= 30 ? 250 : over >= 20 ? 175 : over >= 15 ? 150 : over >= 10 ? 100 : 25;

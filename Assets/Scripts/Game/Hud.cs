@@ -265,6 +265,7 @@ namespace SurviveI95.Game
             DrawCard();
             DrawTrip();
             DrawDriver();
+            DrawStop();
 
             // Center messages: short confirmations, looking back, and a disabled car.
             if (car.FlashText != null)

@@ -72,6 +72,10 @@ namespace SurviveI95.Game
         public DriverLife Life { get; private set; }
         /// <summary>The menu is up (7b.1): it has the keys and the camera, and a bot drives.</summary>
         [NonSerialized] public bool InMenu;
+        TrafficManager trafficHere; PoliceView police;
+        public TrafficManager Traffic => trafficHere != null ? trafficHere : trafficHere = GetComponent<TrafficManager>();
+        /// <summary>A trooper is waiting for an answer: the d-pad picks one instead of signaling or setting the cruise (8.5).</summary>
+        bool Answering { get { if (police == null) police = GetComponent<PoliceView>(); return police != null && police.Answering; } }
         /// <summary>The paint picked in the garage (7b.4), or null for the color the model came in.</summary>
         public Color? Paint { get; private set; }
         public void SetPaint(Color? c) { Paint = c; CarPaint.Apply(transform, c); }
@@ -150,8 +154,8 @@ namespace SurviveI95.Game
         // X (Square) flashes the high beams, B (Circle) hazards.
         void UpdateSignals(Keyboard k, Gamepad pad)
         {
-            bool left = (k != null && k.zKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalLeft);
-            bool rightSig = (k != null && k.xKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalRight);
+            bool left = (k != null && k.zKey.wasPressedThisFrame) || (pad != null && !Answering && pad.dpad.left.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalLeft);
+            bool rightSig = (k != null && k.xKey.wasPressedThisFrame) || (pad != null && !Answering && pad.dpad.right.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalRight);
             if (left) SetSignal(Signal == -1 ? 0 : -1);
             if (rightSig) SetSignal(Signal == 1 ? 0 : 1);
             // Cancels itself once the lane change is done, or after a while, like a real stalk.
@@ -264,7 +268,7 @@ namespace SurviveI95.Game
                     else if (cruiseSet > 4f) { cruiseOn = true; cruiseI = .3f; Flash("Cruise resumed " + Mathf.RoundToInt(cruiseSet * DriveSim.MetersPerSecondToMph) + " mph"); }
                 }
             }
-            if (pad != null)
+            if (pad != null && !Answering)
             {
                 if (pad.dpad.up.wasPressedThisFrame) ScrollCruise(1);
                 if (pad.dpad.down.wasPressedThisFrame) ScrollCruise(-1);

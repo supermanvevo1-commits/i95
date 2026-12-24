@@ -79,7 +79,7 @@ namespace SurviveI95.Sim
             FindStopped();
             foreach (var c in Cars)
             {
-                if (c.Wrecked || c.PullingOver) { c.Law = null; continue; }
+                if (c.Wrecked || c.PullingOver || c.Police != null) { c.Law = null; continue; }
                 Watch(c.Law ??= new LawWatch(), new Seen { Car = c, S = c.S, Lateral = c.Lateral, Speed = c.Speed, HalfLength = c.Length / 2f, HalfWidth = c.Width / 2f, Phone = c.OnPhone, Bike = IsBike(c) }, dt);
             }
             // On an exit road there's no posted limit yet and no lanes to share.
@@ -175,7 +175,7 @@ namespace SurviveI95.Sim
             }
             foreach (var c in Cars)
             {
-                if (c.Speed > 1f || !c.Hazards || !c.Wrecked && !c.PullingOver) continue;
+                if (c.Speed > 1f || !c.Hazards || !c.Wrecked && !c.PullingOver && c.Police == null) continue;
                 bool mowing = false; foreach (var r in Roadside) if (r.Truck == c && r.Kind == RoadsideKind.Mowing) mowing = true;
                 if (!mowing) Add(c, c.S, c.Lateral, c.Width / 2f);
             }

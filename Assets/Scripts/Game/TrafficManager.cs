@@ -46,7 +46,7 @@ namespace SurviveI95.Game
         readonly Dictionary<string, TrafficModels.Set> sets = new Dictionary<string, TrafficModels.Set>();
         readonly Dictionary<string, Stack<View>> free = new Dictionary<string, Stack<View>>();
         Material[][] paintMaterials, phoneMaterials;
-        Material[] taxi, taxiPhone;
+        Material[] taxi, taxiPhone, trooper;
         Material amber, red, white, tailGlow, lowGlow;
         DayNight dayNight; readonly Light[] beams = new Light[10];
         AudioClip carHorn, carHornLong, airHorn, airHornLong;
@@ -64,9 +64,10 @@ namespace SurviveI95.Game
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
             // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
-            var trip = GetComponent<Trip>(); if (trip != null) Sim.TollCharged = trip.PayToll;
+            var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; }
             if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
             if (GetComponent<FireView>() == null) gameObject.AddComponent<FireView>();
+            if (GetComponent<PoliceView>() == null) gameObject.AddComponent<PoliceView>();
             MakeMaterials();
             // Build every model up front: making one mid-drive would show up as a hitch.
             foreach (var row in chapter.mix)
@@ -107,6 +108,7 @@ namespace SurviveI95.Game
                 var paint = Surface(lit, Paints[i], .62f, .1f);
                 paintMaterials[i] = Set(paint, glass); phoneMaterials[i] = Set(paint, phoneGlass);
             }
+            trooper = Set(Surface(lit, new Color(.022f, .022f, .025f), .7f, .1f), glass); // the highway patrol's black (8.2)
             var taxiPaint = Surface(lit, new Color(.85f, .55f, .03f), .62f, .1f);
             taxi = Set(taxiPaint, glass); taxiPhone = Set(taxiPaint, phoneGlass);
             amber = Glow(CarLamps.Amber); red = Glow(CarLamps.Red); white = Glow(CarLamps.White); // the same lit colors as the player car
@@ -119,6 +121,7 @@ namespace SurviveI95.Game
             // What other drivers can see and hear from the player.
             Sim.PlayerSignal = player.Signal; Sim.PlayerHorn = player.Honking; Sim.PlayerFlash = player.HighBeams;
             Sim.PlayerPhone = player.Life != null && player.Life.OnPhone; // the law is watching (8.1)
+            Sim.PlayerSheet = player.Life != null ? player.Life.Who : null; Sim.PlayerCash = player.Trip != null && player.Trip.Plan != null ? player.Trip.Money : 100f; // for the talk at a stop (8.5)
             // Rush hour follows the game clock (6.5).
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
             if (dayNight != null) Sim.DayMinutes = dayNight.Minutes;
@@ -143,7 +146,7 @@ namespace SurviveI95.Game
         }
 
         Material[] MaterialsFor(TrafficCar c, bool phone) =>
-            c.Def.id == "taxi" ? (phone ? taxiPhone : taxi) : (phone ? phoneMaterials : paintMaterials)[c.PaintIndex % paintMaterials.Length];
+            c.Police != null ? trooper : c.Def.id == "taxi" ? (phone ? taxiPhone : taxi) : (phone ? phoneMaterials : paintMaterials)[c.PaintIndex % paintMaterials.Length];
 
         View Make(TrafficCar c)
         {
@@ -479,8 +482,8 @@ namespace SurviveI95.Game
 
         void Batch(TrafficCar c, Vector3 pos, Quaternion rot, bool night)
         {
-            if (!farCars.TryGetValue(c.Def, out var row)) farCars[c.Def] = row = new FarBatch[Paints.Length + 1];
-            int k = c.Def.id == "taxi" ? Paints.Length : Tone(c.PaintIndex % Paints.Length);
+            if (!farCars.TryGetValue(c.Def, out var row)) farCars[c.Def] = row = new FarBatch[Paints.Length + 2];
+            int k = c.Police != null ? Paints.Length + 1 : c.Def.id == "taxi" ? Paints.Length : Tone(c.PaintIndex % Paints.Length);
             var b = row[k] ??= new FarBatch { Mesh = TwoPart(c.Def.id), Mats = new[] { MaterialsFor(c, false)[0], paintMaterials[0][2] } };
             var m = Matrix4x4.TRS(pos, rot, Vector3.one);
             b.At.Add(m);

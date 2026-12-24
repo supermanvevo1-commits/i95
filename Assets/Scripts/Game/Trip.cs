@@ -10,8 +10,8 @@ namespace SurviveI95.Game
     /// <summary>
     /// A thin first trip (5b.3): a reason to go, a time you're expected, a partner who says a few lines when something
     /// happens, a destination exit, and an arrival card. A thin wallet: a budget, gas burned by the car's real tank and
-    /// mileage, and what the worst thing you did would have cost in Florida (8.1; police come later in M8, so for now it's
-    /// "if a trooper had seen you"). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
+    /// mileage, and what the worst thing you did would have cost in Florida (8.1), or
+    /// what the stops you did get came to (8.5). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
     /// </summary>
     public class Trip : MonoBehaviour
     {
@@ -42,10 +42,32 @@ namespace SurviveI95.Game
         public float GallonsUsed { get; private set; }
         public float TankGal => car.Sim.Car.tankGal > 0f ? car.Sim.Car.tankGal : 15f;
         public float FuelFraction => Mathf.Clamp01(Gallons / TankGal);
-        public float Money => (who != null ? who.wallet : Plan.budget) - GallonsUsed * Plan.gasPrice - Tolls;
+        public float Money => (who != null ? who.wallet : Plan.budget) - GallonsUsed * Plan.gasPrice - Tolls - Fines;
         /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
         public float Tolls { get; private set; }
         public void PayToll(float amount) => Tolls += amount;
+        /// <summary>Tickets, and cash that went into a trooper's pocket (8.6). They come out of what you have, now rather than in 30 days.</summary>
+        public float Fines { get; private set; }
+        /// <summary>Every stop this trip and how it ended.</summary>
+        public readonly List<StopResult> Stops = new List<StopResult>();
+        /// <summary>You're not arriving: you were arrested.</summary>
+        public bool Busted { get; private set; }
+        public void Stopped(StopResult r)
+        {
+            Stops.Add(r); Fines += r.Dollars + r.Bribe;
+            elapsed += Mathf.Max(0f, r.Minutes - 1f) * 60f; // a real stop takes 7 to 18 minutes; about one has gone by on screen
+            if (r.Verdict == StopVerdict.Arrest) bustAt = Time.time + 5f; // time to read what they said
+        }
+        float bustAt = -1f; bool pulledSaid;
+        /// <summary>The stop that cost the most, for the card.</summary>
+        public string StopLine
+        {
+            get
+            {
+                StopResult worst = null; foreach (var r in Stops) if (worst == null || r.Verdict > worst.Verdict || r.Verdict == worst.Verdict && r.Dollars > worst.Dollars) worst = r;
+                return worst == null ? "" : worst.Line + (Stops.Count > 1 ? $"  ·  {Stops.Count} stops" : "");
+            }
+        }
         public bool Arrived { get; private set; }
         public float ArriveMinutes { get; private set; }
         public string Line { get; private set; } public float LineUntil { get; private set; }
@@ -88,7 +110,7 @@ namespace SurviveI95.Game
         {
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
-            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses();
+            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; Stops.Clear(); Busted = false; bustAt = -1f; pulledSaid = false;
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
@@ -124,8 +146,9 @@ namespace SurviveI95.Game
         void Update()
         {
             if (Plan == null || car.InMenu) return;
-            if (Hold) { BurnFuel(Time.deltaTime, Mathf.Abs(car.Sim.Speed)); return; }
             var k = Keyboard.current;
+            if (bustAt > 0f && Time.time > bustAt) { bustAt = -1f; Busted = Arrived = true; ArriveMinutes = elapsed / 60f; Line = null; }
+            if (Hold && !Arrived) { BurnFuel(Time.deltaTime, Mathf.Abs(car.Sim.Speed)); return; }
             if (Arrived)
             {
                 if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) { countyDone = exitSoonDone = lowFuelDone = lateDone = false; Begin(); }
@@ -154,6 +177,8 @@ namespace SurviveI95.Game
                 if (s.LastImpact > 3f) { Crashes++; Say("crash", 20f, true); }
             }
             else if (s.LongAccel < -7f && v > 10f) Say("hardbrake", 40f);
+            var law = Law; bool lit = law != null && law.Stop == StopPhase.PullOver && law.StopUnit != null && law.StopUnit.Lights;
+            if (lit && !pulledSaid) { pulledSaid = true; Say("pulledover", 0f, true); } else if (!lit) pulledSaid = false;
             if (!countyDone && routeS > 25300f) { countyDone = true; Say("county", 0f, true); }
             if (dest != null && !exitSoonDone && s.Current == null && dest.divergeS - s.S < 3200f && dest.divergeS > s.S) { exitSoonDone = true; Say("exitsoon", 0f, true); }
             if (!lowFuelDone && FuelFraction < .125f) { lowFuelDone = true; Say("lowfuel", 0f, true); }
@@ -220,6 +245,6 @@ namespace SurviveI95.Game
         }
 
         public string Status() => Plan == null ? "no trip" :
-            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
+            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} fines={Fines:F0} stops={Stops.Count} busted={Busted} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
     }
 }

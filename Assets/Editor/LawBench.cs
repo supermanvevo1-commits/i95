@@ -33,7 +33,7 @@ namespace SurviveI95.EditorTools
             {
                 Path = RoutePath.Load("miami_ftl"); defs = GameData.LoadVehicles();
                 var chapter = GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida");
-                Sim = new TrafficSim(Path, defs, chapter, 5) { Target = 0, IncidentsPerHour = 0f, MowingPerHour = 0f, TowsPerHour = 0f, OncomingTarget = 0, WorkersOverride = false };
+                Sim = new TrafficSim(Path, defs, chapter, 5) { Target = 0, IncidentsPerHour = 0f, MowingPerHour = 0f, TowsPerHour = 0f, PolicePerHour = 0f, OncomingTarget = 0, WorkersOverride = false };
                 Car = new DriveSim(CarHandling.All().Find(c => c.id == car)); Car.Reset(Path, s);
                 Sim.Step(Dt, Car); // the first step clears the window, so cars go in after it
             }

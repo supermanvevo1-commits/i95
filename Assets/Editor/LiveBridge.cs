@@ -126,6 +126,17 @@ namespace SurviveI95.EditorTools
                 case "resolvepackages": UnityEditor.PackageManager.Client.Resolve(); return "resolving packages";
                 case "mcpautostart": EditorPrefs.SetBool("MCPForUnity.AutoStartOnLoad", true); EditorPrefs.SetBool("MCPForUnity.UseHttpTransport", true); EditorUtility.RequestScriptReload(); return "MCP for Unity starts its server and connects on every editor load (reloading scripts now)";
                 case "lawbench": return LawBench.Run(); // Florida's rules against scripted traffic (8.1, no Play mode)
+                case "policebench": return PoliceBench.Run(); // troopers and stops against the real road and traffic (8.2-8.6, no Play mode)
+                case "police": // [hiding|patrol|stopped [m ahead] | pullme | answer 1-4 | rate <per hour> | clear]: troopers and your stop
+                {
+                    var cops = car.GetComponent<TrafficManager>().Sim; string how = a.Length > 2 ? a[2] : "";
+                    if (how == "pullme") return cops.PullPlayerOver();
+                    if (how == "answer" && a.Length > 3) cops.AnswerOfficer(int.Parse(a[3]) - 1);
+                    else if (how == "rate" && a.Length > 3) cops.PolicePerHour = F(a, 3);
+                    else if (how == "clear") cops.ClearPolice();
+                    else if (Enum.TryParse<PoliceState>(how, true, out var state) && state != PoliceState.Chase) return cops.BringTrooper(state, car.Sim.S + (a.Length > 3 ? F(a, 3) : 500f));
+                    return cops.PoliceSpread();
+                }
                 case "law": // [clear | workers on|off|auto]: what you did and its price, and what traffic did (8.1)
                 {
                     var law = car.GetComponent<TrafficManager>().Sim;
