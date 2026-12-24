@@ -10,8 +10,8 @@ namespace SurviveI95.Game
     /// <summary>
     /// A thin first trip (5b.3): a reason to go, a time you're expected, a partner who says a few lines when something
     /// happens, a destination exit, and an arrival card. A thin wallet: a budget, gas burned by the car's real tank and
-    /// mileage, and what your speeding would have cost in Florida fines (police come in M8, so for now it's "if a trooper
-    /// had clocked you"). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
+    /// mileage, and what the worst thing you did would have cost in Florida (8.1), or
+    /// what the stops you did get came to (8.5). The full economy is M9. Trips and the partner's lines are in Resources/Data/trips.json.
     /// </summary>
     public class Trip : MonoBehaviour
     {
@@ -42,17 +42,56 @@ namespace SurviveI95.Game
         public float GallonsUsed { get; private set; }
         public float TankGal => car.Sim.Car.tankGal > 0f ? car.Sim.Car.tankGal : 15f;
         public float FuelFraction => Mathf.Clamp01(Gallons / TankGal);
-        public float Money => (who != null ? who.wallet : Plan.budget) - GallonsUsed * Plan.gasPrice - Tolls;
+        public float Money => (who != null ? who.wallet : Plan.budget) + Extra - FuelPaid - Tolls - Fines - (Arrived && !CompanyFuel ? Mathf.Max(0f, GallonsUsed - Filled) * Plan.gasPrice : 0f);
+        /// <summary>Money leaves at the pump, and whatever the tank is short of at the end is counted on arrival (10.5d). Extra: earned
+        /// less spent at the counter.</summary>
+        public float Extra { get; private set; } public float FuelPaid { get; private set; } public float Filled { get; private set; }
+        /// <summary>Driving for a company: it pays for the fuel, and you don't see the bill.</summary>
+        [NonSerialized] public bool CompanyFuel;
+        public void Earn(float dollars) => Extra += dollars;
+        /// <summary>The yard tops the truck up between loads.</summary>
+        public void Refuel(float share) => Gallons = Mathf.Max(Gallons, TankGal * share);
+        /// <summary>Puts gas in at the pump. False when the tank is full or the money's gone.</summary>
+        public bool Fill(float gallons, float price)
+        {
+            float g = Mathf.Min(gallons, TankGal - Gallons); if (!CompanyFuel) g = Mathf.Min(g, Mathf.Max(0f, Money) / price);
+            if (g < .0005f) return false;
+            Gallons += g; Filled += g; if (!CompanyFuel) FuelPaid += g * price; if (Gallons > .05f) car.OutOfGas = false; return true;
+        }
         /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
         public float Tolls { get; private set; }
         public void PayToll(float amount) => Tolls += amount;
+        /// <summary>Tickets, and cash that went into a trooper's pocket (8.6). They come out of what you have, now rather than in 30 days.</summary>
+        public float Fines { get; private set; }
+        /// <summary>Every stop this trip and how it ended.</summary>
+        public readonly List<StopResult> Stops = new List<StopResult>();
+        /// <summary>You're not arriving: you were arrested.</summary>
+        public bool Busted { get; private set; }
+        public void Stopped(StopResult r)
+        {
+            Stops.Add(r); Fines += r.Dollars + r.Bribe;
+            elapsed += Mathf.Max(0f, r.Minutes - 1f) * 60f; // a real stop takes 7 to 18 minutes; about one has gone by on screen
+            if (r.Verdict == StopVerdict.Arrest) bustAt = Time.time + 5f; // time to read what they said
+        }
+        float bustAt = -1f; bool pulledSaid;
+        /// <summary>The stop that cost the most, for the card.</summary>
+        public string StopLine
+        {
+            get
+            {
+                StopResult worst = null; foreach (var r in Stops) if (worst == null || r.Verdict > worst.Verdict || r.Verdict == worst.Verdict && r.Dollars > worst.Dollars) worst = r;
+                return worst == null ? "" : worst.Line + (Stops.Count > 1 ? $"  ·  {Stops.Count} stops" : "");
+            }
+        }
         public bool Arrived { get; private set; }
         public float ArriveMinutes { get; private set; }
         public string Line { get; private set; } public float LineUntil { get; private set; }
         public float Miles { get; private set; }
         public float TopMph { get; private set; }
         public int Crashes { get; private set; }
-        public float WorstOver { get; private set; } float worstMph, worstLimit, overFor;
+        float overFor;
+        TrafficManager traffic;
+        TrafficSim Law { get { if (traffic == null) traffic = GetComponent<TrafficManager>(); return traffic != null ? traffic.Sim : null; } }
         public bool Missed => missed;
         public float Elapsed => elapsed;
         public float LeaveMinutes => leaveMinutes;
@@ -86,14 +125,14 @@ namespace SurviveI95.Game
         {
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
-            Arrived = missed = false; elapsed = 0f; Miles = TopMph = WorstOver = 0f; Crashes = 0; overFor = 0f;
+            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; Stops.Clear(); Busted = false; bustAt = -1f; pulledSaid = false;
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
-            Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = 0f; car.OutOfGas = false;
+            Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = Extra = FuelPaid = Filled = 0f; CompanyFuel = false; car.OutOfGas = false;
             said.Clear(); lastSaid = -99f; Line = null; lastImpacts = car.Sim.ImpactCount; lastS = car.Sim.S;
             dest = FindExit(Plan.exit, 0f);
-            Aim();
+            Aim(); if (car.Phone != null) car.Phone.Begin(); // everyone in it starts over too (M7e)
         }
 
         // The ramp built at a numbered exit (or the first ramp after a point, once you've missed yours).
@@ -122,8 +161,9 @@ namespace SurviveI95.Game
         void Update()
         {
             if (Plan == null || car.InMenu) return;
-            if (Hold) { BurnFuel(Time.deltaTime, Mathf.Abs(car.Sim.Speed)); return; }
             var k = Keyboard.current;
+            if (bustAt > 0f && Time.time > bustAt) { bustAt = -1f; Busted = Arrived = true; ArriveMinutes = elapsed / 60f; Line = null; }
+            if (Hold && !Arrived) { BurnFuel(Time.deltaTime, Mathf.Abs(car.Sim.Speed)); return; }
             if (Arrived)
             {
                 if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) { countyDone = exitSoonDone = lowFuelDone = lateDone = false; Begin(); }
@@ -132,7 +172,7 @@ namespace SurviveI95.Game
             float dt = Time.deltaTime; var s = car.Sim;
             elapsed += dt;
             float v = Mathf.Abs(s.Speed), mph = v * DriveSim.MetersPerSecondToMph;
-            float routeS = s.Current == null ? s.S : s.CurrentJunction.divergeS + s.S;
+            float routeS = s.RouteS;
             float moved = Mathf.Abs(s.S - lastS); if (moved < 60f) Miles += moved / 1609.34f; lastS = s.S;
             TopMph = Mathf.Max(TopMph, mph);
             BurnFuel(dt, v);
@@ -144,7 +184,6 @@ namespace SurviveI95.Game
             if (elapsed > 6f) Say("start");
             float limit = car.LimitMph, over = limit > 0f ? mph - limit : 0f;
             overFor = over >= 6f ? overFor + dt : 0f;
-            if (overFor > 3f && over > WorstOver) { WorstOver = over; worstMph = mph; worstLimit = limit; }
             if (over >= 25f && overFor > 3f) Say("wayover", 45f);
             else if (over >= 12f && overFor > 4f) Say("speeding", 60f);
             if (s.ImpactCount != lastImpacts)
@@ -153,6 +192,8 @@ namespace SurviveI95.Game
                 if (s.LastImpact > 3f) { Crashes++; Say("crash", 20f, true); }
             }
             else if (s.LongAccel < -7f && v > 10f) Say("hardbrake", 40f);
+            var law = Law; bool lit = law != null && law.Stop == StopPhase.PullOver && law.StopUnit != null && law.StopUnit.Lights;
+            if (lit && !pulledSaid) { pulledSaid = true; Say("pulledover", 0f, true); } else if (!lit) pulledSaid = false;
             if (!countyDone && routeS > 25300f) { countyDone = true; Say("county", 0f, true); }
             if (dest != null && !exitSoonDone && s.Current == null && dest.divergeS - s.S < 3200f && dest.divergeS > s.S) { exitSoonDone = true; Say("exitsoon", 0f, true); }
             if (!lowFuelDone && FuelFraction < .125f) { lowFuelDone = true; Say("lowfuel", 0f, true); }
@@ -167,7 +208,7 @@ namespace SurviveI95.Game
                 if (next != null) { missed = true; dest = next; Aim(); car.Hud.Rerouted(); Say("missed", 0f, true); }
             }
             // Arrived: well along the destination's ramp.
-            if (dest != null && s.Current != null && s.CurrentJunction == dest && s.S > 300f)
+            if (dest != null && s.Current != null && s.CurrentJunction == dest && !s.InLot && s.S > 300f)
             {
                 Arrived = true; ArriveMinutes = elapsed / 60f;
                 float late = MinutesLate;
@@ -211,21 +252,14 @@ namespace SurviveI95.Game
             LineUntil = now + 4.5f;
         }
 
-        /// <summary>What Florida would charge for the worst speeding you held for 3 seconds: the state's base fine by how far
-        /// over (s. 318.18) plus typical Broward County court costs; 50 over or 100 mph is a crime since July 2025 (court date,
-        /// up to $500 and 30 days in jail the first time).</summary>
+        /// <summary>What Florida would charge for the worst thing you did this trip (8.1, FloridaLaw).</summary>
         public string Ticket(out float dollars)
         {
-            dollars = 0f;
-            float o = WorstOver;
-            if (o < 6f) return "No ticket-worthy speeding";
-            string what = $"{worstMph:0} in a {worstLimit:0}";
-            if (o >= 50f || worstMph >= 100f) { dollars = 500f; return $"{what}: a court date, up to $500 and 30 days in jail"; }
-            dollars = o >= 30f ? 354f : o >= 20f ? 279f : o >= 15f ? 254f : o >= 10f ? 204f : 129f;
-            return $"{what}: ${dollars:0} fine";
+            dollars = 0f; var law = Law;
+            return law == null ? "Nothing to write you up for" : FloridaLaw.Summary(law.PlayerOffenses, who != null ? who.phoneTickets : 0, out dollars);
         }
 
         public string Status() => Plan == null ? "no trip" :
-            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} worstOver={WorstOver:F0} arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
+            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} fines={Fines:F0} stops={Stops.Count} busted={Busted} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
     }
 }

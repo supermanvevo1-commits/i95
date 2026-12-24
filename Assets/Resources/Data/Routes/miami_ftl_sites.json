@@ -1,0 +1,9 @@
+{
+  "note": "Places beside the exits you can pull into (10.5d): truck yards and gas stations. nearS: the exit's split, in meters along the route. at: how far along that exit's road the place begins. length runs along the exit road, depth away from it. Each spot was picked from the map data (buildings, water, rail) as empty land, so nothing has to be torn down.",
+  "sites": [
+    { "id": "miami_yard", "kind": "yard", "name": "MIAMI FREIGHT YARD", "street": "Airport Expy, Exit 4B", "nearS": 5676, "at": 380, "length": 120, "depth": 95 },
+    { "id": "ives_gas", "kind": "station", "name": "GATOR GAS", "street": "Ives Dairy Rd, Exit 16", "nearS": 24222, "at": 220, "length": 100, "depth": 60 },
+    { "id": "port_yard", "kind": "yard", "name": "PORT EVERGLADES CARGO", "street": "Port Everglades, Exit 24", "nearS": 37446, "at": 280, "length": 120, "depth": 95 },
+    { "id": "broward_yard", "kind": "yard", "name": "BROWARD DISTRIBUTION", "street": "Broward Blvd, Exit 27", "nearS": 41262, "at": 250, "length": 120, "depth": 90 }
+  ]
+}

@@ -71,6 +71,9 @@ namespace SurviveI95.Sim
         /// a sport bike about 52, a cruiser about 31), and how quickly a rider can roll it over in a hurry (degrees a second).</summary>
         public float maxLean, leanRate;
 
+        /// <summary>A sheet of its own to change: a truck with another load on (10.5d).</summary>
+        public CarHandling Copy() => (CarHandling)MemberwiseClone();
+
         /// <summary>Every vehicle's sheet, for the stats bench.</summary>
         public static List<CarHandling> All()
         {
@@ -99,6 +102,9 @@ namespace SurviveI95.Sim
         public const float MetersPerSecondToMph = 2.23694f;
         const float G = 9.81f, RightShoulder = 3.05f, LeftShoulder = 1.3f, WorldEdge = 640f;
         const float MaxWheelAngle = 0.6f, SteerSpeedRef = 13f;
+        /// <summary>A highway tractor's front wheels turn further than a car's, about 48 degrees, which is how it gets around a
+        /// yard (10.5d). Only at a crawl: from 15 mph it's the same steering as before.</summary>
+        float WheelLock => Rig != null && TrailerModel && Car.mass > 15000f ? Mathf.Lerp(.84f, MaxWheelAngle, (Mathf.Abs(Speed) - 3f) / 3.7f) : MaxWheelAngle;
         const int Substeps = 4;
 
         public CarHandling Car { get; private set; }
@@ -197,6 +203,7 @@ namespace SurviveI95.Sim
             if (Car.rolloverG <= 0f || flying) { RollRisk = 0f; return; }
             float ay = Mathf.Abs(LateralAccel);
             if (Rig != null && TrailerModel) ay = Mathf.Max(ay, Mathf.Abs(Rig.LateralAccel));
+            ay = TippingPull(ay);
             RollRisk = ay / (Car.rolloverG * G);
             if (RolledOver) return;
             rollTimer = RollRisk > 1f ? rollTimer + dt : Mathf.Max(0f, rollTimer - dt * 2f);
@@ -280,7 +287,7 @@ namespace SurviveI95.Sim
             throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
-            ResetRoad(); ResetBike();
+            ResetRoad(); ResetBike(); ResetLoad();
             Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
         }
@@ -393,15 +400,16 @@ namespace SurviveI95.Sim
             float half = path.HalfWidth(S);
             OffRoad = Lateral > half + RightShoulder || Lateral < -half - LeftShoulder;
             float edge = Mathf.Abs(Lateral) - half + 0.9f;
-            OnRumble = !OffRoad && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
+            OnRumble = !OffRoad && !InLot && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
             float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
-            float before = Speed, sBefore = S, latBefore = Lateral;
+            float before = Speed, sBefore = S, latBefore = Lateral; var poseBefore = PoseNow();
             int impactsBefore = ImpactCount;
 
             // A leaned bike's tires are busy cornering (7.5). A gentle squeeze gets what the turn leaves (the friction circle);
             // a hard grab takes more than that, as hands do (no cornering ABS), and the turn loses what the brake takes.
             float along = IsBike ? Mathf.Lerp(Mathf.Sqrt(Mathf.Max(.04f, 1f - Mathf.Pow(Mathf.Min(1f, Mathf.Abs(LateralAccel) / Mathf.Max(.1f, mu * G)), 2f))), 1f, .45f * Mathf.Clamp01(input.Brake)) : 1f;
             UpdateSpeed(input, mu * G * along, dt);
+            StepSurge(before, dt);
             if (Speed < -0.25f) Gear = 'R';
             else if (input.Throttle > 0.02f && Speed > -0.25f) Gear = 'D';
 
@@ -424,7 +432,9 @@ namespace SurviveI95.Sim
             StepRollover(dt);
             StepRoad(path, sBefore, latBefore, dt);
             ApplyLimits(path);
-            CheckJunctions(mainRoad);
+            if (Current == null || !InLot) CheckJunctions(mainRoad);
+            CheckLots();
+            StepLotSolids(poseBefore);
             StepVertical(dt);
             Ceiling(Current ?? mainRoad);
             // A bike that hits a wall or something in the road harder than a nudge goes down (7.5).
@@ -584,7 +594,10 @@ namespace SurviveI95.Sim
             float coast = drag + (powered && Gear == 'D' ? EngineBraking : 0f);
             float a = -Mathf.Sign(Speed) * coast;
             if (RolledOver) { float slide = Mathf.Sign(Speed) * 6f * dt; Speed = Mathf.Abs(slide) >= Mathf.Abs(Speed) ? 0f : Speed - slide; return; } // grinding along on its side, about 0.6 g
+            // A rig crawling with no pedal down stops: in its low gears the diesel holds it, forward or back (10.5d).
+            if (Articulated && !throttle && !brake && Mathf.Abs(Speed) < RigReverseTop) a -= Mathf.Sign(Speed) * .9f;
             if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * brakeNow - coast;
+            else if (brake && Articulated) a = Speed > -RigReverseTop * input.Brake ? -RigReversePull : 0f; // a truck backs up at a walk
             else if (brake) a = Speed > -11f ? -4.5f * input.Brake : 0f; // reverse once stopped
             else if (throttle && Speed < -0.25f) a = Mathf.Min(Car.brake, grip * BrakeGrip) * input.Throttle;
             else if (throttle && Speed < top && powered)
@@ -611,7 +624,7 @@ namespace SurviveI95.Sim
         {
             float v = Mathf.Max(1f, Mathf.Abs(Speed));
             float delta = lateralAccel * Car.wheelbase / (v * v);
-            float shaped = delta * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (MaxWheelAngle * steerGain);
+            float shaped = delta * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (WheelLock * steerGain);
             return Mathf.Clamp01(Mathf.Pow(Mathf.Clamp01(shaped), 1f / 1.35f));
         }
 
@@ -637,7 +650,7 @@ namespace SurviveI95.Sim
             // plus the front tires' slip at that load less the rear's (they slip about as much), no more.
             float share = GripAccel / Mathf.Max(.1f, Car.gripG * G);
             float limit = GripAccel * Car.wheelbase / (v * v) + (Car.rolloverG > 0f ? Mathf.Max(0f, SlipFor(share) - SlipFor(share / rearGrip)) : SlipFor(share));
-            float shaped = limit * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (MaxWheelAngle * steerGain);
+            float shaped = limit * (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef)) / (WheelLock * steerGain);
             float full = Mathf.Pow(Mathf.Clamp01(shaped), 1f / 1.35f);
             float build = Mathf.Lerp(KeyTap, 1f, Mathf.SmoothStep(0f, 1f, held / KeyBuild));
             return Mathf.Max(full * build, .12f);
@@ -698,7 +711,7 @@ namespace SurviveI95.Sim
             // Road-wheel angle available from the input shrinks with speed like a person's hands do, but never to a safe limit.
             float shaped = Mathf.Sign(Steer) * Mathf.Pow(Mathf.Abs(Steer), 1.35f);
             // A quicker steering ratio turns the wheels further for the same turn of the hands, up to the same full lock.
-            float delta = Mathf.Clamp(shaped * steerGain, -1f, 1f) * MaxWheelAngle / (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef));
+            float delta = Mathf.Clamp(shaped * steerGain, -1f, 1f) * WheelLock / (1f + (v * v) / (SteerSpeedRef * SteerSpeedRef));
             WheelAngle = delta;
 
             float L = Car.wheelbase, a = L * (1f - Car.frontWeight), b = L * Car.frontWeight;
@@ -743,7 +756,8 @@ namespace SurviveI95.Sim
             float dynYaw = YawRate + yawAccel * h;
             float dynSide = SideSpeed + sideDot * h;
             YawRate = Mathf.Lerp(kinematicYaw, dynYaw, blend);
-            SideSpeed = Mathf.Lerp(0f, dynSide, blend);
+            // Crawling, a rig turns about its drive axle, not its middle: it matters when backing up (10.5d).
+            SideSpeed = Mathf.Lerp(rig != null ? b * YawRate : 0f, dynSide, blend);
             Speed += blend * (-fyF * Mathf.Sin(delta) / Car.mass + YawRate * SideSpeed) * h;
             if (rig != null) rig.Angle = Mathf.Clamp(rig.Angle + (rig.YawRate - YawRate) * h, -1.6f, 1.6f);
             LateralAccel = blend * sideAccel + (1f - blend) * YawRate * Speed;
@@ -913,10 +927,12 @@ namespace SurviveI95.Sim
             HitWall = false;
             float half = path.HalfWidth(S);
             if (!wasHit) wallContact = false;
+            if (InLot) return; // its fences and buildings are StepLotSolids' (10.5d)
             if (path.IsRamp)
             {
                 float wall = half + 0.6f;
-                if (Mathf.Abs(Lateral) > wall)
+                bool driveway = Lateral > 0f && CurrentJunction?.site != null && CurrentJunction.site.OpenAt(S);
+                if (Mathf.Abs(Lateral) > wall && !driveway)
                 {
                     float into = Mathf.Abs(Speed * Mathf.Sin(Theta) + SideSpeed * Mathf.Cos(Theta));
                     if (!wallContact) { if (into > 1f) TakeDamage(0.5f * Mathf.Pow(into / 20f, 2f), into, Lateral); Speed = Mathf.MoveTowards(Speed, 0f, into * 0.6f); }

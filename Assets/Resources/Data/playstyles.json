@@ -1,0 +1,19 @@
+{
+  "note": "Easy, medium and hard (M7e). Each setting lists its options from most demanding to gentlest; a preset says which option each one is on (0 is the first). Players change any of them into a custom copy, which keeps only what differs. What the options mean in numbers is in PhoneRules (Sim/Playstyle.cs).",
+  "settings": [
+    { "id": "corner", "name": "CORNER MAP", "about": "The small map in the corner of the screen", "options": ["None", "While the phone is on its mount", "Always"] },
+    { "id": "dash", "name": "DASHBOARD SCREEN", "about": "What the phone puts on the car's own screen, in cars that have one", "options": ["Nothing", "Map and calls", "Everything, sometimes misheard", "Everything, never misheard"] },
+    { "id": "directions", "name": "DIRECTIONS", "about": "A chime and a line of text before your exit", "options": ["Off until you turn them on", "Three times per exit", "Early and often"] },
+    { "id": "read", "name": "MESSAGES", "about": "What it takes to know what a message says", "options": ["You look down and read", "Read out loud"] },
+    { "id": "typing", "name": "TYPING", "about": "How long a reply keeps your eyes off the road", "options": ["Slow, with typos on rough road", "About 4 letters a second", "Twice as fast"] },
+    { "id": "drop", "name": "PHONE FALLS", "about": "What it takes to lose the phone under your feet", "options": ["Hard braking or a hit", "Very hard braking or a hit", "Never"] },
+    { "id": "feelings", "name": "HOW PEOPLE FEEL", "about": "Whether you're told, or have to work it out", "options": ["Only what they write", "A small face beside their name"] },
+    { "id": "seen", "name": "OFFICERS NOTICE", "about": "Eyes on the phone in an officer's view (once there are officers)", "options": ["After about 1 second", "After about 1.5 seconds", "After about 3 seconds"] },
+    { "id": "gentle", "name": "LOOKING DOWN", "about": "How dark the road goes, and how big the words are", "options": ["The road goes dark", "Lighter, with larger words"] }
+  ],
+  "presets": [
+    { "id": "easy", "name": "Easy", "line": "The road is enough to think about.", "values": [ { "id": "corner", "option": 2 }, { "id": "dash", "option": 3 }, { "id": "directions", "option": 2 }, { "id": "read", "option": 1 }, { "id": "typing", "option": 2 }, { "id": "drop", "option": 2 }, { "id": "feelings", "option": 1 }, { "id": "seen", "option": 2 }, { "id": "gentle", "option": 0 } ] },
+    { "id": "medium", "name": "Medium", "line": "The game as it was meant. Start here.", "values": [ { "id": "corner", "option": 1 }, { "id": "dash", "option": 2 }, { "id": "directions", "option": 1 }, { "id": "read", "option": 0 }, { "id": "typing", "option": 1 }, { "id": "drop", "option": 1 }, { "id": "feelings", "option": 0 }, { "id": "seen", "option": 1 }, { "id": "gentle", "option": 0 } ] },
+    { "id": "hard", "name": "Hard", "line": "Nobody helps you. Know your exit.", "values": [ { "id": "corner", "option": 0 }, { "id": "dash", "option": 1 }, { "id": "directions", "option": 0 }, { "id": "read", "option": 0 }, { "id": "typing", "option": 0 }, { "id": "drop", "option": 0 }, { "id": "feelings", "option": 0 }, { "id": "seen", "option": 0 }, { "id": "gentle", "option": 0 } ] }
+  ]
+}

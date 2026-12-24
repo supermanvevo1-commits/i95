@@ -117,6 +117,7 @@ namespace SurviveI95.EditorTools
                 exitCorridor.Clear();
                 foreach (var j in path.Junctions)
                     for (float s = 0f; s < j.road.Length; s += 8f) { var c = j.road.Center(s); exitCorridor.Add(new Vector2(c.x, c.z)); }
+                AddLots(path);
                 BuildSwales(road, path, m);
             }
             else if (part == "water")
@@ -168,6 +169,7 @@ namespace SurviveI95.EditorTools
                 exitCorridor.Clear();
                 foreach (var j in path.Junctions)
                     for (float s = 0f; s < j.road.Length; s += 8f) { var c = j.road.Center(s); exitCorridor.Add(new Vector2(c.x, c.z)); }
+                AddLots(path);
                 meshCount = 300000;
                 BuildBuildings(path, s => -(2 * path.HalfWidth(s) + RoutePath.MedianGap), m);
                 foreach (var name in new[] { "Trees", "Shrubs", "Plants", "Palms" })
@@ -981,6 +983,12 @@ namespace SurviveI95.EditorTools
         }
 
         static readonly List<Vector2> exitCorridor = new List<Vector2>();
+        /// <summary>The truck yards and gas station (10.5d) count as exit road too: nothing is planted or built on them.</summary>
+        static void AddLots(RoutePath path)
+        {
+            foreach (var site in path.Sites)
+                for (float s = 0f; s <= site.Length; s += 8f) for (float l = -site.Half; l <= site.Half; l += 8f) { var w = site.World(s, l); exitCorridor.Add(new Vector2(w.x, w.z)); }
+        }
 
         static bool NearExit(Vector2 q, float margin)
         {
@@ -1026,6 +1034,7 @@ namespace SurviveI95.EditorTools
             exitCorridor.Clear();
             foreach (var j in p.Junctions)
                 for (float s = 0f; s < j.road.Length; s += 8f) { var c = j.road.Center(s); exitCorridor.Add(new Vector2(c.x, c.z)); }
+            AddLots(p);
             Debug.Log("[FloridaSlice] drivable exits " + rows.Count + ": " + string.Join(", ", rows.Select(r => Mathf.RoundToInt(r.divergeS))));
         }
 

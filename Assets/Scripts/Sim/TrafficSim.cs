@@ -108,6 +108,10 @@ namespace SurviveI95.Sim
         internal float StartWait = -1f;
         /// <summary>Drifting out of the lane toward the edge (+1 right, -1 left) until the rumble strip wakes them.</summary>
         internal int RunOff, SeenObject, LastObject;
+        /// <summary>What the law checks remember about this driver (8.1).</summary>
+        internal TrafficSim.LawWatch Law;
+        /// <summary>Set on a highway patrol car (8.2). PoliceSeen: when this driver last spotted one.</summary>
+        public PoliceUnit Police; internal float PoliceSeen = -999f;
 
         public bool Changing => ChangeDuration > 0f && ChangeTime < ChangeDuration;
         public int PaintIndex => Paint;
@@ -128,7 +132,7 @@ namespace SurviveI95.Sim
         readonly List<float> weights = new List<float>();
         readonly System.Random rng;
         float totalWeight, lastAnchor = float.NaN, clock;
-        int nextId, tick;
+        int nextId, tick; readonly int rngSeed;
         /// <summary>Seconds of simulated time, for animations that follow events (a bike falling over).</summary>
         public float Clock => clock;
 
@@ -150,7 +154,7 @@ namespace SurviveI95.Sim
         public TrafficSim(RoutePath path, VehicleCatalog catalog, ChapterTraffic chapter, int seed)
         {
             this.path = path;
-            rng = new System.Random(seed);
+            rng = new System.Random(seed); rngSeed = seed;
             phoneRng = new System.Random(seed * 7919 + 13);
             crashRng = new System.Random(seed * 104729 + 7);
             oncomingRng = new System.Random(seed * 15485863 + 3);
@@ -361,9 +365,10 @@ namespace SurviveI95.Sim
             if (car.Current != null)
             {
                 var j = car.CurrentJunction;
-                float len = car.Current.Length;
-                anchor = j.divergeS + car.S / len * (j.mergeS - j.divergeS);
-                if (car.S < RoutePath.ExitOpen) mainS = j.divergeS + car.S;
+                float len = j.road.Length;
+                anchor = j.divergeS + car.ExitS / len * (j.mergeS - j.divergeS);
+                if (car.InLot) solid = false; // off the road altogether, on a yard or at a gas station (10.5d)
+                else if (car.S < RoutePath.ExitOpen) mainS = j.divergeS + car.S;
                 else if (car.S > len - RoutePath.ExitOpen) mainS = j.mergeS - (len - car.S);
                 else solid = false;
                 if (solid) lat = Vector3.Dot(car.Current.Point(car.S, car.Lateral) - path.Center(mainS), path.Right(mainS));
@@ -419,6 +424,7 @@ namespace SurviveI95.Sim
             StepIncidents(dt, anchor);
             StepObjects(dt, anchor);
             StepFires(dt, anchor);
+            StepPolice(dt, anchor, car);
             FindScenes();
             StepOncoming(dt, anchor);
             StepExpress(dt, anchor);
@@ -427,10 +433,12 @@ namespace SurviveI95.Sim
                 var c = Cars[i];
                 c.PrevS = c.S; c.PrevLateral = c.Lateral; c.PrevYaw = c.Yaw;
                 bool far = Mathf.Abs(c.S - anchor) > FarDistance;
+                if (c.Police != null && c.Police.Parked) { c.Speed = c.Accel = 0f; c.Signal = 0; c.PullingOver = false; c.Hazards = c.Police.Lights; continue; } // a trooper sitting on the shoulder
                 if (!far || (tick + c.Id) % FarThinkEvery == 0) Think(c, i, far ? dt * FarThinkEvery : dt, far);
             }
             foreach (var c in Cars) Move(c, dt);
             Collide();
+            StepLaw(dt, car);
         }
 
         // --------------------------------------------------------------- driving decisions
@@ -480,7 +488,7 @@ namespace SurviveI95.Sim
             return a * (free - ratio * ratio);
         }
 
-        static float MaxAccel(TrafficCar c) => c.Racing ? RaceAccel(c) : Heavy(c) && c.Sheet != null ? HeavyPull(c) : c.Kind == DriverKind.Truck ? .55f + .3f * c.Traits.Aggression : 1.3f + 1.3f * c.Traits.Aggression;
+        static float MaxAccel(TrafficCar c) => c.Racing || c.Police != null && c.Police.State == PoliceState.Chase ? RaceAccel(c) : Heavy(c) && c.Sheet != null ? HeavyPull(c) : c.Kind == DriverKind.Truck ? .55f + .3f * c.Traits.Aggression : 1.3f + 1.3f * c.Traits.Aggression;
 
         /// <summary>For tests: asks a vehicle to move to a lane as soon as it can.</summary>
         public void AskLane(TrafficCar c, int lane) { c.AskedLane = lane; c.Cooldown = 0f; }
@@ -571,12 +579,13 @@ namespace SurviveI95.Sim
             // A driver with a grudge drives at the player, not just around them.
             c.SinceChange += dt; c.HonkCooldown -= dt; c.BrakeCheckLeft -= dt; c.RageTimer -= dt; c.RamCooldown -= dt; c.GrudgeCooldown -= dt; c.YieldedFor -= dt; c.YieldFor -= dt;
             c.AngryFlash = false; c.TightFollow = false; c.RamAccel = float.NaN; c.WantLane = c.AskedLane;
-            bool near = !far && player.Present;
+            bool near = !far && player.Present && c.Police == null;
             float cap = float.PositiveInfinity;
             // The speed this driver wants follows the posted limit as it changes.
             if (!c.HoldDesired) c.Desired = c.Regular != null ? CruiseFor(c.Regular, c.S) : CruiseAt(c, c.S);
             // Slowing down on a tailgater to make the point (regulars with a grudge do this in Personal).
             if (c.Regular == null && c.BlockLeft > 0f) { c.BlockLeft -= dt; c.Desired = Mathf.Min(c.Desired, c.BlockSpeed); }
+            SeePolice(c);
             StepPhone(c, i, dt, near);
             if (c.OnPhone && !c.HoldDesired) c.Desired *= c.PhoneSlow; // texting drivers drift a few mph under their usual pace
             if (c.PullingOver) PullOver(c, dt);
@@ -603,6 +612,7 @@ namespace SurviveI95.Sim
             if (endGap < 160f) a = Mathf.Min(a, AccelFor(c, endGap, 0f));
             if (c.StartledLeft > 0f) a = Mathf.Min(a, -2.5f);
             a = Mathf.Min(a, cap);
+            if (c.PullingOver && c.Desired <= 0f) a = Mathf.Min(a, -1.5f); // stopped on the shoulder means stopped, not creeping
             if (c.BrakeCheckLeft > 0f) a = Mathf.Min(a, -7f);
             bool ramming = !float.IsNaN(c.RamAccel);
             if (ramming) a = c.RamAccel;
@@ -747,6 +757,7 @@ namespace SurviveI95.Sim
             float rear = ((urgent ? 5f : 8f) + backV * Mathf.Lerp(.5f, .25f, boldness) + Mathf.Max(0f, backV - c.Speed) * 2.4f) * judge;
             // Cutting in on the player on purpose leaves them a fraction of the room anyone else would get.
             if (c.CutIn && scanBackPlayer) rear = 3f + Mathf.Max(0f, backV - c.Speed) * .8f;
+            if (c.Police != null && c.Police.Lights) rear = 7f + backV * .2f + Mathf.Max(0f, backV - c.Speed) * 1.8f; // the lights are asking
             return backGap >= rear;
         }
 

@@ -117,9 +117,9 @@ Sources are news, law and agency summaries gathered on 2026-11-10. Use them as t
 ## Florida law that matters in play
 - **Move Over:** move over a lane for police, emergency vehicles, tow trucks, sanitation, utility and construction vehicles, and since 2024 for any disabled vehicle with hazards on. If you can't, slow to 20 mph under the limit.
 - **Hands-free:** handheld phone use while driving is banned (expanded 2025, per a legislative analysis), with strict rules in school and work zones.
-- **Extreme speeding:** 50+ mph over the limit, or 100+ mph anywhere, is now a criminal offense, not a ticket.
+- **Extreme speeding:** 50+ mph over the limit is a criminal offense, not a ticket. So is 100+ mph when it threatens other people or property; on an empty road it's a ticket and a court date (the creator chose the law's wording, 2026-12).
 - **Cameras:** Florida allows automatic speed cameras only in school zones (2023 law, over 10 mph, $100). On the highway, speed is enforced by troopers and by aircraft ("speed enforced by aircraft"). The game's "camera that snaps your plate" should be a plate reader or an aircraft spotter on the highway that sends a unit after you. Real school-zone cameras can appear on city streets.
-- Work-zone speeding fines are doubled when workers are present.
+- Work-zone speeding fines are doubled when workers are present and a sign says so.
 
 ## Tolls on this route
 I-95 in Florida has no toll booths. Miami to Fort Lauderdale has 95 Express lanes: separated left lanes with overhead gantries that charge by SunPass or bill by plate, and the price rises with traffic. Florida's Turnpike, which runs parallel, has tolls. In the game, a toll is a choice: pay to dodge the jam, or crash through the plastic delineator poles and get billed or chased.
