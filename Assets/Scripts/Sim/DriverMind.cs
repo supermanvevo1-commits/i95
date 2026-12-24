@@ -85,11 +85,11 @@ namespace SurviveI95.Sim
 
         /// <summary>Something from the counter: "coffee", "snack" or "smokes". The right thing for this person settles them for
         /// good while; anything to eat or drink, and standing still for a minute, takes the edge off. True if it was the right thing.</summary>
-        public bool Treat(string what)
+        public bool Treat(string what, float strength = 1f)
         {
             bool right = what == "coffee" ? Who.need == "tired" : what == "smokes" ? Who.need == "smoke" : Who.need == "temper" || Who.need == "thrill" || Who.need == "phone" || Who.need == "mirror";
             if (what == "smokes" && !right) return false; // no use to someone who doesn't
-            Shock = 0f; Busy = 0f; Level = right ? 0f : Mathf.Max(0f, Level - .5f); restedFor = right ? 600f : 180f; restedBy = right ? 2.2f : 1.4f; if (right) Fed++;
+            Shock = 0f; Busy = 0f; Level = right && strength >= 1f ? 0f : Mathf.Max(0f, Level - (right ? 1f : .5f) * strength); restedFor = Mathf.Max(restedFor, (right ? 600f : 180f) * strength); restedBy = right ? 2.2f : 1.4f; if (right) Fed++;
             return right;
         }
 

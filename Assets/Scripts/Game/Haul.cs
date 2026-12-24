@@ -110,12 +110,12 @@ namespace SurviveI95.Game
         void Paid()
         {
             car.Sim.LiquidShare = 0f; Above = false;
-            if (Run.To.IsStation && car.Shop != null) { car.Shop.Station.Deliver(4800f); car.Shop.Save(); }
+            if (Run.To.IsStation && car.Shop != null) { car.Shop.StationOf(Run.To).Deliver(4800f); car.Shop.Save(); }
         }
 
         void Update()
         {
-            if (!On || Run == null || car.InMenu || Time.timeScale <= 0f) { Beep(false); return; }
+            if (!On || Run == null || car.InMenu || car.OnFoot || Time.timeScale <= 0f) { Beep(false); return; }
             var k = Keyboard.current; var pad = Gamepad.current;
             int digit = -1;
             if (car.PhoneHasButtons) pad = null; // choosing on the phone (M7e)

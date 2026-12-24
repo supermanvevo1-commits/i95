@@ -169,6 +169,25 @@ namespace SurviveI95.Sim
         void Restore(Pose2 p) { S = p.S; Lateral = p.Lat; Theta = p.Theta; if (Rig != null) Rig.Angle = p.Fold; }
         void Undo(Pose2 p) { if (p.On == Current) Restore(p); else if (Rig != null) Rig.Angle = p.Fold; Speed = SideSpeed = YawRate = 0f; if (Rig != null) Rig.YawRate = 0f; }
 
+        // ---------------------------------------------------------------- someone on foot beside it (10.8)
+
+        /// <summary>Is the car or its trailer where this box is?</summary>
+        public bool InTheWay(RouteSite site, LotBox o)
+        {
+            if (Site != site) return false; int n = LotBodies(site, out var a, out var b); return Overlap(a, o) > 0f || n == 2 && Overlap(b, o) > 0f;
+        }
+        /// <summary>Where you stand after getting out: 0 the driver's side, 1 the other side, 2 behind (a car) and 3 in front.</summary>
+        public void DoorAt(int way, out float s, out float lat)
+        {
+            float c = Mathf.Cos(Theta), n = Mathf.Sin(Theta), side = way == 0 ? -1f : way == 1 ? 1f : 0f, along = way < 2 ? .15f * HalfLength : way == 2 ? -HalfLength - .5f : HalfLength + .5f;
+            along -= BodyBehind; float across = side * (HalfWidth + .5f); s = S + along * c - across * n; lat = Lateral + along * n + across * c;
+        }
+        /// <summary>Meters from a point on the lot to the side of the car (not the trailer): how far you are from getting in.</summary>
+        public float ToCar(float s, float lat)
+        {
+            float c = Mathf.Cos(Theta), n = Mathf.Sin(Theta), ds = s - S, dl = lat - Lateral, x = Mathf.Max(0f, Mathf.Abs(ds * c + dl * n + BodyBehind) - HalfLength), y = Mathf.Max(0f, Mathf.Abs(-ds * n + dl * c) - HalfWidth); return Mathf.Sqrt(x * x + y * y);
+        }
+
         // ---------------------------------------------------------------- lining up
 
         /// <summary>How the vehicle sits against a bay on this lot. A door wants the trailer's back within half a meter of the

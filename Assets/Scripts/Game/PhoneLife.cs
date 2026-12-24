@@ -43,7 +43,7 @@ namespace SurviveI95.Game
         }
         void Release() { car.LookDown("phone", 0f, default); car.FreeHand("phone"); if (ducked) { ducked = false; car.Radio?.Duck("phone", false); } }
 
-        bool Awake_ => begun && car != null && car.Sim != null && !car.InMenu && Time.timeScale > 0f;
+        bool Awake_ => begun && car != null && car.Sim != null && !car.InMenu && !car.OnFoot && Time.timeScale > 0f;
         /// <summary>A question is waiting that can be answered with eyes up: a call, or a message the car has read out.</summary>
         public bool Asking => Sim.Eyes == Phone.Look.Road && Sim.Where != Phone.Spot.Passenger && Sim.Choices().Count > 0;
         public bool HasButtons => Awake_ && !car.TalkingToOfficer && !Sim.OwnLook && (Sim.Eyes == Phone.Look.Phone || Sim.Eyes == Phone.Look.Dash || Asking);
@@ -126,6 +126,8 @@ namespace SurviveI95.Game
             get
             {
                 if (!Sim.StopNext) { via = null; return car.Hud.DestinationExit; }
+                // a gas station within about five miles, or whatever exit comes next
+                if (via == null && car.Sim.Current == null) foreach (var j in car.Path.Junctions) if (j.site != null && j.site.IsStation && j.divergeS > car.Sim.S + 450f && j.divergeS < car.Sim.S + 8000f && (via == null || j.divergeS < via.divergeS)) via = j;
                 if (via == null && car.Sim.Current == null) foreach (var j in car.Path.Junctions) if (j.divergeS > car.Sim.S + 450f && (via == null || j.divergeS < via.divergeS)) via = j;
                 return via ?? car.Hud.DestinationExit;
             }
@@ -170,6 +172,9 @@ namespace SurviveI95.Game
             while (Sim.Spoken.Count > 0) { var l = Sim.Spoken.Dequeue(); Split(l.who, l.line, l.seconds); }
         }
 
+        /// <summary>A message from outside anyone's thread, such as the bank's fraud alert (10.8): it buzzes and is read out.</summary>
+        public void Alert(string who, string line) { Play(ArcadeSounds.Buzz, .6f); Buzzed = who; BuzzedAt = Time.time; Split(who, line, 7f); }
+
         // A long voicemail comes as several subtitles.
         void Split(string who, string line, float seconds)
         {
@@ -189,7 +194,7 @@ namespace SurviveI95.Game
         void Update()
         {
             if (!begun || car == null || car.Sim == null) return;
-            if (!Awake_) { downAt = oneAt = -1f; held = false; if (car.InMenu && !Paused) Release(); return; }
+            if (!Awake_) { downAt = oneAt = -1f; held = false; if ((car.InMenu || car.OnFoot) && !Paused) Release(); return; }
             if (!done) Buttons();
             // Texting is first person only: the view cuts inside until the phone is back where it lives.
             bool inside = Sim.Eyes != Phone.Look.Road || Sim.Where == Phone.Spot.Hand;

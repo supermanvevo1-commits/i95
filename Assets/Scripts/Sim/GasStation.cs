@@ -25,13 +25,17 @@ namespace SurviveI95.Sim
         public float Stock { get; private set; } = Opening;
 
         public GasStation() { }
-        public GasStation(float stock) { Stock = Mathf.Clamp(stock, Reserve, Capacity); }
+        public GasStation(float stock, float markup = 0f) { Stock = Mathf.Clamp(stock, Reserve, Capacity); Markup = markup; }
+        /// <summary>What this station asks over the average: dear by the airport and downtown, cheaper where another one is close.</summary>
+        public readonly float Markup;
+        /// <summary>Paying at the counter in cash is cheaper by this much a gallon.</summary>
+        public const float CashOff = .10f;
 
         /// <summary>Dollars a gallon: the state average with the tanks half full or better, up to 60 cents more as they run dry.</summary>
         public float Price(bool diesel)
         {
             float low = Mathf.Clamp01((Capacity * .5f - Stock) / (Capacity * .5f - Reserve));
-            return Mathf.Round(((diesel ? DieselPrice : Regular) + .6f * low - .08f * Mathf.InverseLerp(Capacity * .5f, Capacity, Stock)) * 100f) / 100f - .001f;
+            return Mathf.Round(((diesel ? DieselPrice : Regular) + Markup + .6f * low - .08f * Mathf.InverseLerp(Capacity * .5f, Capacity, Stock)) * 100f) / 100f - .001f;
         }
 
         public void Deliver(float gallons) => Stock = Mathf.Min(Capacity, Stock + gallons);

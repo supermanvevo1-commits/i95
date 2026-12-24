@@ -169,7 +169,7 @@ namespace SurviveI95.Game
         void LateUpdate()
         {
             Make(); if (person == null) return;
-            bool see = !car.InMenu || car.Life.Who != null; if (person.gameObject.activeSelf != see) person.gameObject.SetActive(see); if (!see || wheel == null) return;
+            bool see = (!car.InMenu || car.Life.Who != null) && !car.OnFoot; if (person.gameObject.activeSelf != see) person.gameObject.SetActive(see); if (!see || wheel == null) return;
             float dt = Time.deltaTime, t = Time.time; if (dt <= 0f) return; var sim = car.Sim; float mph = Mathf.Abs(sim.Speed) * DriveSim.MetersPerSecondToMph; var life = car.Life; var mind = life.Mind;
             person.HideHead(car.Cockpit && !car.LookingBack);
             car.BodyPose(out var bodyAt, out var bodyTurn); person.transform.localPosition = bodyAt; person.transform.localRotation = bodyTurn;

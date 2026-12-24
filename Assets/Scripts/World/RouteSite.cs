@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace SurviveI95.World
 {
-    [Serializable] public class SiteRow { public string id, kind, name, street; public float nearS, at, length, depth; }
+    /// <summary>markup: dollars a gallon over the state average, for a station. color: its brand's, as hex.</summary>
+    [Serializable] public class SiteRow { public string id, kind, name, street, color; public float nearS, at, length, depth, markup; }
     [Serializable] public class SiteFile { public SiteRow[] sites; }
 
     /// <summary>Something solid on a lot: a box square to the lot. Low ones (an island, a wheel stop) stand under a trailer's floor
@@ -49,6 +50,8 @@ namespace SurviveI95.World
         public Vector3 Origin, Along, Away;
         public readonly List<LotBox> Boxes = new List<LotBox>();
         public readonly List<LotBay> Bays = new List<LotBay>();
+        /// <summary>The store you can walk into (10.8), at a gas station.</summary>
+        public StorePlan Store { get; private set; }
         public float InFrom => GateInset; public float InTo => GateInset + GateWidth;
         public float OutFrom => Length - GateInset - GateWidth; public float OutTo => Length - GateInset;
         public bool GateAt(float lotS) => lotS >= InFrom && lotS <= InTo || lotS >= OutFrom && lotS <= OutTo;
@@ -171,7 +174,7 @@ namespace SurviveI95.World
         /// </summary>
         void LayStation()
         {
-            Box("store", StoreFrom, StoreTo, Half - 13f, Half - 1f, 5f);
+            Box("store", StoreFrom, StoreTo, Half - 13f, Half - 1f, 5f); Store = new StorePlan(this);
             foreach (float lat in CarIslands)
             {
                 Box("island", PumpAt[0] - 3f, PumpAt[1] + 3f, lat - IslandHalf, lat + IslandHalf, .15f);

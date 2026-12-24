@@ -558,11 +558,20 @@ namespace SurviveI95.Game
             StorePrevious();
             int roads = Sim.RoadSwitches;
             BrakeLights = TestBrakeLights ?? (input.Brake > .02f && Sim.Speed > -.3f);
-            if (Held) input = new DriveInput { Handbrake = true }; // choosing a load, or paying inside (10.5d)
+            if (Held || OnFoot) input = new DriveInput { Handbrake = true }; // choosing a load, or paying inside (10.5d)
             if (OutOfGas) input.Throttle = 0f; // the engine has quit; the car coasts
             LastInput = input;
             Sim.Step(Path, input, Time.fixedDeltaTime);
             if (Mathf.Abs(Sim.S - prevS) > 20f || roads != Sim.RoadSwitches) StorePrevious(); // respawned or changed road
+        }
+
+        /// <summary>The player is out of the car, on foot at a gas station (10.8).</summary>
+        public bool OnFoot => Shop != null && Shop.Me != null;
+        // The mouse belongs to the game again after a click, as in the car.
+        void FootKeys(Keyboard k)
+        {
+            if (k != null && k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } var m = Mouse.current;
+            if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
 
         /// <summary>Something on screen has the truck stopped (the load board).</summary>
@@ -616,7 +625,7 @@ namespace SurviveI95.Game
             var pad = Gamepad.current;
             Wheel.Update(this);
             RigNotices(); UpdateEyes();
-            if (!InMenu) PlayerKeys(k, pad);
+            if (!InMenu && !OnFoot) PlayerKeys(k, pad); else if (OnFoot) FootKeys(k);
             float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             Pose(Mathf.Lerp(prevS, Sim.S, t), Mathf.Lerp(prevLat, Sim.Lateral, t), Mathf.Lerp(prevTheta, Sim.Theta, t));
 
@@ -979,6 +988,7 @@ namespace SurviveI95.Game
             float yaw = transform.eulerAngles.y;
             if (dollPelvis == null) camYaw = Mathf.LerpAngle(camYaw, yaw, 1f - Mathf.Exp(-Time.deltaTime * 7f)); // held while the rider tumbles
             if (InMenu) return; // the menu points the camera
+            if (OnFoot) { Shop.See(chaseCamera); return; } // out of the car (10.8)
             ApplyCamera();
             float ratio = Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
             float fov = Cockpit ? BaseFov + 4f * ratio + (IsBike ? 8f : 0f) : BaseFov - 4f + 8f * ratio * ratio; // a helmet sees more around it than a windshield frames // the chase view: 54 at rest, widening to 62 at top speed

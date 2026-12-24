@@ -622,6 +622,8 @@ namespace SurviveI95.EditorTools
                 case "gas": // gas pump on|off | buy n | status (10.5d)
                     if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on"; else if (a.Length > 3 && a[2] == "buy") car.Shop.Buy((int)F(a, 3) - 1);
                     return car.Shop.Status();
+                case "foot": // foot out | in | at <u> <v> [yaw] | press <1-9, e> | status: out of the car at a gas station (10.8). u along the store from its door, v back from the glass
+                    return car.Shop.TestFoot(a);
                 case "horn": car.TestHorn = a[2] == "on"; return "horn " + a[2];
                 case "hornstate": { var src = car.GetComponent<AudioSource>(); return $"honking={car.Honking} playing={(src != null && src.isPlaying)} loop={(src != null && src.loop)}"; }
                 case "fovset": car.SetBaseFov(F(a, 2)); return "fov " + car.BaseFov;

@@ -163,6 +163,7 @@ namespace SurviveI95.Game
             if (car == null || car.Sim == null || Event.current.type != EventType.Repaint) return;
             Styles();
             float s = scale;
+            if (car.OnFoot) { DrawFoot(); DrawTrip(); if (car.FlashText != null) Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); return; } // out of the car (10.8)
             float D = 270f * s, margin = 34f * s;
             bool right = Corner == 0 || Corner == 2, bottom = Corner < 2;
             float x = right ? Screen.width - margin - D : margin, y = bottom ? Screen.height - margin - D : margin;

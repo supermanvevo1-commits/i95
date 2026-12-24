@@ -122,6 +122,7 @@ namespace SurviveI95.Sim
                 case OffenseKind.Phone: return "I watched you read your phone for a good while there.";
                 case OffenseKind.MoveOver: return "You went right past a stopped vehicle in the next lane. That's the Move Over law.";
                 case OffenseKind.LeftLane: return "You were holding up the left lane with people stacked behind you.";
+                case OffenseKind.Theft: return "A gas station clerk gave us this plate. Says you left without paying.";
                 case OffenseKind.LaneSplit: return "You were riding between the lanes. That's not legal in Florida.";
                 default: return $"I've got you at {For.Mph:0} in a {For.Limit:0}" + (For.Workers ? ", with a road crew out." : ".");
             }
@@ -202,7 +203,7 @@ namespace SurviveI95.Sim
             // Knowingly driving on a suspended license is a misdemeanor (s. 322.34(2)), and so is dangerous excessive speeding
             // (s. 316.1922): the officer can take you in, or hand you a date with a judge.
             if (who != null && who.standing == "suspended") { Finish(score > .55f ? StopVerdict.CourtDate : StopVerdict.Arrest, "Driving on a suspended license"); return; }
-            if (FloridaLaw.Of(For, Before).Crime) { Finish(score > .5f ? StopVerdict.CourtDate : StopVerdict.Arrest, FloridaLaw.Of(For, Before).What); return; }
+            if (FloridaLaw.Of(For, Before).Crime) { Finish(score > (For.Kind == OffenseKind.Theft ? .2f : .5f) ? StopVerdict.CourtDate : StopVerdict.Arrest, FloridaLaw.Of(For, Before).What); return; }
             if (score > (Kind == OfficerKind.Lazy ? .55f : .62f)) { Finish(StopVerdict.Warning, null); return; }
             Write(score > .42f);
         }
