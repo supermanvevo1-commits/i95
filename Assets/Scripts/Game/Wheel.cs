@@ -25,8 +25,8 @@ namespace SurviveI95.Game
             public string[] buttons = new string[Actions.Length];
         }
 
-        public static readonly string[] Actions = { "Handbrake", "Horn", "Camera", "Signal left", "Signal right", "Look back", "High beams", "Hazards" };
-        public const int Handbrake = 0, Horn = 1, Camera = 2, SignalLeft = 3, SignalRight = 4, LookBack = 5, HighBeams = 6, Hazards = 7;
+        public static readonly string[] Actions = { "Handbrake", "Horn", "Camera", "Signal left", "Signal right", "Look back", "High beams", "Hazards", "Next station", "Phone" };
+        public const int Handbrake = 0, Horn = 1, Camera = 2, SignalLeft = 3, SignalRight = 4, LookBack = 5, HighBeams = 6, Hazards = 7, NextStation = 8, Phone = 9;
 
         public static Joystick Device { get; private set; }
         public static Setup Map { get; private set; }

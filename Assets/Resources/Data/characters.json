@@ -19,7 +19,7 @@
       "id": "tee", "name": "TASHA MONROE", "short": "Tee", "age": 23, "job": "Nursing student, night shift", "from": "Miami Gardens, FL",
       "tag": "She sees everything. Except the road.",
       "reason": "Her sister is in labor in Fort Lauderdale and the whole family is in the group chat.",
-      "standing": "points", "record": ["Two tickets for texting, 3 points", "Backed into a mailbox, 2024"],
+      "standing": "points", "phoneTickets": 2, "record": ["Two tickets for texting, 3 points", "Backed into a mailbox, 2024"],
       "stop": "Tee already has points: this one puts her insurance up again.",
       "pros": ["Lightning on the brakes", "Good luck finds her"],
       "cons": ["Cannot leave the phone alone", "Will look, whether you do or not"],

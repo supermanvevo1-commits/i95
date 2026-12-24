@@ -75,14 +75,14 @@ namespace SurviveI95.Game
         {
             if (k != null && k.f6Key.wasPressedThisFrame) { Rude = !Rude; Flash(Rude ? "Rude gestures on" : "Rude gestures off"); }
             // The number row: friendly ones 1 to 6, and two more that go with the rude switch. Held, they go on.
-            if (k != null) for (int i = 0; i < Emotes.Length; i++)
+            if (k != null && !NumbersTaken) for (int i = 0; i < Emotes.Length; i++)
             {
                 var key = k[Key.Digit1 + i]; if (key.wasPressedThisFrame) { emote = Emotes[i].name; emoteUntil = Time.time + Emotes[i].seconds; } else if (key.isPressed && emote == Emotes[i].name) emoteUntil = Mathf.Max(emoteUntil, Time.time + .1f);
             }
             if (Time.time > emoteUntil) emote = "";
             if (k != null && k.oKey.wasPressedThisFrame) { var who = Driver != null ? Driver.Who : null; string now = who != null && who.Clothes != null ? who.Clothes.Next() : ""; if (now != "") Flash(now); }
             if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { DriverBody.TestBody = DriverBody.TestBody == "newdriver" ? "" : "newdriver"; Flash(DriverBody.TestBody != "" ? "New driver in the seat (O changes her outfit)" : "Back to your driver"); } // until she has a name and a place on the driver page
-            if (k != null && k.qKey.isPressed) fingerUntil = Mathf.Max(fingerUntil, Time.time + (k.qKey.wasPressedThisFrame ? .9f : .1f)); string want = Saying == "umbrella" && SayingFor < 1.35f && TestSay == "" ? "umbrella" : k != null && k.bKey.wasPressedThisFrame ? "umbrella" : Time.time < fingerUntil ? "finger" : TestSay != "" ? TestSay : emote;
+            if (k != null && k.qKey.isPressed) fingerUntil = Mathf.Max(fingerUntil, Time.time + (k.qKey.wasPressedThisFrame ? .9f : .1f)); string want = Saying == "umbrella" && SayingFor < 1.35f && TestSay == "" ? "umbrella" : k != null && k.bKey.wasPressedThisFrame && !(Haul != null && Haul.On) ? "umbrella" : Time.time < fingerUntil ? "finger" : TestSay != "" ? TestSay : emote;
             if (IsBike || InMenu || !Rude && (want == "finger" || want == "umbrella" || System.Array.Exists(Emotes, e => e.rude && e.name == want))) want = ""; SayingFor = want == Saying ? SayingFor + Time.deltaTime : 0f; Saying = want;
         }
         /// <summary>True while the player is on the horn.</summary>
@@ -92,10 +92,17 @@ namespace SurviveI95.Game
         /// <summary>Set by the trip when the tank runs dry.</summary>
         [NonSerialized] public bool OutOfGas;
         public Trip Trip { get; private set; }
+        /// <summary>Truck jobs and the gas station (10.5d).</summary>
+        public Haul Haul { get; private set; }
+        public GasStop Shop { get; private set; }
         /// <summary>The person driving (7b.3): their hands, foot and needs come between the controls and the car.</summary>
         public DriverLife Life { get; private set; }
         /// <summary>The menu is up (7b.1): it has the keys and the camera, and a bot drives.</summary>
         [NonSerialized] public bool InMenu;
+        TrafficManager trafficHere; PoliceView police;
+        public TrafficManager Traffic => trafficHere != null ? trafficHere : trafficHere = GetComponent<TrafficManager>();
+        /// <summary>A trooper is waiting for an answer: the d-pad picks one instead of signaling or setting the cruise (8.5).</summary>
+        bool Answering { get { if (police == null) police = GetComponent<PoliceView>(); return police != null && police.Answering; } }
         /// <summary>The paint picked in the garage (7b.4), or null for the color the model came in.</summary>
         public Color? Paint { get; private set; }
         public void SetPaint(Color? c) { Paint = c; CarPaint.Apply(transform, c); }
@@ -174,14 +181,16 @@ namespace SurviveI95.Game
         // X (Square) flashes the high beams, B (Circle) hazards.
         void UpdateSignals(Keyboard k, Gamepad pad)
         {
-            bool left = (k != null && k.zKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalLeft);
-            bool rightSig = (k != null && k.xKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame) || Wheel.Pressed(Wheel.SignalRight);
+            bool wheel = !PhoneHasButtons; if (!wheel) pad = null; // choosing on the phone borrows these (M7e)
+            bool radio = pad != null && pad.leftShoulder.isPressed; // left bumper and the d-pad work the radio (M7d)
+            bool left = (k != null && k.zKey.wasPressedThisFrame) || (pad != null && !radio && !Answering && pad.dpad.left.wasPressedThisFrame) || wheel && Wheel.Pressed(Wheel.SignalLeft);
+            bool rightSig = (k != null && k.xKey.wasPressedThisFrame) || (pad != null && !radio && !Answering && pad.dpad.right.wasPressedThisFrame) || wheel && Wheel.Pressed(Wheel.SignalRight);
             if (left) SetSignal(Signal == -1 ? 0 : -1);
             if (rightSig) SetSignal(Signal == 1 ? 0 : 1);
             // Cancels itself once the lane change is done, or after a while, like a real stalk.
             if (Signal != 0 && (Mathf.Abs(Sim.Lateral - signalLat) > 3.2f || Time.time - signalSince > 12f)) Signal = 0;
-            HighBeams = TestHighBeams || (k != null && k.hKey.isPressed) || (pad != null && pad.buttonWest.isPressed) || Wheel.Held(Wheel.HighBeams);
-            if ((k != null && k.gKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame) || Wheel.Pressed(Wheel.Hazards)) { Hazards = !Hazards; Flash(Hazards ? "Hazards on" : "Hazards off"); }
+            HighBeams = TestHighBeams || (k != null && k.hKey.isPressed) || (pad != null && pad.buttonWest.isPressed) || wheel && Wheel.Held(Wheel.HighBeams);
+            if ((k != null && k.gKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame) || wheel && Wheel.Pressed(Wheel.Hazards)) { Hazards = !Hazards; Flash(Hazards ? "Hazards on" : "Hazards off"); }
         }
 
         void SetSignal(int s) { Signal = s; signalSince = Time.time; signalLat = Sim.Lateral; }
@@ -205,7 +214,7 @@ namespace SurviveI95.Game
 
         void Awake()
         {
-            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); Life = gameObject.AddComponent<DriverLife>(); Life.Init(this); Driver = gameObject.AddComponent<DriverBody>(); Driver.Init(this); Passenger = gameObject.AddComponent<PassengerBody>(); Passenger.Init(this); Rider = gameObject.AddComponent<BikeBody>(); Rider.Init(this); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
+            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); Haul = gameObject.AddComponent<Haul>(); Shop = gameObject.AddComponent<GasStop>(); gameObject.AddComponent<SiteView>(); AddDash(); Life = gameObject.AddComponent<DriverLife>(); Life.Init(this); AddPhone(); Driver = gameObject.AddComponent<DriverBody>(); Driver.Init(this); Passenger = gameObject.AddComponent<PassengerBody>(); Passenger.Init(this); Rider = gameObject.AddComponent<BikeBody>(); Rider.Init(this); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
             BaseFov = Mathf.Clamp(PlayerPrefs.GetFloat("fov", DefaultFov), 40f, 80f); fovSmooth = BaseFov; RoadShake = PlayerPrefs.GetInt("roadShake", 1) == 1;
             FindMirrors();
             UpdateBike();
@@ -288,14 +297,14 @@ namespace SurviveI95.Game
                     else if (cruiseSet > 4f) { cruiseOn = true; cruiseI = .3f; Flash("Cruise resumed " + Mathf.RoundToInt(cruiseSet * DriveSim.MetersPerSecondToMph) + " mph"); }
                 }
             }
-            if (pad != null)
+            if (pad != null && !Answering && !PhoneHasButtons && !pad.leftShoulder.isPressed)
             {
                 if (pad.dpad.up.wasPressedThisFrame) ScrollCruise(1);
                 if (pad.dpad.down.wasPressedThisFrame) ScrollCruise(-1);
             }
 
             bool right = mouse != null && mouse.rightButton.isPressed;
-            bool wantGlance = Cockpit && (TestGlance != null || right || (pad != null && pad.leftShoulder.isPressed));
+            bool wantGlance = Cockpit && (TestGlance != null || right || (pad != null && pad.leftShoulder.isPressed && !(Radio != null && Radio.PadUsed)));
             if (wantGlance && !glancing)
             {
                 // Eyes go to the mirror nearest where the driver is already looking.
@@ -323,17 +332,20 @@ namespace SurviveI95.Game
 
         /// <summary>Swaps to another car's handling, engine and body motion on the move, and its own body with its interior
         /// (7.4b, PlayerCar.Body.cs); a rig gets its own: the tractor and its trailer (7.4).</summary>
-        public void UseCar(string id)
+        public void UseCar(string id) => UseCar(CarHandling.Load(id));
+
+        /// <summary>The same with a sheet of its own: a truck with this load on it (10.5d).</summary>
+        public void UseCar(CarHandling c, bool quiet = false)
         {
-            var c = CarHandling.Load(id);
-            handlingId = id; Sim.ChangeCar(c);
+            string id = c.id;
+            handlingId = id; Sim.ChangeCar(c); Sim.LiquidShare = 0f;
             Sim.Rig?.Reset(); // the trailer starts straight behind
             if (horn != null) { Destroy(horn); horn = null; } // a truck has an air horn
             UpdateRig();
             UpdateBike();
             UpdateCarBody();
             CarPaint.Apply(transform, Paint);
-            if (!InMenu) Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
+            if (!InMenu && !quiet) Flash($"{c.name ?? id}  (F5: next car)", 2.5f);
         }
 
         // ---- a rig (7.4): the tractor and its trailer, two pieces bending at the hitch
@@ -366,9 +378,11 @@ namespace SurviveI95.Game
             var (tow, trailer, brake) = TrafficModels.PlayerRig(def, hb);
             rigSteering = null; rigNeedles.Clear(); rigWheels.Clear();
             var towModel = Resources.Load<GameObject>("Rigs/" + want + "_tractor"); var trailerModel = Resources.Load<GameObject>("Rigs/" + want + "_trailer");
-            if (towModel != null && trailerModel != null)
+            // A tanker's own tractor (10.5d) is the same one; its tank is the shape traffic's tankers have.
+            if (towModel == null && want.StartsWith("tanker")) towModel = Resources.Load<GameObject>("Rigs/semi_tractor");
+            if (towModel != null && (trailerModel != null || want.StartsWith("tanker")))
             {
-                BuildRigModel(towModel, trailerModel, brake, hb, want);
+                BuildRigModel(towModel, trailerModel, brake, hb, want, trailer);
                 return;
             }
             var mats = TrafficModels.Materials(new Color(.42f, .05f, .05f)); // a dark red tractor
@@ -394,13 +408,14 @@ namespace SurviveI95.Game
         /// hitch, the trailer about its kingpin. Finds the parts the game moves: the steering wheel, the gauges (needles
         /// added here), the wheels, the mirror glass (live pictures), and where the driver's eyes are.
         /// </summary>
-        void BuildRigModel(GameObject towModel, GameObject trailerModel, Mesh brake, float hb, string id)
+        void BuildRigModel(GameObject towModel, GameObject trailerModel, Mesh brake, float hb, string id, Mesh plainTrailer = null)
         {
             rigBody = new GameObject("RigBody").transform; rigBody.SetParent(transform, false);
             var tow = Instantiate(towModel, rigBody); tow.name = "Tractor";
             tow.transform.localPosition = new Vector3(0f, 0f, -hb); tow.transform.localRotation = Quaternion.identity;
             rigTrailer = new GameObject("RigTrailer").transform; rigTrailer.SetParent(rigBody, false); rigTrailer.localPosition = new Vector3(0f, 0f, -hb);
-            var tr = Instantiate(trailerModel, rigTrailer); tr.name = "Trailer";
+            var tr = trailerModel != null ? Instantiate(trailerModel, rigTrailer) : new GameObject("Trailer"); tr.name = "Trailer"; if (trailerModel == null) tr.transform.SetParent(rigTrailer, false);
+            if (trailerModel == null) { tr.AddComponent<MeshFilter>().sharedMesh = plainTrailer; tr.AddComponent<MeshRenderer>().sharedMaterials = TrafficModels.Materials(new Color(.8f, .81f, .82f)); }
             tr.transform.localPosition = Vector3.zero; tr.transform.localRotation = Quaternion.identity;
             var needleMat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); needleMat.SetColor("_BaseColor", new Color(1f, .35f, .05f));
             Renderer mirrorL = null, mirrorR = null;
@@ -528,19 +543,40 @@ namespace SurviveI95.Game
             SnapCamera();
         }
 
+        /// <summary>Sets the car down on a lot (10.5d).</summary>
+        public void PlaceOnLot(RouteSite site, LotBay bay)
+        {
+            Setup(); Sim.PlaceOnLot(Path, site, bay); StorePrevious(); Pose(Sim.S, Sim.Lateral, Sim.Theta); SnapCamera();
+        }
+
         void FixedUpdate()
         {
             FollowGround(); // the thrown rider's floor (7.5)
             var input = AutoDriver != null ? AutoDriver(Path, Sim) : InMenu ? new DriveInput() : ReadKeyboard();
             if (Life != null) input = Life.Drive(input, AutoDriver != null);
+            if (AutoDriver == null) input = Distracted(input);
             StorePrevious();
             int roads = Sim.RoadSwitches;
             BrakeLights = TestBrakeLights ?? (input.Brake > .02f && Sim.Speed > -.3f);
+            if (Held || OnFoot) input = new DriveInput { Handbrake = true }; // choosing a load, or paying inside (10.5d)
             if (OutOfGas) input.Throttle = 0f; // the engine has quit; the car coasts
             LastInput = input;
             Sim.Step(Path, input, Time.fixedDeltaTime);
             if (Mathf.Abs(Sim.S - prevS) > 20f || roads != Sim.RoadSwitches) StorePrevious(); // respawned or changed road
         }
+
+        /// <summary>The player is out of the car, on foot at a gas station (10.8).</summary>
+        public bool OnFoot => Shop != null && Shop.Me != null;
+        // The mouse belongs to the game again after a click, as in the car.
+        void FootKeys(Keyboard k)
+        {
+            if (k != null && k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } var m = Mouse.current;
+            if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        }
+
+        /// <summary>Something on screen has the truck stopped (the load board).</summary>
+        [NonSerialized] public bool Held;
+        float brakeHeld;
 
         DriveInput ReadKeyboard()
         {
@@ -550,9 +586,13 @@ namespace SurviveI95.Game
             {
                 input.Throttle = k.wKey.isPressed || k.upArrowKey.isPressed ? 1f : 0f;
                 input.Brake = k.sKey.isPressed || k.downArrowKey.isPressed ? 1f : 0f;
+                // A key is all or nothing, and a loaded truck braked to the floor throws its load: the key squeezes the pedal,
+                // about half in the first moment and all the way if it's held (10.5d). Backing up it's full at once.
+                brakeHeld = input.Brake > 0f ? brakeHeld + Time.fixedDeltaTime : 0f;
+                if (Sim.Rig != null && Sim.Speed > .3f) input.Brake *= Mathf.Lerp(.4f, 1f, (brakeHeld - .8f) / 1f);
                 int dir = ((k.dKey.isPressed || k.rightArrowKey.isPressed) ? 1 : 0) - ((k.aKey.isPressed || k.leftArrowKey.isPressed) ? 1 : 0);
                 input.Handbrake = k.spaceKey.isPressed;
-                input.Steer = KeyboardSteer(dir, input.Handbrake);
+                input.Steer = KeyboardSteer(Phone != null && Phone.Steering ? 0 : dir, input.Handbrake);
             }
             // Mouse side buttons: front floors it (cruise picks up again on release), back brakes.
             var m = Mouse.current;
@@ -584,8 +624,8 @@ namespace SurviveI95.Game
             var k = Keyboard.current;
             var pad = Gamepad.current;
             Wheel.Update(this);
-            RigNotices();
-            if (!InMenu) PlayerKeys(k, pad);
+            RigNotices(); UpdateEyes();
+            if (!InMenu && !OnFoot) PlayerKeys(k, pad); else if (OnFoot) FootKeys(k);
             float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             Pose(Mathf.Lerp(prevS, Sim.S, t), Mathf.Lerp(prevLat, Sim.Lateral, t), Mathf.Lerp(prevTheta, Sim.Theta, t));
 
@@ -613,11 +653,11 @@ namespace SurviveI95.Game
         /// <summary>The player's keys that aren't steering or pedals. The menu holds them while it's up.</summary>
         void PlayerKeys(Keyboard k, Gamepad pad)
         {
-            if (k != null && k.rKey.wasPressedThisFrame) { Sim.Reset(Path, Sim.S); StorePrevious(); }
+            if (k != null && k.rKey.wasPressedThisFrame) { if (Haul == null || !Haul.Recover()) Sim.Recover(Path); StorePrevious(); }
             // GTA-style layout: V changes the camera, C looks back, E is the horn.
             if ((k != null && k.vKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame) || Wheel.Pressed(Wheel.Camera)) SetCockpit(!Cockpit);
             if (k != null && k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } // and GameMenu pauses (7b.5)
-            if (k != null && k.f5Key.wasPressedThisFrame) NextCar();
+            if (k != null && k.f5Key.wasPressedThisFrame && !Haul.On) NextCar();
             if (k != null && k.f3Key.wasPressedThisFrame) { RoadShake = !RoadShake; PlayerPrefs.SetInt("roadShake", RoadShake ? 1 : 0); Flash(RoadShake ? "Road feel on" : "Road feel off"); }
             // A click in the game takes the mouse back, as games do after Escape.
             var mClick = Mouse.current;
@@ -805,7 +845,7 @@ namespace SurviveI95.Game
             var mouse = Mouse.current;
             // Capturing the cursor produces one huge fake mouse movement; ignore input until it passes.
             mouseSettle -= Time.unscaledDeltaTime;
-            Vector2 delta = mouse != null && mouseSettle <= 0 ? mouse.delta.ReadValue() * 0.09f : Vector2.zero;
+            Vector2 delta = mouse != null && mouseSettle <= 0 && !MouseTaken ? mouse.delta.ReadValue() * 0.09f : Vector2.zero;
             if (pad != null) delta += pad.rightStick.ReadValue() * 170f * Time.deltaTime;
             if (glancing)
             {
@@ -948,12 +988,13 @@ namespace SurviveI95.Game
             float yaw = transform.eulerAngles.y;
             if (dollPelvis == null) camYaw = Mathf.LerpAngle(camYaw, yaw, 1f - Mathf.Exp(-Time.deltaTime * 7f)); // held while the rider tumbles
             if (InMenu) return; // the menu points the camera
+            if (OnFoot) { Shop.See(chaseCamera); return; } // out of the car (10.8)
             ApplyCamera();
             float ratio = Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
             float fov = Cockpit ? BaseFov + 4f * ratio + (IsBike ? 8f : 0f) : BaseFov - 4f + 8f * ratio * ratio; // a helmet sees more around it than a windshield frames // the chase view: 54 at rest, widening to 62 at top speed
             fovSmooth = Mathf.Lerp(fovSmooth, fov, 1f - Mathf.Exp(-Time.deltaTime * 4f));
             float g = Mathf.SmoothStep(0f, 1f, Glance);
-            chaseCamera.fieldOfView = lookingBack ? BaseFov : Mathf.Lerp(fovSmooth, glanceFov, g);
+            chaseCamera.fieldOfView = lookingBack ? BaseFov : Mathf.Lerp(fovSmooth, glanceFov, g) * LeanIn;
             RoadFeel();
             if (shake > 0.01f) { chaseCamera.transform.position += UnityEngine.Random.insideUnitSphere * 0.22f * shake * shake; chaseCamera.transform.rotation *= Quaternion.Euler(UnityEngine.Random.insideUnitSphere * 2.5f * shake); }
             if (rumbleShake > 0.01f) chaseCamera.transform.position += UnityEngine.Random.insideUnitSphere * 0.022f * rumbleShake;
@@ -985,6 +1026,7 @@ namespace SurviveI95.Game
 
         void ApplyCamera()
         {
+            if (Haul != null && Haul.LookDown(chaseCamera)) return; // out of the cab to look (10.5d)
             if (TopView > 0f)
             {
                 chaseCamera.transform.position = transform.position - transform.forward * TopView * .9f + Vector3.up * TopView;
@@ -1012,7 +1054,7 @@ namespace SurviveI95.Game
                 var leanQ = Quaternion.Euler(0f, 0f, -leanShown);
                 var eyeAt = leanQ * (cockpitEye + Vector3.right * riderHang * .14f + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * .08f, 0f, 0f));
                 chaseCamera.transform.position = transform.TransformPoint(eyeAt + Vector3.up * heave);
-                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(13f - lookPitch + EyesDown * 26f, lookYaw + EyesDown * 7f, 0f); // eyes a little down the road, as riders scan
+                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(13f - lookPitch + EyesDown * 26f + GazePitch, lookYaw + EyesDown * 7f + GazeYaw, 0f); // eyes a little down the road, as riders scan
                 return;
             }
             if (Cockpit && doll == null) // a thrown rider is watched from the chase camera
@@ -1020,7 +1062,7 @@ namespace SurviveI95.Game
                 // The head rides the body as it leans and dives; the eyes hold on to the horizon a little.
                 var body = Quaternion.Euler(pitch, 0, roll);
                 var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, 0)) + Vector3.up * (heave + Sim.CabinHeave * RoadBody));
-                var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch + EyesDown * 30f, lookYaw + EyesDown * 11f, 0);
+                var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch + EyesDown * 30f + GazePitch, lookYaw + EyesDown * 11f + GazeYaw, 0);
                 if (Glance > 0f && mirrorParts != null && mirrorParts[glanceMirror] != null)
                 {
                     var mirror = mirrorParts[glanceMirror].bounds.center;
@@ -1047,6 +1089,7 @@ namespace SurviveI95.Game
             var followed = dollPelvis != null ? dollPelvis.position - Vector3.up * .35f : transform.position; // a thrown rider, or the vehicle
             var pivot = followed + Vector3.up * pivotHeight;
             float back = cameraBack + 0.9f * Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
+            back = InFrontOfTheDock(back);
             float radius = Mathf.Sqrt(back * back + (cameraUp - pivotHeight) * (cameraUp - pivotHeight));
             float restPitch = Mathf.Atan2(cameraUp - pivotHeight, back) * Mathf.Rad2Deg;
             float p = Mathf.Clamp(restPitch + orbitPitch, -6f, 30f) * Mathf.Deg2Rad;
@@ -1108,7 +1151,7 @@ namespace SurviveI95.Game
         {
             var mouse = Mouse.current;
             mouseSettle -= Time.unscaledDeltaTime;
-            Vector2 delta = mouse != null && mouseSettle <= 0 && Cursor.lockState == CursorLockMode.Locked ? mouse.delta.ReadValue() * 0.12f : Vector2.zero;
+            Vector2 delta = mouse != null && mouseSettle <= 0 && !MouseTaken && Cursor.lockState == CursorLockMode.Locked ? mouse.delta.ReadValue() * 0.12f : Vector2.zero;
             if (pad != null) delta += pad.rightStick.ReadValue() * 160f * Time.deltaTime;
             if (delta.sqrMagnitude > 0.0004f) orbitIdle = 0f; else orbitIdle += Time.deltaTime;
             // The mouse moves where the camera is headed; the camera glides there (about a tenth of a second), so a hand's
@@ -1128,6 +1171,20 @@ namespace SurviveI95.Game
 
         /// <summary>The driver's eyes off the road (7b.3): 0 up, 1 on the phone.</summary>
         float EyesDown => Life == null ? 0f : Life.LooksUp ? Life.EyesDown * -.45f : Life.EyesDown;
+
+        /// <summary>Backed up to a dock there's a warehouse where the camera would be: it stays this side of the wall, over the trailer.</summary>
+        float InFrontOfTheDock(float back)
+        {
+            var site = Haul != null && Haul.On ? Path.Sites.Find(x => !x.IsStation && Sim.Current == x.Lot) : null; if (site == null) return back;
+            var dir = Quaternion.Euler(0f, camYaw + orbitYaw, 0f) * Vector3.forward; site.ToLot(transform.position, out float s0, out float lat0); site.ToLot(transform.position - dir * back, out float s1, out float lat1);
+            float t = 1f; foreach (var b in site.Boxes)
+            {
+                if (b.Height < 6f) continue; const float Off = .8f; // the building, not the parked trailers
+                float a0 = 0f, a1 = 1f; bool Cut(float p, float q, float lo, float hi) { float d = q - p; if (Mathf.Abs(d) < 1e-4f) return p > lo && p < hi; float u = (lo - p) / d, w = (hi - p) / d; if (u > w) (u, w) = (w, u); a0 = Mathf.Max(a0, u); a1 = Mathf.Min(a1, w); return a0 < a1; }
+                if (Cut(s0, s1, b.S - b.HalfS - Off, b.S + b.HalfS + Off) && Cut(lat0, lat1, b.Lat - b.HalfLat - Off, b.Lat + b.HalfLat + Off)) t = Mathf.Min(t, a0);
+            }
+            return Mathf.Max(8f, back * t);
+        }
 
         public void SnapCamera()
         {

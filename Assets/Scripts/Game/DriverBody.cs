@@ -111,6 +111,11 @@ namespace SurviveI95.Game
             {
                 case "wheel": { float a = (side == 0 ? hold.L : hold.R) ?? (side == 0 ? 178f : 2f); return OnRim(side, a + slip[side], hold.Wrap, hold.Grip); }
                 case "shifter": { var top = car.ShifterKnob; return Make(Car(top + new Vector3(0f, .012f, 0f)), new Vector3(-.15f, -.35f, 1f), new Vector3(-.12f, -1f, -.2f), new Person.Grip(44f, 48f, 50f, 52f, 26f, 30f), .02f, .8f); }
+                case "radio": // finger and thumb on the knob, a small twist as it turns; in the sport sedan the station is a tap on the glass
+                {
+                    var r = car.Radio; bool volume = r != null && r.HandOnVolume; var knob = volume ? car.Dash.VolumeKnob : car.Dash.TuneKnob; var into = -car.Dash.Facing; bool open = r != null && r.ListOpen; float twist = Mathf.Sin(Mathf.Clamp01((since[1] - .28f) / .3f) * Mathf.PI) * .35f;
+                    return Make(Car(knob - into * (open ? .012f : .002f)), new Vector3(-.10f, -.05f, 1f), new Vector3(-.45f + twist, -1f, -.1f), Person.Grip.Pinch, .004f, 1.55f);
+                }
                 case "door": return Make(Car(eye + new Vector3(-.27f, -.42f, .24f)), new Vector3(.25f, -.12f, 1f), new Vector3(.2f, -1f, 0f), Person.Grip.Relaxed);
                 case "horn": { var A = wheel.TransformDirection(axis); return Make(In(wheel.TransformPoint(hub) + A * .004f - car.transform.up * .02f), Dir(car.transform.up * .9f - A * .35f + car.transform.right * -s * .35f), Dir(-A), Person.Grip.Flat, .022f, .55f); }
                 case "stalk": { var A = wheel.TransformDirection(axis); return Make(In(wheel.TransformPoint(hub) + car.transform.right * -.155f - A * .055f + car.transform.up * (.035f + (car.Signal < 0 ? -.03f : car.Signal > 0 ? .03f : 0f))), Dir(car.transform.right * .55f - A), Dir(car.transform.right + car.transform.up * -.45f), new Person.Grip(12f, 34f, 46f, 52f, 16f, 20f), .015f, 1.45f); }
@@ -164,7 +169,7 @@ namespace SurviveI95.Game
         void LateUpdate()
         {
             Make(); if (person == null) return;
-            bool see = !car.InMenu || car.Life.Who != null; if (person.gameObject.activeSelf != see) person.gameObject.SetActive(see); if (!see || wheel == null) return;
+            bool see = (!car.InMenu || car.Life.Who != null) && !car.OnFoot; if (person.gameObject.activeSelf != see) person.gameObject.SetActive(see); if (!see || wheel == null) return;
             float dt = Time.deltaTime, t = Time.time; if (dt <= 0f) return; var sim = car.Sim; float mph = Mathf.Abs(sim.Speed) * DriveSim.MetersPerSecondToMph; var life = car.Life; var mind = life.Mind;
             person.HideHead(car.Cockpit && !car.LookingBack);
             car.BodyPose(out var bodyAt, out var bodyTurn); person.transform.localPosition = bodyAt; person.transform.localRotation = bodyTurn;
@@ -183,14 +188,16 @@ namespace SurviveI95.Game
             if (t > gestureAt && !tense) { gestureAt = t + Random.Range(18f, 45f); gestureUntil = t + Random.Range(1.6f, 3.2f); gesture = person.Id == "roxy" || person.Id == "carla" || person.Id == "tee" ? (Random.value < .6f ? "hair" : "chin") : "chin"; }
             if (t < gestureUntil && !tense && !(car.Cockpit && !car.LookingBack) /* through their own eyes a hand at the chin is a hand in the way */ && (R != "wheel" || L == "wheel")) R = gesture;
             bool speaking = car.Trip != null && life.Who != null && t < car.Trip.LineUntil && car.Trip.Speaker == life.Who.@short; if (speaking && !tense && R != "wheel") R = "talk";
+            if (car.HandBy == "radio" && !tense && R != "shifter") R = "radio"; // the knob; trouble, the horn and their own needs come first
             if (car.Signal != signalWas) { signalWas = car.Signal; signalAt = t; } if (t - signalAt < .75f) L = "stalk";
             bool busy = mind != null && mind.Busy > 0f;
             if (busy) { if (busySince < 0f) busySince = t; } else busySince = -1f;
             if (busy)
             {
-                switch (life.Who.need) { case "phone": R = "phone"; break; case "tired": if (!mind.EyesShut) R = "cup"; break; case "smoke": R = "smoke"; break; case "mirror": R = t - busySince < 1f ? "visor" : "hair"; break; case "temper": R = PlayerCar.Rude && ((int)(busySince * 10f) & 1) == 0 ? "finger" : "fist"; break; }
+                switch (life.Who.need) { case "tired": if (!mind.EyesShut) R = "cup"; break; case "smoke": R = "smoke"; break; case "mirror": R = t - busySince < 1f ? "visor" : "hair"; break; case "temper": R = PlayerCar.Rude && ((int)(busySince * 10f) & 1) == 0 ? "finger" : "fist"; break; }
                 if (L != "wheel") L = "wheel";
             }
+            if (car.HandBy == "phone") { R = "phone"; if (L != "wheel") L = "wheel"; }
             if (car.Honking) { if (R == "wheel" || R == "shifter" || R == "lap") R = "horn"; else L = "horn"; }
             if (mind != null && mind.EyesShut) { L = "wheel"; if (R != "wheel") R = "lap"; }
             if (car.Saying == "finger") R = "finger"; else if (car.Saying == "umbrella") { R = "umbrella"; L = "crook"; } else if (car.Saying != "") R = car.Saying;
@@ -243,6 +250,7 @@ namespace SurviveI95.Game
             yaw += Mathf.Clamp(car.Sim.Steer * 30f, -18f, 18f);
             if (car.Glance > .1f || Mathf.Abs(car.LookYaw) > 6f) { yaw = car.LookYaw; pitch = -car.LookPitch; }
             if (car.Life.EyesDown > .05f) { float k = car.Life.EyesDown; yaw = Mathf.Lerp(yaw, 14f, k); pitch = Mathf.Lerp(pitch, car.Life.LooksUp ? -14f : 30f, k); }
+            if (car.EyesOff > .05f) { float k = car.EyesOff; yaw = Mathf.Lerp(yaw, car.EyesOffYaw, k); pitch = Mathf.Lerp(pitch, car.EyesOffPitch, k); } // the radio, or the phone
             if (car.Life.EyesShut > .3f) { pitch = 26f; yaw = 6f; }
             headYaw = Mathf.Lerp(headYaw, Mathf.Clamp(yaw * .72f, -70f, 70f), 1f - Mathf.Exp(-dt * 9f)); headPitch = Mathf.Lerp(headPitch, pitch * .7f, 1f - Mathf.Exp(-dt * (car.Life.EyesShut > .3f ? 1.5f : 9f))); eyeYaw = yaw;
             lookPitch = pitch;
@@ -267,7 +275,7 @@ namespace SurviveI95.Game
         {
             Show(ref phone, "phone", right); Show(ref cup, "cup", right); Show(ref smoke, "smoke", right); if (right != "phone" && right != "cup" && right != "smoke") return;
             var h = shown[1]; var hold = h.Wrist + h.Fingers * person.PalmLength * (right == "smoke" ? 1.72f : right == "phone" ? 1.12f : .85f) + h.Palm * (right == "cup" ? .045f : right == "phone" ? .024f : .006f); 
-            if (right == "phone") { phone.transform.localPosition = hold; phone.transform.localPosition += Vector3.Cross(h.Fingers, h.Palm) * -.022f; phone.transform.localRotation = Quaternion.LookRotation(-h.Palm, Vector3.Cross(h.Palm, h.Fingers) * -1f); }
+            if (right == "phone") { if (car.Phone != null) car.Phone.View.Wear(phone); phone.transform.localPosition = hold; phone.transform.localPosition += Vector3.Cross(h.Fingers, h.Palm) * -.022f; phone.transform.localRotation = Quaternion.LookRotation(-h.Palm, Vector3.Cross(h.Palm, h.Fingers) * -1f); }
             else if (right == "cup") { cup.transform.localPosition = hold; float k = Sip(); cup.transform.localRotation = Quaternion.Euler(-34f * k, 0f, 0f); }
             else { smoke.transform.localPosition = hold; smoke.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (-h.Palm * -1f + Vector3.forward * .4f).normalized); }
         }

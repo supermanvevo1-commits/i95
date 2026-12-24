@@ -1,0 +1,25 @@
+{
+  "note": "The road quiz on the phone, for standing in traffic (M7e). a: three answers, the right one first (the game shuffles them); fact: what it says after. Miles and dates checked on 2026-12-24 (Wikipedia's I-95 pages, the Florida, Virginia and Georgia statutes; the phone share is NHTSA's 2023 count).",
+  "questions": [
+    {"q": "Which state has the most miles of I-95?", "a": ["Florida", "Maine", "South Carolina"], "fact": "Florida: about 382 miles. Maine is second with 303."},
+    {"q": "How many states does I-95 pass through?", "a": ["15", "11", "18"], "fact": "Fifteen, more than any other interstate, and a sliver of Washington, D.C."},
+    {"q": "Which state has the fewest miles of I-95?", "a": ["New Hampshire", "Delaware", "New York"], "fact": "New Hampshire: 16 miles. Blink on the way to Maine."},
+    {"q": "Where does I-95 end in the north?", "a": ["Houlton, Maine", "Portland, Maine", "Bangor, Maine"], "fact": "At the Canadian border in Houlton. The road goes on into New Brunswick as Route 95."},
+    {"q": "When could you first drive I-95 without a gap?", "a": ["2018", "1976", "1999"], "fact": "September 22, 2018. The last gap was between New Jersey and Pennsylvania."},
+    {"q": "How much of I-95 is in Washington, D.C.?", "a": ["A few hundred feet", "About 4 miles", "None of it"], "fact": "A few hundred feet, on the Woodrow Wilson Bridge over the Potomac."},
+    {"q": "What can the Woodrow Wilson Bridge do?", "a": ["Open for ships", "Turn around", "Close at night"], "fact": "It's a drawbridge, on an interstate. It really stops I-95 now and then."},
+    {"q": "Where is the speed limit on I-95 75 mph?", "a": ["Northern Maine", "Rural Georgia", "Nowhere"], "fact": "From Old Town to Houlton, since 2011."},
+    {"q": "How are Florida's exits numbered?", "a": ["By the mile", "In the order they were built", "One after the other"], "fact": "By the mile since 2002. Exit 27 is 27 miles from where I-95 starts in Miami."},
+    {"q": "How long is I-95?", "a": ["About 1,900 miles", "About 1,200 miles", "About 2,600 miles"], "fact": "About 1,900 miles, the longest north to south of all the interstates."},
+    {"q": "In Virginia, what is 86 mph on I-95?", "a": ["Reckless driving", "A warning", "Fine if traffic does it"], "fact": "Over 85 is reckless driving there, whatever the sign says."},
+    {"q": "Georgia adds a super speeder fee. How much?", "a": ["$200", "$25", "$1,000"], "fact": "$200 on top of the ticket, from 85 mph on any road."},
+    {"q": "Texting in Florida while you stand still?", "a": ["Allowed", "A $500 fine", "Only with one hand"], "fact": "The law says a car that isn't moving isn't being operated. The second it rolls, it is."},
+    {"q": "How many counties does I-95 cross in Florida?", "a": ["12", "6", "20"], "fact": "Twelve, from Miami-Dade up to Nassau."},
+    {"q": "When was Florida's part of I-95 finished?", "a": ["1987", "1961", "2004"], "fact": "December 1987. Before that you left it and came back."},
+    {"q": "Which state has less I-95 than Miami to West Palm?", "a": ["Pennsylvania", "Virginia", "Connecticut"], "fact": "Pennsylvania has about 42 miles of it."},
+    {"q": "Which has more miles of I-95?", "a": ["South Carolina", "North Carolina", "Virginia"], "fact": "South Carolina, with 199. North Carolina has 181 and Virginia 178."},
+    {"q": "Out of 100 drivers near you, how many hold a phone?", "a": ["About 3", "About 15", "About 40"], "fact": "Three in a hundred at any moment of the day, as counted from the roadside in 2023."},
+    {"q": "Odd-numbered interstates mostly run...", "a": ["North and south", "East and west", "In circles"], "fact": "Odd is north and south, even is east and west. I-95 is the one closest to the Atlantic."},
+    {"q": "I-95 starts in Miami where it meets...", "a": ["US 1", "I-75", "The Turnpike"], "fact": "US 1, just south of downtown."}
+  ]
+}

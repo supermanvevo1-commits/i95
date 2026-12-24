@@ -47,7 +47,7 @@ namespace SurviveI95.Game
         void Update()
         {
             var k = Keyboard.current;
-            if ((k != null && k.f2Key.wasPressedThisFrame) || (UnityEngine.InputSystem.Gamepad.current != null && UnityEngine.InputSystem.Gamepad.current.selectButton.wasPressedThisFrame)) { Corner = (Corner + 1) % 4; PlayerPrefs.SetInt("hudCorner", Corner); }
+            if (k != null && k.f2Key.wasPressedThisFrame) { Corner = (Corner + 1) % 4; PlayerPrefs.SetInt("hudCorner", Corner); }
             // The needle has a little weight to it, like a real gauge.
             float mph = Mathf.Abs(car.Sim.Speed) * DriveSim.MetersPerSecondToMph;
             needleMph = Mathf.Lerp(needleMph, mph, 1f - Mathf.Exp(-Time.deltaTime * 9f));
@@ -163,6 +163,7 @@ namespace SurviveI95.Game
             if (car == null || car.Sim == null || Event.current.type != EventType.Repaint) return;
             Styles();
             float s = scale;
+            if (car.OnFoot) { DrawFoot(); DrawTrip(); if (car.FlashText != null) Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); return; } // out of the car (10.8)
             float D = 270f * s, margin = 34f * s;
             bool right = Corner == 0 || Corner == 2, bottom = Corner < 2;
             float x = right ? Screen.width - margin - D : margin, y = bottom ? Screen.height - margin - D : margin;
@@ -210,7 +211,7 @@ namespace SurviveI95.Game
                 float pulse = alarm ? 1f + .07f * Mathf.Sin(Time.unscaledTime * 9f) : 1f;
                 float w = 66f * s * pulse, h = 84f * s * pulse;
                 float sx = CabView ? (right ? Screen.width - margin - w : margin) : (right ? x - w - 12f * s : x + D + 12f * s);
-                float sy = CabView ? (bottom ? Screen.height - margin - h - 84f * s : margin + 84f * s) : (bottom ? y + D - h : y);
+                float sy = CabView ? (RadioOnDash ? 60f * s : bottom ? Screen.height - margin - h - 84f * s : margin + 84f * s) : (bottom ? y + D - h : y);
                 var sign = new Rect(sx, sy, w, h);
                 Panel(new Rect(sign.x + 2f * s, sign.y + 3f * s, w, h), new Color(0f, 0f, 0f, .35f), 7f * s);
                 Panel(sign, warn ? new Color(.86f, .1f, .08f) : new Color(.06f, .06f, .06f), 7f * s);
@@ -264,13 +265,16 @@ namespace SurviveI95.Game
             DrawMap(!right, bottom); // across from the speedometer
             DrawCard();
             DrawTrip();
+            DrawRadio();
             DrawDriver();
+            DrawStop();
+            DrawPhone();
 
             // Center messages: short confirmations, looking back, and a disabled car.
             if (car.FlashText != null)
                 Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); // below the car, clear of it
             if (car.LookingBack) Text(new Rect(0, 18f * s, Screen.width, 40f * s), "LOOKING BACK", label, Ink);
-            if (car.Sim.Disabled || car.Sim.Down) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
+            if ((car.Sim.Disabled || car.Sim.Down) && !(car.Haul != null && car.Haul.On)) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
         }
 
         void Mark(Vector2 c, float R, float mph, Color tint)
@@ -287,11 +291,12 @@ namespace SurviveI95.Game
             float s = scale, w = Mathf.Min(Screen.width * .7f, 900f * s);
             var size = notice.CalcHeight(new GUIContent(text), w - 48f * s);
             var r = new Rect((Screen.width - w) / 2f, Screen.height * .1f, w, size + 24f * s);
-            Panel(r, new Color(.04f, .05f, .06f, .66f * alpha), 10f * s);
+            Panel(r, new Color(.04f, .05f, .06f, .66f * alpha), 10f * s); noticeAt = Time.time; noticeBottom = r.yMax;
             var keep = GUI.color; GUI.color = new Color(Accent.r, Accent.g, Accent.b, alpha); GUI.DrawTexture(new Rect(r.x + 10f * s, r.y + 8f * s, 4f * s, r.height - 16f * s), white); GUI.color = keep;
             Text(new Rect(r.x + 24f * s, r.y + 12f * s, w - 48f * s, size), text, notice, new Color(1f, .96f, .88f, alpha));
         }
 
+        float noticeAt = -9f, noticeBottom;
         static readonly Color ChipColor = new Color(.04f, .05f, .06f, .72f);
         void Panel(Rect r, Color c, float radius) => GUI.DrawTexture(r, white, ScaleMode.StretchToFill, true, 0f, c, 0f, radius);
 

@@ -1,0 +1,26 @@
+{
+  "about": "What gas station clerks say (10.8). on: when. GasStop.Foot.cs picks the first of these that is really true: wanted, fire, firebehind, wreck, skimmer, crash, bike, trucker, low, full, night, day. {price} is regular here today.",
+  "lines": [
+    { "on": "wanted", "say": ["Trooper was just in here, asking about a car like yours.", "I'd keep that car out of sight if I were you."] },
+    { "on": "fire", "say": ["Radio says a tanker's burning up ahead. I'd sit here a while.", "You smell that? There's a fuel truck on fire north of here."] },
+    { "on": "firebehind", "say": ["You came through before that tanker went up? Lucky.", "Nobody's coming up from the south. The road's a parking lot."] },
+    { "on": "wreck", "say": ["What happened to your car? There's tape in the back.", "Tell me the other guy looks worse."] },
+    { "on": "skimmer", "say": ["Two people said their cards got copied this week. Pay in here if you want.", "Check the seal on that pump. Somebody's been messing with them."] },
+    { "on": "crash", "say": ["Somebody wrecked just north of here. Sirens all morning.", "There's a crash up the road. Get a coffee, you'll be sitting."] },
+    { "on": "bike", "say": ["On a bike? On that road? Good luck.", "Helmet's staying on? Fine. Just let me see your hands."] },
+    { "on": "trucker", "say": ["Driver, diesel's on the high side. Coffee's fresh.", "Long day? You people keep this place open."] },
+    { "on": "low", "say": ["Truck's late, so that's why it's {price}. Don't look at me.", "Tanks are nearly dry. It's {price} till the truck comes."] },
+    { "on": "full", "say": ["Truck finally came. {price}, cheapest it's been.", "Tanks are full. Fill it up, it's {price} today."] },
+    { "on": "night", "say": ["Evening. Restroom key's here if you buy something.", "You're the first person to walk in here all hour."] },
+    { "on": "day", "say": ["Hey, how you doing.", "Hot out there. Water's in the back.", "Morning rush or evening rush, that road's always the same."] },
+    { "on": "door", "say": ["Hey. You paying for that?", "Register's over here, boss."] },
+    { "on": "stolen", "say": ["Hey! HEY! I got your plate!", "Real nice! I'm calling it in!"] },
+    { "on": "banned", "say": ["You've got some nerve. Out.", "Not you. Get out of my store."] },
+    { "on": "key", "say": ["Restroom's for customers. Buy something.", "Key's right here, soon as you buy something."] },
+    { "on": "payfirst", "say": ["Pay for that first, then the key."] },
+    { "on": "short", "say": ["That's not enough. Put something back.", "You're short. What do you want to leave?"] },
+    { "on": "thanks", "say": ["There you go. Drive safe.", "You're all set.", "Have a good one. Watch yourself out there."] },
+    { "on": "gas", "say": ["Pump's on. Ten cents off for paying in here.", "Smart. Go ahead and fill it."] },
+    { "on": "nogas", "say": ["Card at the pump, then. Up to you."] }
+  ]
+}

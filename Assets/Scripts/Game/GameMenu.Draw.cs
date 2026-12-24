@@ -105,6 +105,7 @@ namespace SurviveI95.Game
                 case Page.Driver: var c = DriverColors[driver % DriverColors.Length]; Full(new Color(c.r * .3f, c.g * .3f, c.b * .3f, .9f)); break;
                 case Page.Go: Full(Color.black * (1f - Mathf.Clamp01((T - pageAt - GoLength + .5f) / .5f))); break;
                 case Page.Pause: Full(new Color(.01f, .015f, .03f, .72f)); break;
+                case Page.Style: Full(new Color(.01f, .015f, .04f, .78f)); break;
             }
         }
 
@@ -113,7 +114,7 @@ namespace SurviveI95.Game
             switch (Now)
             {
                 case Page.Title: DrawTitle(); break; case Page.Mode: DrawMode(); break; case Page.Scenario: DrawScenario(); break;
-                case Page.Driver: DrawDriver(); break; case Page.Garage: DrawGarage(); break; case Page.Go: DrawGo(); break; case Page.Pause: DrawPause(); break;
+                case Page.Driver: DrawDriver(); break; case Page.Garage: DrawGarage(); break; case Page.Go: DrawGo(); break; case Page.Pause: DrawPause(); break; case Page.Style: DrawStyle(); break;
             }
         }
 
@@ -150,15 +151,15 @@ namespace SurviveI95.Game
         void DrawMode()
         {
             Logo(1400f + In(.05f, 700f), 470f, 560f);
-            string[] names = { "SINGLE PLAYER", "MULTIPLAYER", "FLASHING LIGHTS", "RUDE GESTURES", "QUIT" };
-            string[] under = { "Pick a road, a person and something to drive", "Coming later: a friend in your passenger seat, or in the next lane", Soft ? "Gentle: no white-outs, no shaking" : "Full arcade. Turn it down if flashing bothers you", PlayerCar.Rude ? "Q  the finger      B  the Italian one      7  cuckoo      8  loser      (1 to 6 are the friendly ones)" : "Off: only the friendly ones, 1 to 6", "" };
-            for (int i = 0; i < 5; i++)
+            string[] names = { "SINGLE PLAYER", "MULTIPLAYER", "PLAYSTYLE", "FLASHING LIGHTS", "RUDE GESTURES", "QUIT" };
+            string[] under = { "Pick a road, a person and something to drive", "Coming later: a friend in your passenger seat, or in the next lane", StyleLine, Soft ? "Gentle: no white-outs, no shaking" : "Full arcade. Turn it down if flashing bothers you", PlayerCar.Rude ? "Q  the finger      B  the Italian one      7  cuckoo      8  loser      (1 to 6 are the friendly ones)" : "Off: only the friendly ones, 1 to 6", "" };
+            for (int i = 0; i < 6; i++)
             {
-                string label = names[i] + (i == 2 ? Soft ? ":  GENTLE" : ":  FULL" : i == 3 ? PlayerCar.Rude ? ":  ON" : ":  OFF" : ""); bool on = i == mode; float y = 210f + i * 168f - (i > 1 ? (i - 1) * 58f : 0f), x = 150f + In(i * .05f, -900f), size = i < 2 ? 100f : 60f, h = i < 2 ? 122f : 82f;
+                string label = names[i] + (i == 2 ? ":  " + How.Name(How.Current).ToUpper() : i == 3 ? Soft ? ":  GENTLE" : ":  FULL" : i == 4 ? PlayerCar.Rude ? ":  ON" : ":  OFF" : ""); bool on = i == mode; float y = 210f + i * 168f - (i > 1 ? (i - 1) * 58f - 24f : 0f), x = 150f + In(i * .05f, -900f), size = i < 2 ? 100f : 60f, h = i < 2 ? 122f : 82f;
                 int me = i; Spot(120f, y - 6f, 900f, h, click => { if (mode != me) { mode = me; Moved(); } if (click) Pick(); });
                 if (on) { float push = (deniedAt > 0f && T - deniedAt < .3f) ? Mathf.Sin((T - deniedAt) * 70f) * 12f : 0f; Box(x - 40f + push, y, Wide(label, size) + 110f, h, i == 1 ? new Color(.45f, .47f, .5f) : Orange, 5f); x += 16f + push; }
                 Say(label, x, y + (i < 2 ? 0f : 4f), 1200f, size, on ? Ink : i == 1 ? new Color(1f, 1f, 1f, .4f) : White, -1, false, false, on ? 0f : 3f);
-                if (on && under[i] != "") Say(under[i], 154f, 846f, 1000f, 34f, White, -1, true, false, 2f);
+                if (on && under[i] != "") Say(under[i], 154f, 944f, 1000f, 34f, White, -1, true, false, 2f);
             }
             Help("UP / DOWN  CHOOSE        ENTER  SELECT        ESC  BACK");
         }
@@ -312,7 +313,7 @@ namespace SurviveI95.Game
             float t = T - pageAt; if (t < .28f || t > GoLength - .35f) return;
             var d = Driver; bool free = scenario == 1;
             Say(d.name, 0f, 330f, 1920f, 130f, White, 0); Box(560f, 486f, 800f * Mathf.Clamp01((t - .28f) / .2f), 8f, Orange);
-            if (t > .62f) Say(free ? "NOWHERE TO BE" : "MIAMI  →  FORT LAUDERDALE", 0f, 510f, 1920f, 72f, Yellow, 0);
+            if (t > .62f) Say(Trucking ? "MIAMI FREIGHT YARD" : free ? "NOWHERE TO BE" : "MIAMI  →  FORT LAUDERDALE", 0f, 510f, 1920f, 72f, Yellow, 0);
             if (t > .96f) Say(d.stop != null && d.standing != "clean" ? "Try not to get pulled over." : "Drive safe.", 0f, 620f, 1920f, 38f, Grey, 0, true);
             if (!ghost) { int beat = t > .96f ? 3 : t > .62f ? 2 : 1; if (beat != goBeat) { goBeat = beat; if (beat > 1) { hits.PlayOneShot(ArcadeSounds.Count, .9f); punch = Mathf.Max(punch, .45f); } } }
         }
@@ -320,11 +321,17 @@ namespace SurviveI95.Game
 
         void DrawPause()
         {
-            Say("PAUSED", 0f, 210f, 1920f, 150f, White, 0, false, false, 5f); string[] names = { "KEEP DRIVING", "START OVER", "BACK TO THE TITLE" };
-            for (int i = 0; i < 3; i++)
+            Say("PAUSED", 0f, 210f, 1920f, 150f, White, 0, false, false, 5f); string[] names = { "KEEP DRIVING", "PLAYSTYLE", "START OVER", "BACK TO THE TITLE" };
+            for (int i = 0; i < 4; i++)
             {
-                bool on = i == pauseItem; float y = 460f + i * 116f, w = Wide(names[i], 72f) + 90f; int me = i; Spot(960f - w / 2f, y, w, 92f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
+                bool on = i == pauseItem; float y = 400f + i * 104f, w = Wide(names[i], 72f) + 90f; int me = i; Spot(960f - w / 2f, y, w, 92f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
                 if (on) Box(960f - w / 2f, y, w, 92f, Orange, 5f); Say(names[i], 0f, y + 2f, 1920f, 72f, on ? Ink : White, 0, false, false, on ? 0f : 3f);
+            }
+            string[] set = { "RADIO WORDS ON SCREEN:  " + new[] { "OFF", "TRAFFIC NEWS", "EVERYTHING" }[CarRadio.Captions], "MY MUSIC:  " + (CarRadio.StreamSafe ? "HIDDEN, SAFE FOR STREAMING" : "ON THE DIAL") };
+            for (int i = 0; i < 2; i++)
+            {
+                bool on = pauseItem == i + 4; float y = 826f + i * 62f, w = Wide(set[i], 36f) + 60f; int me = i + 4; Spot(960f - w / 2f, y, w, 54f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
+                if (on) Box(960f - w / 2f, y, w, 54f, Orange, 4f); Say(set[i], 0f, y + 4f, 1920f, 36f, on ? Ink : White, 0, false, false, on ? 0f : 2f);
             }
             Help("UP / DOWN  CHOOSE        ENTER  SELECT        ESC  KEEP DRIVING");
         }

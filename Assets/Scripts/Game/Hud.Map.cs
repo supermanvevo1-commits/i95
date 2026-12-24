@@ -24,8 +24,8 @@ namespace SurviveI95.Game
         {
             var sim = car.Sim; float ramp = DestinationExit != null ? Minimap.RampStop : 0f;
             if (sim.Current == null) return Mathf.Max(0f, DestinationS - sim.S + ramp);
-            if (sim.CurrentJunction == DestinationExit) return Mathf.Max(0f, ramp - sim.S);
-            return Mathf.Max(0f, sim.Current.Length - sim.S) + Mathf.Max(0f, DestinationS - sim.CurrentJunction.mergeS + ramp);
+            if (sim.CurrentJunction == DestinationExit) return Mathf.Max(0f, ramp - sim.ExitS);
+            return Mathf.Max(0f, sim.CurrentJunction.road.Length - sim.ExitS) + Mathf.Max(0f, DestinationS - sim.CurrentJunction.mergeS + ramp);
         }
 
         public string MapStatus() => map == null ? "no map" : System.FormattableString.Invariant($"left={MetersLeft():F0} m drawn={map.RouteDrawn:F0} m, line starts {Vector2.Distance(map.RouteStart, new Vector2(car.transform.position.x, car.transform.position.z)):F1} m from the car, onRamp={car.Sim.Current != null} rerouting={Time.time - reroutedAt < 2.5f} eta={(car.Trip != null ? car.Trip.Eta : "")}");
@@ -38,19 +38,17 @@ namespace SurviveI95.Game
             if (DestinationName == null) DestinationName = places.Length > 0 ? places[places.Length - 1].name : "END OF ROAD";
         }
 
-        /// <summary>The expanded map: M (or the gamepad's Start button) opens a big map zoomed out about four times, and closes it.</summary>
+        /// <summary>A big map in the middle of the screen, for tests (bigmap on). The player's map is on the phone (M7e).</summary>
         public bool MapExpanded { get; set; }
 
         void UpdateMap()
         {
             if (map == null) return;
-            var k = UnityEngine.InputSystem.Keyboard.current; var pad = UnityEngine.InputSystem.Gamepad.current;
-            if ((k != null && k.mKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) MapExpanded = !MapExpanded;
-            map.ZoomScale = MapExpanded ? 4f : 1f;
+            var phone = car.Phone; map.ZoomScale = MapExpanded || phone != null && phone.Sim != null && phone.Sim.WholeTrip ? 4f : 1f;
             map.Follow(car.transform, car.Sim.Speed, Time.deltaTime);
             // On a ramp that isn't ours, the way back is drawn at once.
-            var on = car.Sim.CurrentJunction; if (on != lastJunction) { if (on != null && on != DestinationExit) Rerouted(); lastJunction = on; }
-            map.DrawRoute(car, DestinationExit, DestinationS);
+            var on = car.Sim.CurrentJunction; if (on != lastJunction) { if (on != null && on != DestinationExit && (phone == null || on != phone.Via)) Rerouted(); lastJunction = on; }
+            var stop = phone != null ? phone.Via : null; map.DrawRoute(car, stop ?? DestinationExit, stop != null ? stop.divergeS : DestinationS);
         }
 
         RouteJunction lastJunction;
@@ -58,7 +56,7 @@ namespace SurviveI95.Game
         /// <summary>Draws the minimap in the given corner (it takes the corner across from the speedometer).</summary>
         void DrawMap(bool right, bool bottom)
         {
-            if (map == null) return;
+            if (map == null || !CornerMapShown) return;
             float s = scale, M = (MapExpanded ? 640f : 250f) * s, margin = 34f * s;
             float x = right ? Screen.width - margin - M : margin, y = bottom ? Screen.height - margin - M : margin;
             if (MapExpanded) { x = (Screen.width - M) / 2f; y = (Screen.height - M) / 2f + 20f * s; } // the big map sits in the middle
@@ -108,10 +106,11 @@ namespace SurviveI95.Game
             GUI.color = DestRed; GUI.DrawTexture(new Rect(band.x + 12f * s, band.center.y - 5f * s, 10f * s, 10f * s), ring); GUI.color = keep;
             var left = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft };
             var rightAlign = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-            Text(new Rect(band.x + 30f * s, band.y, M - 110f * s, band.height), Time.time - reroutedAt < 2.5f ? "REROUTING" : DestinationName, left, Time.time - reroutedAt < 2.5f ? LimitAmber : Ink, false);
+            left.clipping = TextClipping.Clip; float room = M - 50f * s - rightAlign.CalcSize(new GUIContent(Miles(milesLeft))).x, wide = left.CalcSize(new GUIContent(DestinationName)).x; if (wide > room) left.fontSize = Mathf.Max(Mathf.RoundToInt(12f * s), Mathf.FloorToInt(left.fontSize * room / wide)); // a long name gets smaller, not under the miles
+            Text(new Rect(band.x + 30f * s, band.y, room, band.height), Time.time - reroutedAt < 2.5f ? "REROUTING" : DestinationName, left, Time.time - reroutedAt < 2.5f ? LimitAmber : Ink, false);
             Text(new Rect(band.x, band.y, M - 12f * s, band.height), Miles(milesLeft), rightAlign, Ink, false);
 
-            DrawNextExit(r, bottom);
+            DrawNextExit(r, bottom); DrawUnread(r);
         }
 
         // The next numbered exit ahead, in the green of a real exit sign, just above (or below) the map.
@@ -156,7 +155,7 @@ namespace SurviveI95.Game
             return name;
         }
 
-        float RouteS() => car.Sim.Current == null ? car.Sim.S : car.Sim.CurrentJunction.divergeS + car.Sim.S;
+        float RouteS() => car.Sim.RouteS;
 
         // As US navigation apps say it: feet when close, then tenths of a mile, then whole miles.
         static string Miles(float mi)

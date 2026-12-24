@@ -60,6 +60,12 @@ PEOPLE['sam'] = dict(m=dict(gender=.12, age=.47, muscle=.45, weight=.5, height=.
                t={'head-round': .3, 'l-eye-scale-incr': .2, 'r-eye-scale-incr': .2}, cut='afro01', sheen=.9, hair='curls', hc='#2c1c16', lash=1, studs='#e3b94c', freckles=.5, face=dict(photo='callharvey3d_midtoned_female', age=.08, lid=.08, brow=dict(h=.0185, arch=.0055, thick=.0046, len=.039, dens=1.1)),
                top=dict(c='#d9a02e', kind='tee', sleeve=.5, th=.007, neck=-.008), over=dict(c='#4f6f96', kind='shirt', cloth='denim', sleeve=.95, th=.012, open=.06, close=.35, neck=.004), legs=dict(c='#3a3d45', kind='jeans', th=.010), shoe=dict(c='#c9483a', sole='#f1efe8'))
 
+# The highway trooper (8.2): a made-up patrol's tan uniform and dark tie. The hat, belt and badge are put on in the game (Game/Officer.cs).
+PEOPLE['trooper'] = dict(m=dict(gender=1, age=.62, muscle=.60, weight=.58, height=.60, proportions=.5, race=(.10, .06, .84)), skin='#6d4632', lips='#6b4038', iris='#2b1d14', brow='#17110f', browk=1.05,
+               t={'head-square': .5, 'chin-width-incr': .4, 'nose-width3-incr': .4, 'x-cheek-bones-incr': .25}, cut='short01', hair='short', length=.012, sides=.4, hc='#17120f',
+               face=dict(photo='middleage_african_male', age=.45, lid=.13, tired=.25, brow=dict(h=.0165, arch=.0035, peak=.6, slope=-.001, thick=.0052, len=.041, gap=.0110, dens=1.2, wild=.1)), mustache='#17120f',
+               top=dict(c='#a8936b', kind='shirt', sleeve=.97, th=.010, neck=.012), legs=dict(c='#a08a62', kind='crease', th=.012), shoe=dict(c='#17140f', sole='#0f0d0b', lace='#17140f'), tie='#1c1a18')
+
 # The motorcycle riders (7c.6): plain colors only, because traffic's bikes are drawn from a palette (BikeKit), under the material names it looks for.
 # build_bikes.py seats them on their bikes and cuts them into the pieces a fall needs (rider.py); the player's own rider is this body itself.
 PEOPLE['rider_sport'] = dict(gear='sport', m=dict(gender=1, age=.5, muscle=.62, weight=.45, height=.55, proportions=.6, race=(.1, .8, .1)), skin='#c08a60', lips='#94564a', iris='#3a2618', brow='#1d1719', browk=1., hair='short', hc='#1d1719',

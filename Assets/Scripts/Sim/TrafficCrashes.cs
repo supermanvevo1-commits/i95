@@ -179,7 +179,7 @@ namespace SurviveI95.Sim
             {
                 if (c.Wrecked && c.Speed >= 4f || c.Accel < -5f) trouble.Add(new Scene { S = c.S, Lateral = c.Lateral });
                 if (c.Wrecked && c.Speed < 4f) scenes.Add(new Scene { S = c.S, Lateral = c.Lateral, Weight = 1f, Span = Span(c) });
-                else if (c.PullingOver && c.Hazards && c.Speed < 4f) scenes.Add(new Scene { S = c.S, Lateral = c.Lateral, Weight = .45f, Span = c.Width });
+                else if ((c.PullingOver || c.Police != null) && c.Hazards && c.Speed < 4f) scenes.Add(new Scene { S = c.S, Lateral = c.Lateral, Weight = .45f, Span = c.Width });
             }
             foreach (var o in RoadObjects)
                 if (o.Kind == RoadObjectKind.Gator) scenes.Add(new Scene { S = o.S, Lateral = o.Lateral, Weight = .8f, Span = o.Length });

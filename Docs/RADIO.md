@@ -1,0 +1,38 @@
+# The car radio (M7d)
+
+How it works, how a real song or voice goes in, and what is still a stand-in. The design with the reasons is the "In-car radio" doc in the project.
+
+## Playing it
+| | Keyboard | Gamepad |
+|---|---|---|
+| Next station | N | LB + d-pad right (or the wheel's "Next station" button) |
+| Station before | Shift + N | LB + d-pad left |
+| Station list | hold N, move the mouse, let go | |
+| Volume | , and . | LB + d-pad down and up |
+| On and off | / | |
+
+- Pause page: which words show on screen (off, traffic news, everything), and "My Music" on or hidden for streaming.
+- My Music: MP3, OGG or WAV files in `Documents/Survive the I-95/My Music`, read when the game starts. "Artist - Title.mp3" shows both.
+
+## The parts
+- `Tools/make_radio.py` writes `Assets/Resources/Data/radio.json`: stations, hosts, everything they say, the song list. Change the script, not the file.
+- `Sim/RadioSim.cs` keeps every station on the air, heard or not. `Sim/RadioNews.cs` writes the traffic from what is really on the road (`RadioFacts`). `Sim/RadioBench.cs` tests both.
+- `Game/CarRadio.cs` (keys and sound), `CarRadio.Face.cs` (the dashboard's picture), `CarRadio.Mine.cs` (My Music), `Hud.Radio.cs` (card, list and words on screen).
+- `Game/DashScreen.cs` is the screen and knobs in every car, shared with the phone's map (`IDashPage`). `Game/DashPaint.cs` draws on it. `PlayerCar.Radio.cs`: who has the driver's right hand and eyes.
+- `Sim/RadioTunes.cs` makes up a tune for a song with no recording, and a mumble for a line with no voice.
+- Anyone who talks over the radio calls `car.Radio?.Duck("who", true)`, and `false` when done.
+
+## Putting in a real song
+1. Get it in writing: the song as written, the recording, and videos and streams of the game with it in. All four `license` answers must be true, with the owner and the date signed.
+2. In `make_radio.py`, set its title, artist, length in seconds and license, and `placeholder=False`. Run the script.
+3. Save the file as `Assets/ThirdParty/Radio/Resources/Radio/<song id>.ogg`. That folder is not in the public repository, and must never be: the repository is public and the songs aren't ours to hand out.
+4. `radiocheck` must not list it.
+
+## Putting in a voice
+- `python3 Tools/radio_script.py` writes a reading script per host, with the file name each line is saved under: `Assets/ThirdParty/Radio/Resources/Radio/Voices/<name>.ogg`. Changing a line's words changes its name.
+- `Assets/ThirdParty/Radio/Resources/Radio/voices.txt` holds the length of each, one per line: `<name> <seconds>`.
+- Voices are real people (the creator's decision, 2026-12-22). A temporary computer voice may stand in while building if its file starts with `temp_`; the game won't build for release with one in.
+- Still open: Hal's traffic is put together from the road (exit names, your car, lanes), so it can't all be read in advance as whole lines. Until that is recorded in pieces, he mumbles it and the words show on screen.
+
+## Before release
+`Survive I-95 > Build Windows Game` stops if a recording has no complete license, if a file isn't listed, or if a `temp_` voice is there. No emergency alert tones, real or imitated, ever (the FCC fines for them).

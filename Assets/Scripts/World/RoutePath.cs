@@ -12,7 +12,7 @@ namespace SurviveI95.World
         public RoutePoint[] points; public RouteExit[] exits; public RouteOverpass[] overpasses;
     }
 
-    public class RouteJunction { public float divergeS, mergeS; public RoutePath road; }
+    public class RouteJunction { public float divergeS, mergeS; public RoutePath road; public RouteSite site; } // site: the yard or gas station off this exit, if any (10.5d)
 
     /// <summary>A stretch of 95 Express (6.4): the two left lanes, the gaps in the poles (from, to) and the toll gantries.</summary>
     public class ExpressRun
@@ -64,6 +64,10 @@ namespace SurviveI95.World
         public float MaxObstacleHalfS { get; private set; }
         /// <summary>True for exit roads that branch off the highway.</summary>
         public bool IsRamp { get; }
+        /// <summary>Set on a lot's own road: the yard or gas station it belongs to (10.5d).</summary>
+        public RouteSite Site { get; set; }
+        /// <summary>Places to pull into off this road's exits (10.5d).</summary>
+        public System.Collections.Generic.List<RouteSite> Sites { get; } = new System.Collections.Generic.List<RouteSite>();
         /// <summary>Drivable exits leaving this road.</summary>
         public System.Collections.Generic.List<RouteJunction> Junctions { get; } = new System.Collections.Generic.List<RouteJunction>();
         public const float GateLength = 150f;
@@ -456,6 +460,19 @@ namespace SurviveI95.World
             }
         }
 
+        /// <summary>Puts the yards and gas stations beside their exits. Needs the exits loaded first.</summary>
+        public void LoadSites(string id)
+        {
+            Sites.Clear(); foreach (var j in Junctions) j.site = null;
+            var asset = Resources.Load<TextAsset>("Data/Routes/" + id + "_sites"); if (asset == null) return;
+            foreach (var row in JsonUtility.FromJson<SiteFile>(asset.text).sites)
+            {
+                RouteJunction best = null; foreach (var j in Junctions) if (best == null || Mathf.Abs(j.divergeS - row.nearS) < Mathf.Abs(best.divergeS - row.nearS)) best = j;
+                if (best == null || Mathf.Abs(best.divergeS - row.nearS) > 200f || best.site != null) continue; // the exit moved: better no lot than one in the wrong place
+                best.site = RouteSite.Place(row, best); Sites.Add(best.site);
+            }
+        }
+
         public static RoutePath Load(string id)
         {
             var asset = Resources.Load<TextAsset>("Data/Routes/" + id);
@@ -465,6 +482,7 @@ namespace SurviveI95.World
             if (solids != null) path.Obstacles = JsonUtility.FromJson<RouteObstacleFile>(solids.text).items;
             var loops = Resources.Load<TextAsset>("Data/Routes/" + id + "_exits");
             if (loops != null) path.LoadJunctions(JsonUtility.FromJson<RouteExitFile>(loops.text));
+            path.LoadSites(id);
             var limits = Resources.Load<TextAsset>("Data/Routes/" + id + "_limits");
             if (limits != null) path.Limits = JsonUtility.FromJson<RouteLimitFile>(limits.text).limits;
             var verge = Resources.Load<TextAsset>("Data/Routes/" + id + "_verge");

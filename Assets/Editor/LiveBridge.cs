@@ -121,7 +121,13 @@ namespace SurviveI95.EditorTools
                     if (a.Length > 2) gm.TestKey(a[2]);
                     return gm.Status();
                 }
+                case "phone": return PhoneCommands.Phone(a, car); // the driver's phone (M7e): see PhoneCommands
+                case "phonebench": return PhoneBench.Check(); // every rule of the phone, and all seven drivers' trips (no Play mode, about 5 s)
+                case "phonetrip": return PhoneBench.Trip(a.Length > 2 ? a[2] : "tee", a.Length > 3 ? a[3] : "kind", a.Length > 4 ? a[4] : "medium"); // <driver> [kind|cold|liar|silent] [easy|medium|hard]: one trip's messages, minute by minute
+                case "playstyle": return PhoneCommands.Style(a); // [easy|medium|hard|n]
                 case "driverbench": return DriverBench.Run(a.Length > 2 ? a[2] : "sedan"); // [car]: what each playable person does to a drive (7b.3, no Play mode)
+                case "radiobench": return SurviveI95.Sim.RadioBench.Run(JsonUtility.FromJson<SurviveI95.Sim.RadioFile>(Resources.Load<TextAsset>("Data/radio").text), a.Length > 2 ? (int)F(a, 2) : 100, 120f); // [drives]: two hours of every station each (M7d, no Play mode)
+                case "radiocheck": return RadioCheck.Report(); // which songs and voices may ship (M7d, no Play mode)
                 case "bikebench": return BikeBench.Run(a.Length > 2 ? a[2] : "all"); // [bike|all]: how each motorcycle rides (7.5, no Play mode)
                 case "biketrace": return BikeBench.Trace(a[2], F(a, 3)); // bike mph: a held key step by step
                 case "feelbench": return FeelBench.Run(a.Length > 2 ? a[2] : "player"); // [car|player|cars]: how each car drives (7.3, no Play mode)
@@ -152,6 +158,25 @@ namespace SurviveI95.EditorTools
                 case "recording": return SurviveI95.EditorTools.ClipRecorder.State + " " + SurviveI95.EditorTools.ClipRecorder.LastFile;
                 case "resolvepackages": UnityEditor.PackageManager.Client.Resolve(); return "resolving packages";
                 case "mcpautostart": EditorPrefs.SetBool("MCPForUnity.AutoStartOnLoad", true); EditorPrefs.SetBool("MCPForUnity.UseHttpTransport", true); EditorUtility.RequestScriptReload(); return "MCP for Unity starts its server and connects on every editor load (reloading scripts now)";
+                case "lawbench": return LawBench.Run(); // Florida's rules against scripted traffic (8.1, no Play mode)
+                case "policebench": return PoliceBench.Run(); // troopers and stops against the real road and traffic (8.2-8.6, no Play mode)
+                case "police": // [hiding|patrol|stopped [m ahead] | pullme | answer 1-4 | rate <per hour> | clear]: troopers and your stop
+                {
+                    var cops = car.GetComponent<TrafficManager>().Sim; string how = a.Length > 2 ? a[2] : "";
+                    if (how == "pullme") return cops.PullPlayerOver();
+                    if (how == "answer" && a.Length > 3) cops.AnswerOfficer(int.Parse(a[3]) - 1);
+                    else if (how == "rate" && a.Length > 3) cops.PolicePerHour = F(a, 3);
+                    else if (how == "clear") cops.ClearPolice();
+                    else if (Enum.TryParse<PoliceState>(how, true, out var state) && state != PoliceState.Chase) return cops.BringTrooper(state, car.Sim.S + (a.Length > 3 ? F(a, 3) : 500f));
+                    return cops.PoliceSpread();
+                }
+                case "law": // [clear | workers on|off|auto]: what you did and its price, and what traffic did (8.1)
+                {
+                    var law = car.GetComponent<TrafficManager>().Sim;
+                    if (a.Length > 2 && a[2] == "clear") law.ClearPlayerOffenses();
+                    if (a.Length > 3 && a[2] == "workers") law.WorkersOverride = a[3] == "on" ? true : a[3] == "off" ? false : (bool?)null;
+                    return law.LawSpread();
+                }
                 case "zones": return car.GetComponent<TrafficManager>().Sim.ZoneSpread(car.Sim.S);
                 case "zonebench": return ZoneBench(a.Length > 2 ? (int)F(a, 2) : 60, a.Length > 3 ? (int)F(a, 3) : 0, a.Length > 4 ? F(a, 4) : 300f);
                 case "southcount": car.GetComponent<TrafficManager>().Sim.SetOncoming((int)F(a, 2)); return "southbound target " + a[2];
@@ -568,7 +593,40 @@ namespace SurviveI95.EditorTools
                     return "cruise bot";
                 }
                 case "glance": car.TestGlance = a[2] == "off" ? null : a[2]; return "glance " + a[2];
+                case "radio": // what's on every station | next | prev | on | off | station <1-5> | volume <0-30> | news (as it would be read now) | list on|off | break on|off | duck on|off (M7d)
+                {
+                    var rad = car.Radio; if (rad == null) return "no radio"; if (a.Length < 3) return rad.Status();
+                    switch (a[2])
+                    {
+                        case "next": rad.Next(1); break; case "prev": rad.Next(-1); break; case "on": rad.Power(true); break; case "off": rad.Power(false); break;
+                        case "station": rad.Tune((int)F(a, 3) - 1); break; case "volume": rad.SetVolume(F(a, 3) / 30f); break; case "news": return rad.NewsNow();
+                        case "list": if (a[3] == "on") rad.OpenList(); else rad.CloseList(false); break; case "break": car.Dash.Break(a[3] == "on"); break; case "duck": rad.Duck("test", a[3] == "on"); break;
+                        default: return "ERROR radio " + a[2];
+                    }
+                    return rad.Status();
+                }
                 case "lookback": car.TestLookBack = a[2] == "on"; return "look back " + a[2];
+                case "haul": // truck jobs (10.5d): haul start | take n | door n | enter | above on|off | end | status
+                    switch (a.Length > 2 ? a[2] : "status")
+                    {
+                        case "start": car.Trip.Hold = true; car.Trip.Begin(); car.Haul.Begin(); break;
+                        case "take": car.Haul.Take((int)F(a, 3) - 1); break;
+                        case "door": car.Haul.TestDoor((int)F(a, 3) - 1); break;
+                        case "enter": car.Haul.TestEnter(); break;
+                        case "above": car.Haul.TestAbove(a[3] == "on"); break;
+                        case "end": car.Haul.End(); break;
+                    }
+                    return car.Haul.Status();
+                case "lot": // siteId [bay number]: sets the car down on a lot, just inside or in a bay (10.5d)
+                {
+                    var site = car.Path.Sites.Find(x => x.Row.id == a[2]); if (site == null) return "ERROR no such lot";
+                    car.PlaceOnLot(site, a.Length > 3 ? site.Bays[(int)F(a, 3)] : null); return "at " + site.Row.name + " " + car.GetComponent<SiteView>().Status();
+                }
+                case "gas": // gas pump on|off | buy n | status (10.5d)
+                    if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on"; else if (a.Length > 3 && a[2] == "buy") car.Shop.Buy((int)F(a, 3) - 1);
+                    return car.Shop.Status();
+                case "foot": // foot out | in | at <u> <v> [yaw] | press <1-9, e> | status: out of the car at a gas station (10.8). u along the store from its door, v back from the glass
+                    return car.Shop.TestFoot(a);
                 case "horn": car.TestHorn = a[2] == "on"; return "horn " + a[2];
                 case "hornstate": { var src = car.GetComponent<AudioSource>(); return $"honking={car.Honking} playing={(src != null && src.isPlaying)} loop={(src != null && src.loop)}"; }
                 case "fovset": car.SetBaseFov(F(a, 2)); return "fov " + car.BaseFov;
