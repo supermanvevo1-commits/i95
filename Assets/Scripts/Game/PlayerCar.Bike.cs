@@ -30,7 +30,7 @@ namespace SurviveI95.Game
             if (want == bikeFor) return;
             bikeFor = want;
             if (bikeRoot != null) { Destroy(bikeRoot.gameObject); bikeRoot = null; }
-            DropDoll();
+            DropDoll(); bikeNeedles.Clear();
             bikeLean = bikeFront = bikeWheelF = bikeWheelR = bikeRider = null; bikeLamps = null; rideLeg = stopLeg = null; footDown = false;
             if (want == "") return;
             if (!cameraSaved) { carCameraBack = cameraBack; carCameraUp = cameraUp; cameraSaved = true; }
@@ -54,8 +54,10 @@ namespace SurviveI95.Game
                 var headPart = Part("Rider_Head"); bikeHead = headPart != null ? headPart.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
                 var axis = Part("SteerAxis");
                 if (bikeFront != null && axis != null) bikeSteerAxis = bikeFront.InverseTransformDirection(axis.up);
+                foreach (var t in all.Where(t => t.name.StartsWith("Gauge_") && t.GetComponent<MeshFilter>() != null)) bikeNeedles.Add((Needle(t, NeedleMaterial), t.name.Substring(6)));
                 var eye = Part("RiderEye");
                 cockpitEye = eye != null ? transform.InverseTransformPoint(eye.position) : new Vector3(0f, 1.45f, -.15f);
+                if (want == "motorcycle_sport") cockpitEye += new Vector3(0f, -.07f, -.15f); // tucked back behind the screen, so the clocks and mirrors are in view (7c.6)
                 bikeLamps = new CarLamps(transform, inst.transform);
                 var head = Part("Lamp_Head");
                 if (head != null) { var r = head.GetComponent<Renderer>(); var hc = transform.InverseTransformPoint(r.bounds.center); headBeamAt = new Vector3(.04f, hc.y, transform.InverseTransformPoint(r.bounds.max).z); }
@@ -76,6 +78,7 @@ namespace SurviveI95.Game
             if (bikeWheelR != null) bikeWheelRRest = bikeWheelR.localRotation;
             if (bikeRider != null) { bikeRiderRest = bikeRider.localRotation; bikeRiderBase = bikeRider.localPosition; }
             eyeMeasured = true;
+            SaveScene(); // before the lamps change hands, or the bike's would be kept as the sedan's and used after the bike is gone
             if (bikeLamps != null) lamps = bikeLamps; // also when one bike follows another (the body code sees no change then)
             // The chase view of a bike: close behind and low, about the rider's shoulders (the creator's reference video).
             cameraBack = 3.9f; cameraUp = 1.75f; pivotHeight = 1.15f;
@@ -109,14 +112,14 @@ namespace SurviveI95.Game
                 bikeRider.localRotation = bikeRiderRest * Quaternion.Euler(0f, 0f, -riderHang * 9f);
             }
             // From the helmet the rider's own head is out of the picture (the camera is inside it).
-            if (bikeHead != null) foreach (var r in bikeHead) if (r != null) r.enabled = !Cockpit;
+            if (bikeHead != null && !(Rider != null && Rider.Riding)) foreach (var r in bikeHead) if (r != null) r.enabled = !Cockpit;
             // The rider leaves the bike when it goes down, and is back on it after a reset.
             if (Sim.Down && doll == null) ThrowRider();
             else if (!Sim.Down && doll != null) DropDoll();
         }
 
         // ---- the rider thrown (7.5): the figure's own segments as a ragdoll (RiderDoll, shared with traffic's riders)
-        RiderDoll thrown; GameObject doll => thrown?.Root; Rigidbody dollPelvis => thrown?.Pelvis;
+        RiderDoll thrown; public RiderDoll Thrown => thrown; GameObject doll => thrown?.Root; Rigidbody dollPelvis => thrown?.Pelvis;
         /// <summary>The thrown rider's hips, for the camera and tests (null while riding).</summary>
         public Rigidbody ThrownRider => dollPelvis;
 
@@ -128,9 +131,10 @@ namespace SurviveI95.Game
             // A low-side drops the rider onto the road; a hit from a car or a wall throws them up a little and rolls them.
             bool hit = Sim.FallCause == "vehicle" || Sim.FallCause == "barrier" || Sim.FallCause.StartsWith("fall: vehicle");
             var vel = road.Tangent(Sim.S) * Sim.RiderSpeedS + road.Right(Sim.S) * Sim.RiderSpeedLat;
-            vel += Vector3.up * (hit ? 2.2f : .6f) + road.Right(Sim.S) * (Sim.DownSide * (hit ? 1.2f : .4f));
-            var spin = road.Tangent(Sim.S) * (-Sim.DownSide * (hit ? 4f : 2f));
-            thrown = RiderDoll.Throw(bikeRider.gameObject, bikeRider.position, bikeRider.rotation, vel, spin);
+            vel += Vector3.up * (hit ? 1.9f : 0f) + road.Right(Sim.S) * (Sim.DownSide * (hit ? 1.2f : .3f));
+            // Knocked off, they go over the bars and to the side; sliding out, they only roll down with the bike.
+            var spin = road.Tangent(Sim.S) * (-Sim.DownSide * (hit ? 2.5f : 1.6f)) + road.Right(Sim.S) * (hit ? Mathf.Clamp(Sim.FallSpeed * .16f, 1f, 4.5f) : 0f);
+            thrown = RiderDoll.Throw(bikeRider.gameObject, bikeRider.position, bikeRider.rotation, vel, spin, Sim.DownSide, hit);
             bikeRider.gameObject.SetActive(false);
             FollowGround();
             Flash($"You went down ({FallWords(Sim.FallCause)}). R gets you back on the bike.", 5f);

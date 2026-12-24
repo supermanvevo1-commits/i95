@@ -321,9 +321,9 @@ def sport():
         stem = Part('MirrorStem_' + n); stem.tube(M['Black'], [G(s * .27, .95, .70), G(s * .34, .99, .69)], .008)
         stem.box(M['Paint'], G(s * .36, 1.0, .69), (.13, .065, .04)); stem.done()
         glass = Part('Mirror_' + n, G(s * .36, 1.0, .668)); glass.box(M['Mirror'], G(s * .36, 1.0, .668), (.115, .052, .004)); glass.done(smooth=False)
-    dash = Part('Dash'); dash.box(M['Black'], G(0, .96, .58), (.24, .12, .03), (52, 0, 0)); dash.done()
-    gauge('Gauge_Tach', G(-.045, .975, .565), .045, 52, None)
-    gauge('Gauge_Speed', G(.055, .965, .57), .035, 52, None)
+    dash = Part('Dash'); dash.box(M['Black'], G(0, 1.01, .575), (.24, .12, .03), (52, 0, 0)); dash.done()
+    gauge('Gauge_Tach', G(-.045, 1.025, .56), .045, 52, None)
+    gauge('Gauge_Speed', G(.055, 1.015, .565), .035, 52, None)
 
     rider.build_rider(G(0, .86, -.16), (G(-.33, .835, .41), G(.33, .835, .41)), (G(-.2, .39, -.21), G(.2, .39, -.21)), 40, 'sport',
                       stop_foot=G(-.36, .115, -.06))  # the ground is a little higher on that side: the bike leans on the foot
@@ -359,7 +359,7 @@ def cruiser():
     bar = [G(-.43, 1.04, .24), G(-.34, 1.06, .34), G(-.12, 1.07, .44), G(.12, 1.07, .44), G(.34, 1.06, .34), G(.43, 1.04, .24)]
     bar = [b + G(0, riser.y + .06 - 1.07, riser.z - .44) for b in bar]
     fork.tube(M['Chrome'], bar, .0125)
-    grips = (bar[0], bar[-1])
+    grips = tuple(end + (nxt - end).normalized() * .055 for end, nxt in ((bar[0], bar[1]), (bar[-1], bar[-2])))  # the middle of each grip, not the bar's end
     for g, d in ((bar[0], bar[1] - bar[0]), (bar[-1], bar[-2] - bar[-1])):
         fork.cyl(M['Black'], g, g + d.normalized() * .13, .018)
     # The deep front fender over the tire.

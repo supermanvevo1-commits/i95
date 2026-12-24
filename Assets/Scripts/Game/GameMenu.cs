@@ -31,7 +31,7 @@ namespace SurviveI95.Game
             var m = new GameObject("GameMenu").AddComponent<GameMenu>(); m.car = car; m.Setup(skip);
         }
 
-        PlayerCar car; Camera cam; TrafficManager traffic; MenuStage stage; AudioSource music, hits;
+        PlayerCar car; Camera cam; TrafficManager traffic; MenuStage stage; PeopleStudio studio; AudioSource music, hits;
         List<DriverSheet> drivers; Volume punchVolume; ChromaticAberration split; LensDistortion warp;
         public Page Now { get; private set; } = Page.Off;
         Page next; bool changing;
@@ -70,7 +70,7 @@ namespace SurviveI95.Game
             var profile = ScriptableObject.CreateInstance<VolumeProfile>(); split = profile.Add<ChromaticAberration>(); warp = profile.Add<LensDistortion>();
             split.intensity.Override(0f); warp.intensity.Override(0f);
             punchVolume = gameObject.AddComponent<Volume>(); punchVolume.isGlobal = true; punchVolume.priority = 50f; punchVolume.profile = profile;
-            stage = new GameObject("MenuStage").AddComponent<MenuStage>(); stage.Build(car);
+            stage = new GameObject("MenuStage").AddComponent<MenuStage>(); stage.Build(car); studio = new GameObject("PeopleStudio").AddComponent<PeopleStudio>(); studio.Build(); BuildPolice();
             OpenTitle();
         }
 
@@ -93,6 +93,7 @@ namespace SurviveI95.Game
             DayNight.TestMinutes = 19f * 60f + 12f; // DayNight clears it as it starts
             foreach (var s in new[] { ArcadeSounds.Move, ArcadeSounds.Pick, ArcadeSounds.Slam, ArcadeSounds.Back, ArcadeSounds.No, ArcadeSounds.Count }) if (s == null) yield return null;
             foreach (var v in Vehicles) { yield return null; stage.Prepare(v); }
+            foreach (var d in drivers) { yield return null; studio.Prepare(d.id); }
         }
 
         // ---------------------------------------------------------------- pages
@@ -101,7 +102,7 @@ namespace SurviveI95.Game
         {
             Now = p; pageAt = T; row = 0; changing = false; spots.Clear();
             bool garage = p == Page.Garage;
-            if (stage != null) { stage.Open(garage); if (garage) ShowVehicle(); }
+            if (stage != null) { stage.Open(garage); if (garage) ShowVehicle(); studio.Open(p == Page.Driver); }
             if (p == Page.Title || p == Page.Mode || p == Page.Scenario || p == Page.Driver) cutAt = -99f;
         }
 
@@ -132,7 +133,7 @@ namespace SurviveI95.Game
             if (changing) return;
             switch (Now)
             {
-                case Page.Mode: if (dy != 0) { mode = Wrap(mode + dy, 4); Moved(); } else if (dx != 0 && mode == 2) ToggleSoft(); break;
+                case Page.Mode: if (dy != 0) { mode = Wrap(mode + dy, 5); Moved(); } else if (dx != 0 && mode == 2) ToggleSoft(); else if (dx != 0 && mode == 3) ToggleRude(); break;
                 case Page.Scenario: if (dx != 0) { scenario = Mathf.Clamp(scenario + dx, 0, Scenarios.Length - 1); Moved(); } break;
                 case Page.Driver: if (dx != 0) { driver = Wrap(driver + dx, drivers.Count); Moved(); } break;
                 case Page.Garage:
@@ -143,6 +144,7 @@ namespace SurviveI95.Game
             }
         }
 
+        void ToggleRude() { PlayerCar.Rude = !PlayerCar.Rude; Moved(); }
         void ToggleSoft() { PlayerPrefs.SetInt("softFlashes", Soft ? 0 : 1); Moved(); }
 
         void Pick()
@@ -152,7 +154,7 @@ namespace SurviveI95.Game
             {
                 case Page.Title: if (slamAt < 0f) SlamLogo(); else Choose(Page.Mode); break; // the first press brings the logo in early
                 case Page.Mode:
-                    if (mode == 0) Choose(Page.Scenario); else if (mode == 1) Denied(); else if (mode == 2) ToggleSoft(); else Quit();
+                    if (mode == 0) Choose(Page.Scenario); else if (mode == 1) Denied(); else if (mode == 2) ToggleSoft(); else if (mode == 3) ToggleRude(); else Quit();
                     break;
                 case Page.Scenario: if (Scenarios[scenario].when != null) Denied(); else Choose(Page.Driver); break;
                 case Page.Driver:
@@ -318,8 +320,10 @@ namespace SurviveI95.Game
 
         void LateUpdate()
         {
+            PoliceLights();
             if (Now == Page.Off || Now == Page.Pause) return;
             if (Now == Page.Go) { car.SnapCamera(); cam.fieldOfView = car.BaseFov - 4f; return; }
+            if (Now == Page.Driver) studio.Frame(Driver.id, Time.unscaledDeltaTime, T - movedAt < 1.6f && T - movedAt > .15f);
             if (Now == Page.Garage) { stage.Frame(cam, Time.unscaledDeltaTime); return; }
             // A new shot on a hit of the song once this one has had its time, sooner while the title builds.
             float held = T - cutAt, least = Now == Page.Title ? (slamAt < 0f ? .7f : 2.2f) : 5f;
@@ -353,9 +357,10 @@ namespace SurviveI95.Game
 
         public void TestKey(string key)
         {
+            if (key.StartsWith("song") && float.TryParse(key.Substring(4), out float to)) { if (music != null && music.clip != null) music.time = to; return; }
             switch (key) { case "left": Move(-1, 0); break; case "right": Move(1, 0); break; case "up": Move(0, -1); break; case "down": Move(0, 1); break; case "pick": Pick(); break; case "back": Back(); break; case "pause": if (Now == Page.Off) Pause(); break; case "soft": ToggleSoft(); break; case "forget": foreach (var p in new[] { "menuDriver", "menuVehicle", "menuPaint", "softFlashes" }) PlayerPrefs.DeleteKey(p); PlayerPrefs.Save(); break; default: if (float.TryParse(key, out float m)) DayNight.TestMinutes = m; break; }
         }
 
-        public string Status() => System.FormattableString.Invariant($"page={Now} for {T - pageAt:F1}s logo={(slamAt > 0f ? (slamAt - openedAt).ToString("F1") + "s" : "not yet")} mode={mode} scenario={Scenarios[scenario].name} driver={(drivers.Count > 0 ? Driver.id : "-")} vehicle={Vehicles[vehicle]} paint={CarPaint.Colors[paint].name} row={row} soft={Soft} shot={shot} music={(music != null && music.isPlaying ? $"{music.time:F1}s vol {music.volume:F2} loud {loud:F3}/{quiet:F3}" : "off")} car s={car.Sim.S:F0} {car.Sim.Speed * 2.237f:F0} mph traffic={(traffic.Sim != null ? traffic.Sim.Cars.Count : 0)}") + (Now == Page.Garage ? "\n" + stage.Lowest() : "");
+        public string Status() => System.FormattableString.Invariant($"page={Now} for {T - pageAt:F1}s logo={(slamAt > 0f ? (slamAt - openedAt).ToString("F1") + "s" : "not yet")} mode={mode} scenario={Scenarios[scenario].name} driver={(drivers.Count > 0 ? Driver.id : "-")} vehicle={Vehicles[vehicle]} paint={CarPaint.Colors[paint].name} row={row} soft={Soft} shot={shot} red={red:F2} blue={blue:F2} music={(music != null && music.isPlaying ? $"{music.time:F1}s vol {music.volume:F2} loud {loud:F3}/{quiet:F3}" : "off")} car s={car.Sim.S:F0} {car.Sim.Speed * 2.237f:F0} mph traffic={(traffic.Sim != null ? traffic.Sim.Cars.Count : 0)}") + (Now == Page.Garage ? "\n" + stage.Lowest() : "");
     }
 }

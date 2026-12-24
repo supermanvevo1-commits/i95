@@ -138,7 +138,7 @@ namespace SurviveI95.Game
                 // Off the bike as it goes: up a little and over the side, rolling the way it fell.
                 at = v.Bike.Rider.position; facing = v.Bike.Rider.rotation;
                 float side = o.Rider.DownSide;
-                vel = fwd * o.SpeedS + right * o.SpeedLat + Vector3.up * 1.6f; spin = -fwd * side * 3.2f;
+                vel = fwd * o.SpeedS + right * o.SpeedLat + Vector3.up * 1.5f; spin = -fwd * side * 2.4f + right * Mathf.Clamp(o.SpeedS * .14f, 1f, 4f);
             }
             else
             {
@@ -146,7 +146,7 @@ namespace SurviveI95.Game
                 at = road.Point(o.S, o.Lateral) + Vector3.up * .45f - facing * new Vector3(0f, .8f, 0f);
                 vel = fwd * o.SpeedS; spin = Vector3.zero;
             }
-            doll = RiderDoll.Throw(kit.Figure, at, facing, vel, spin);
+            doll = RiderDoll.Throw(kit.Figure, at, facing, vel, spin, o.Rider.DownSide);
             doll.Root.transform.SetParent(root, true);
             var look = BikeLook(kit, o.Rider); foreach (var r in doll.Root.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterials = look;
             doll.FollowGround(road, o.S);

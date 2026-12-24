@@ -61,6 +61,30 @@ namespace SurviveI95.Game
         /// <summary>Forces a mirror glance in tests: "L", "Rear" or "R".</summary>
         [NonSerialized] public string TestGlance;
         [NonSerialized] public bool TestLookBack, TestHorn;
+        /// <summary>Whether rude gestures are in the game at all (main menu, or F6 while driving).</summary>
+        public static bool Rude { get => PlayerPrefs.GetInt("rudeGestures", 1) == 1; set => PlayerPrefs.SetInt("rudeGestures", value ? 1 : 0); }
+        /// <summary>What the driver's hands are saying: "finger" (Q, as long as it's held), "umbrella" (B: the Italian one, a hand in the crook of the arm and up comes the fist), or nothing.</summary>
+        public string Saying { get; private set; } = "";
+        /// <summary>Seconds since it began.</summary>
+        public float SayingFor { get; private set; }
+        [NonSerialized] public string TestSay = "";
+        /// <summary>The gestures on the number row, in order from 1: what it is, how long one press lasts, and whether it goes with the rude ones.</summary>
+        public static readonly (string name, float seconds, bool rude)[] Emotes = { ("wave", 1.6f, false), ("thumbsup", 1.4f, false), ("peace", 1.4f, false), ("mano", 1.8f, false), ("facepalm", 1.5f, false), ("kiss", 1.5f, false), ("cuckoo", 1.7f, true), ("loser", 1.5f, true) };
+        float fingerUntil, emoteUntil; string emote = "";
+        void UpdateSaying(Keyboard k)
+        {
+            if (k != null && k.f6Key.wasPressedThisFrame) { Rude = !Rude; Flash(Rude ? "Rude gestures on" : "Rude gestures off"); }
+            // The number row: friendly ones 1 to 6, and two more that go with the rude switch. Held, they go on.
+            if (k != null) for (int i = 0; i < Emotes.Length; i++)
+            {
+                var key = k[Key.Digit1 + i]; if (key.wasPressedThisFrame) { emote = Emotes[i].name; emoteUntil = Time.time + Emotes[i].seconds; } else if (key.isPressed && emote == Emotes[i].name) emoteUntil = Mathf.Max(emoteUntil, Time.time + .1f);
+            }
+            if (Time.time > emoteUntil) emote = "";
+            if (k != null && k.oKey.wasPressedThisFrame) { var who = Driver != null ? Driver.Who : null; string now = who != null && who.Clothes != null ? who.Clothes.Next() : ""; if (now != "") Flash(now); }
+            if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { DriverBody.TestBody = DriverBody.TestBody == "newdriver" ? "" : "newdriver"; Flash(DriverBody.TestBody != "" ? "New driver in the seat (O changes her outfit)" : "Back to your driver"); } // until she has a name and a place on the driver page
+            if (k != null && k.qKey.isPressed) fingerUntil = Mathf.Max(fingerUntil, Time.time + (k.qKey.wasPressedThisFrame ? .9f : .1f)); string want = Saying == "umbrella" && SayingFor < 1.35f && TestSay == "" ? "umbrella" : k != null && k.bKey.wasPressedThisFrame ? "umbrella" : Time.time < fingerUntil ? "finger" : TestSay != "" ? TestSay : emote;
+            if (IsBike || InMenu || !Rude && (want == "finger" || want == "umbrella" || System.Array.Exists(Emotes, e => e.rude && e.name == want))) want = ""; SayingFor = want == Saying ? SayingFor + Time.deltaTime : 0f; Saying = want;
+        }
         /// <summary>True while the player is on the horn.</summary>
         public bool Honking { get; private set; }
         /// <summary>What the driver asked of the car on the last physics step (for sound).</summary>
@@ -181,7 +205,7 @@ namespace SurviveI95.Game
 
         void Awake()
         {
-            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); Life = gameObject.AddComponent<DriverLife>(); Life.Init(this); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
+            Time.fixedDeltaTime = 1f / 60f; Setup(); EnsureCabinLight(); mirrors = gameObject.AddComponent<MirrorRig>(); lamps = new CarLamps(transform, model); Hud = gameObject.AddComponent<Hud>(); Hud.Init(this); Trip = gameObject.AddComponent<Trip>(); Life = gameObject.AddComponent<DriverLife>(); Life.Init(this); Driver = gameObject.AddComponent<DriverBody>(); Driver.Init(this); Passenger = gameObject.AddComponent<PassengerBody>(); Passenger.Init(this); Rider = gameObject.AddComponent<BikeBody>(); Rider.Init(this); SetupDamageVisuals(); Sim.Reset(Path, startS); StorePrevious();
             BaseFov = Mathf.Clamp(PlayerPrefs.GetFloat("fov", DefaultFov), 40f, 80f); fovSmooth = BaseFov; RoadShake = PlayerPrefs.GetInt("roadShake", 1) == 1;
             FindMirrors();
             UpdateBike();
@@ -282,7 +306,7 @@ namespace SurviveI95.Game
             glancing = wantGlance && mirrorParts != null && mirrorParts[glanceMirror] != null;
             lookingBack = TestLookBack || (k != null && k.cKey.isPressed) || (pad != null && pad.rightStickButton.isPressed) || Wheel.Held(Wheel.LookBack) || (!Cockpit && right);
             UpdateSignals(k, pad);
-            Honking = TestHorn || (k != null && k.eKey.isPressed) || (pad != null && pad.leftStickButton.isPressed) || Wheel.Held(Wheel.Horn) || (Life != null && Life.Horn);
+            UpdateSaying(k); Honking = TestHorn || (k != null && k.eKey.isPressed) || (pad != null && pad.leftStickButton.isPressed) || Wheel.Held(Wheel.Horn) || (Life != null && Life.Horn);
             if (Honking && horn == null)
             {
                 horn = gameObject.AddComponent<AudioSource>();
@@ -988,7 +1012,7 @@ namespace SurviveI95.Game
                 var leanQ = Quaternion.Euler(0f, 0f, -leanShown);
                 var eyeAt = leanQ * (cockpitEye + Vector3.right * riderHang * .14f + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * .08f, 0f, 0f));
                 chaseCamera.transform.position = transform.TransformPoint(eyeAt + Vector3.up * heave);
-                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(9f - lookPitch + EyesDown * 26f, lookYaw + EyesDown * 7f, 0f); // eyes a little down the road, as riders scan
+                chaseCamera.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, -leanShown * .6f) * Quaternion.Euler(13f - lookPitch + EyesDown * 26f, lookYaw + EyesDown * 7f, 0f); // eyes a little down the road, as riders scan
                 return;
             }
             if (Cockpit && doll == null) // a thrown rider is watched from the chase camera

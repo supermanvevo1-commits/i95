@@ -16,7 +16,9 @@ namespace SurviveI95.Game
         string bodyFor = "";
         readonly List<GameObject> bodyParts = new List<GameObject>();
         readonly List<(Transform pivot, string gauge)> bodyNeedles = new List<(Transform, string)>();
+        readonly List<(Transform pivot, string gauge)> bikeNeedles = new List<(Transform, string)>(); // the motorcycle's clocks (7c.7)
         Material needleMaterial;
+        Material NeedleMaterial { get { if (needleMaterial == null) { needleMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")); needleMaterial.SetColor("_BaseColor", new Color(1f, .3f, .05f)); } return needleMaterial; } }
 
         // The scene's family sedan, kept to put back.
         bool sceneSaved;
@@ -117,7 +119,6 @@ namespace SurviveI95.Game
 
             var all = inst.GetComponentsInChildren<Transform>(true);
             Transform Part(string name) => all.FirstOrDefault(t => t.name == name);
-            if (needleMaterial == null) { needleMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")); needleMaterial.SetColor("_BaseColor", new Color(1f, .3f, .05f)); }
 
             // The wheels ride on the road, not on the springs: out of the leaning body, onto the car.
             var q = new[] { "FL", "FR", "RL", "RR" };
@@ -142,7 +143,7 @@ namespace SurviveI95.Game
 
             // Needles on the dials (they turn about the face's normal, from 12 o'clock).
             foreach (var t in all.Where(t => t.name.StartsWith("Gauge_") && t.GetComponent<MeshFilter>() != null))
-                bodyNeedles.Add((Needle(t, needleMaterial), t.name.Substring(6)));
+                bodyNeedles.Add((Needle(t, NeedleMaterial), t.name.Substring(6)));
 
             // Where the driver's eyes are.
             var eye = Part("DriverEye");
@@ -209,8 +210,9 @@ namespace SurviveI95.Game
         /// <summary>This body's needles: speed to 160 mph, the engine to 8,000 rpm, round 270 degrees.</summary>
         void BodyGauges(float mph, float tach)
         {
-            foreach (var (pivot, gauge) in bodyNeedles)
+            foreach (var (pivot, gauge) in IsBike ? bikeNeedles : bodyNeedles)
             {
+                if (pivot == null) continue;
                 float v = gauge == "Speed" ? mph / 160f : gauge == "Tach" ? tach : gauge == "Fuel" ? (Trip != null ? Trip.FuelFraction : .7f) : .5f;
                 pivot.localRotation = Quaternion.AngleAxis(-135f + 270f * Mathf.Clamp01(v), Vector3.up);
             }

@@ -31,3 +31,8 @@
 
 # Python bytecode from the Blender scripts
 __pycache__/
+
+# The new driver is made from the creator's own model: she stays off the public repository.
+/Assets/Resources/People/newdriver.fbx*
+/Assets/Resources/People/newdriver/
+/Assets/Resources/People/newdriver.meta
