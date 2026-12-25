@@ -362,6 +362,7 @@ namespace SurviveI95.EditorTools
                 case "rushlevel": { var tsr = car.GetComponent<TrafficManager>(); tsr.Sim.BaseTarget = tsr.carCount; tsr.Sim.LevelOverride = F(a, 2); return "traffic level " + a[2] + (F(a, 2) <= 0f ? " (from the clock)" : " times midday"); }
                 case "batchdistance": car.GetComponent<TrafficManager>().batchDistance = F(a, 2); return "batch beyond " + a[2] + " m";
                 case "drawfar": car.GetComponent<TrafficManager>().drawFar = a[2] == "on"; return "draw far " + a[2];
+                case "trafficlooks": return car.GetComponent<TrafficManager>().LooksReport();
                 case "fardrawn": { var tmf = car.GetComponent<TrafficManager>(); return FormattableString.Invariant($"distant cars drawn in batches: {tmf.FarDrawn} in {tmf.FarCalls} draws, {tmf.FarTris / 1000} k triangles, sim {tmf.SimMs:F2} ms a step, placing {tmf.ViewMs:F2} ms a frame, physics steps per second {1f / Time.fixedDeltaTime:F0}, shadows to {tmf.ShadowReach:F0} m"); }
                 case "tailgate": // seconds lane: rides the bumper of whatever is ahead at that many seconds of gap, braking a quarter second late, as a person would
                 {

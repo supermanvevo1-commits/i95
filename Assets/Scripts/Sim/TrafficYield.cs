@@ -37,7 +37,7 @@ namespace SurviveI95.Sim
 
         /// <summary>How well a driver sees what's behind them: a boat, a camper or a box body blocks the mirror.</summary>
         static float MirrorView(VehicleDefinition d) =>
-            d.id == "suv_boat" || d.id == "fifth_wheel" || d.id == "motorhome" || d.id == "box_truck" || d.id == "delivery_van" ? .35f : d.category == "motorcycle" ? .7f : 1f;
+            d.id == "suv_boat" || d.id == "fifth_wheel" || d.id == "motorhome" || d.id == "coach_bus" || d.id == "school_bus" || d.id == "box_truck" || d.id == "delivery_van" ? .35f : d.category == "motorcycle" ? .7f : 1f;
 
         /// <summary>
         /// A driver who notices a faster car closing in, or one riding their bumper, moves over to let it by.

@@ -48,6 +48,8 @@ namespace SurviveI95.Sim
                 case "semi": case "tanker_gasoline": case "tanker_diesel": return 4f;
                 case "box_truck": return 3.6f;
                 case "motorhome": return 3.4f;
+                case "coach_bus": return 3.55f;
+                case "school_bus": return 3.15f;
                 case "fifth_wheel": return 3.7f;
                 case "delivery_van": return 2.45f;
                 case "lifted_pickup": return 2.3f;
