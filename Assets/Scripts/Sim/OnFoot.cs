@@ -36,12 +36,24 @@ namespace SurviveI95.Sim
         public static bool Blocked(RouteSite site, DriveSim car, float s, float lat)
         {
             if (s < .6f || s > site.Length - .6f || lat < -site.Half + .6f || lat > site.Half - .6f) return true; // not out on the road
-            foreach (var b in site.Boxes) if (b.Kind != "store" && b.Kind != "fence" && Hits(b, s, lat)) return true;
-            if (site.Store != null) foreach (var b in site.Store.Solids) if (Hits(b, s, lat)) return true;
+            foreach (var b in site.Movers) if (InBox(b, s, lat, Radius)) return true;
+            if (Solid(site, s, lat, Radius)) return true;
             return car != null && car.InTheWay(site, Set(s, lat));
         }
+        /// <summary>Something here that never moves: a wall, a shelf, a pump, the lot's edge.</summary>
+        public static bool Solid(RouteSite site, float s, float lat, float radius)
+        {
+            if (s < .6f || s > site.Length - .6f || lat < -site.Half + .6f || lat > site.Half - .6f) return true;
+            foreach (var b in site.Boxes) if (b.Kind != "store" && b.Kind != "fence" && b.Kind != "bed" && Hits(b, s, lat, radius)) return true;
+            if (site.Store != null) foreach (var b in site.Store.Solids) if (Hits(b, s, lat, radius)) return true; return false;
+        }
+        /// <summary>Within radius of a box that may stand at an angle (a parked car).</summary>
+        public static bool InBox(LotBox b, float s, float lat, float radius)
+        {
+            float ds = s - b.S, dl = lat - b.Lat, c = Mathf.Cos(b.Heading), n = Mathf.Sin(b.Heading); return Mathf.Abs(ds * c + dl * n) < b.HalfS + radius && Mathf.Abs(-ds * n + dl * c) < b.HalfLat + radius;
+        }
         static LotBox Set(float s, float lat) { me.S = s; me.Lat = lat; return me; }
-        static bool Hits(LotBox b, float s, float lat) => Mathf.Abs(s - b.S) < b.HalfS + Radius && Mathf.Abs(lat - b.Lat) < b.HalfLat + Radius;
+        static bool Hits(LotBox b, float s, float lat, float radius) => Mathf.Abs(s - b.S) < b.HalfS + radius && Mathf.Abs(lat - b.Lat) < b.HalfLat + radius;
 
         /// <summary>One step: ahead and right are -1 to 1. Slides along whatever is in the way.</summary>
         public void Step(float dt, float ahead, float right, bool hurry, DriveSim car)

@@ -373,6 +373,7 @@ namespace SurviveI95.EditorTools
                 case "rushlevel": { var tsr = car.GetComponent<TrafficManager>(); tsr.Sim.BaseTarget = tsr.carCount; tsr.Sim.LevelOverride = F(a, 2); return "traffic level " + a[2] + (F(a, 2) <= 0f ? " (from the clock)" : " times midday"); }
                 case "batchdistance": car.GetComponent<TrafficManager>().batchDistance = F(a, 2); return "batch beyond " + a[2] + " m";
                 case "drawfar": car.GetComponent<TrafficManager>().drawFar = a[2] == "on"; return "draw far " + a[2];
+                case "trafficlooks": return car.GetComponent<TrafficManager>().LooksReport();
                 case "fardrawn": { var tmf = car.GetComponent<TrafficManager>(); return FormattableString.Invariant($"distant cars drawn in batches: {tmf.FarDrawn} in {tmf.FarCalls} draws, {tmf.FarTris / 1000} k triangles, sim {tmf.SimMs:F2} ms a step, placing {tmf.ViewMs:F2} ms a frame, physics steps per second {1f / Time.fixedDeltaTime:F0}, shadows to {tmf.ShadowReach:F0} m"); }
                 case "tailgate": // seconds lane: rides the bumper of whatever is ahead at that many seconds of gap, braking a quarter second late, as a person would
                 {
@@ -630,11 +631,13 @@ namespace SurviveI95.EditorTools
                     var site = car.Path.Sites.Find(x => x.Row.id == a[2]); if (site == null) return "ERROR no such lot";
                     car.PlaceOnLot(site, a.Length > 3 ? site.Bays[(int)F(a, 3)] : null); return "at " + site.Row.name + " " + car.GetComponent<SiteView>().Status();
                 }
-                case "gas": // gas pump on|off | buy n | status (10.5d)
-                    if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on"; else if (a.Length > 3 && a[2] == "buy") car.Shop.Buy((int)F(a, 3) - 1);
+                case "gas": // gas pump on|off | status (10.5d)
+                    if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on";
                     return car.Shop.Status();
                 case "foot": // foot out | in | at <u> <v> [yaw] | press <1-9, e> | status: out of the car at a gas station (10.8). u along the store from its door, v back from the glass
                     return car.Shop.TestFoot(a);
+                case "crowd": // who is at the station you're at (10.8)
+                { var view = car.GetComponent<SiteView>().CrowdAt(car.Sim.Site); return view == null ? "ERROR no station here" : view.Status(); }
                 case "horn": car.TestHorn = a[2] == "on"; return "horn " + a[2];
                 case "hornstate": { var src = car.GetComponent<AudioSource>(); return $"honking={car.Honking} playing={(src != null && src.isPlaying)} loop={(src != null && src.loop)}"; }
                 case "fovset": car.SetBaseFov(F(a, 2)); return "fov " + car.BaseFov;

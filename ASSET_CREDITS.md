@@ -100,3 +100,4 @@
 - "Cadillac CT5 - 2020" by Vladi, CC BY 4.0, https://sketchfab.com/3d-models/cadillac-ct5-2020-342a503c89414637989663f6b72760fe (player's sport sedan; badges, plate and flags removed, resized, parts separated)
 - "Ford Mustang Shelby GT500" by Jiaxing, CC BY 4.0, https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3 (player's muscle car; badges removed, parts separated)
 - "American pickup truck" by local.yany, CC BY 4.0, https://sketchfab.com/3d-models/american-pickup-truck-2a3afc6780614a819fb575fee959b3ab (player's pickup; parts separated)
+- Traffic vehicles (Assets/Resources/Traffic): our own designs, made by Tools/blender/build_traffic.py. Nothing to credit.

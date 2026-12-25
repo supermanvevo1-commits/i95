@@ -24,7 +24,9 @@ namespace SurviveI95.Sim
             new Good { At = SpotKind.Snacks, Name = "Candy bar", What = "snack", Strength = .35f, Price = 2.19f, Does = "Better than nothing" },
             new Good { At = SpotKind.Auto, Name = "Duct tape and zip ties", What = "tape", Strength = 1f, Price = 24.99f, Does = "Patches the worst of the damage" },
             new Good { At = SpotKind.Counter, Name = "Cigarettes", What = "smokes", Strength = 1f, Price = 9.99f, Does = "Stops the shakes, for now" },
-            new Good { At = SpotKind.Counter, Name = "Scratch-off ticket", What = "ticket", Strength = 1f, Price = 5f, Does = "One in four wins something" }
+            new Good { At = SpotKind.Counter, Name = "Scratch-off ticket", What = "ticket", Strength = 1f, Price = 5f, Does = "One in four wins something" },
+            new Good { At = SpotKind.Truck, Name = "Food truck plate", What = "snack", Strength = 1.6f, Price = 8.50f, Does = "Made while you wait" },
+            new Good { At = SpotKind.Truck, Name = "Cold drink", What = "snack", Strength = .5f, Price = 2f, Does = "Out of the ice chest" }
         };
 
         /// <summary>Goods at one place in the store, by their place in Goods, in the order the number keys pick them.</summary>
@@ -43,6 +45,9 @@ namespace SurviveI95.Sim
         public bool Take(int good) { if (Hands.Count >= CanCarry || good < 0 || good >= Goods.Length) return false; Hands.Add(good); return true; }
         /// <summary>Puts the last thing you picked up back.</summary>
         public bool PutBack(out string name) { name = ""; if (Hands.Count == 0) return false; name = Goods[Hands[Hands.Count - 1]].Name; Hands.RemoveAt(Hands.Count - 1); return true; }
+
+        /// <summary>At the food truck you pay first. False if there isn't the money.</summary>
+        public bool PayAtTruck(int good, float money) { if (Goods[good].Price > money + .001f) return false; Bag.Add(good); Spent += Goods[good].Price; return true; }
 
         /// <summary>Pays for what's in your hands. False if there isn't the money.</summary>
         public bool Pay(float money, out float cost)

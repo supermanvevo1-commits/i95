@@ -91,7 +91,7 @@ namespace SurviveI95.Sim
         public static string Describe(VehicleDefinition def, int paint)
         {
             string n = def.name.ToLowerInvariant().Replace(" (rv)", "");
-            return def.id == "taxi" ? "taxi" : PaintNames[paint % PaintNames.Length] + " " + n;
+            return def.id == "taxi" ? "taxi" : def.id == "school_bus" ? "school bus" : def.id == "coach_bus" ? "white coach bus" : PaintNames[paint % PaintNames.Length] + " " + n;
         }
 
         static string WithArticle(string name) => ("aeiou".IndexOf(name[0]) >= 0 ? "an " : "a ") + name;

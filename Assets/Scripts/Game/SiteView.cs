@@ -15,7 +15,7 @@ namespace SurviveI95.Game
     {
         const float BuildWithin = 1600f, DropBeyond = 2600f;
         PlayerCar car; DayNight dayNight; Font font; readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        class Built { public GameObject Root; public List<Light> Lights = new List<Light>(), Indoors = new List<Light>(); public StoreClerk Clerk; public Material Brand; public List<Mesh> Parts = new List<Mesh>(); public Dictionary<string, TextMesh> Keyed = new Dictionary<string, TextMesh>(); }
+        class Built { public GameObject Root; public List<Light> Lights = new List<Light>(), Indoors = new List<Light>(); public StoreClerk Clerk; public CrowdView Crowd; public Material Brand, Neon, Truck; public List<Mesh> Parts = new List<Mesh>(); public Dictionary<string, TextMesh> Keyed = new Dictionary<string, TextMesh>(); }
         readonly Dictionary<RouteSite, Built> built = new Dictionary<RouteSite, Built>(); bool cut; int cutTriangles;
         float next;
 
@@ -29,7 +29,7 @@ namespace SurviveI95.Game
                 if (glow > 0f) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * glow); }
                 return mats[name] = m;
             }
-            M("asphalt", new Color(.15f, .15f, .155f), .12f); M("concrete", new Color(.55f, .54f, .51f), .15f); M("white", new Color(.85f, .85f, .82f)); M("yellow", new Color(.9f, .68f, .1f)); M("red", new Color(.75f, .1f, .08f));
+            M("asphalt", new Color(.225f, .222f, .215f), .1f); M("concrete", new Color(.55f, .54f, .51f), .15f); M("white", new Color(.85f, .85f, .82f)); M("yellow", new Color(.9f, .68f, .1f)); M("red", new Color(.75f, .1f, .08f));
             M("wall", new Color(.78f, .77f, .72f), .25f); M("trim", new Color(.16f, .27f, .42f), .3f); M("trailer", new Color(.88f, .89f, .9f), .45f); M("door", new Color(.62f, .64f, .66f), .35f); M("dooropen", new Color(.98f, .85f, .55f), .2f, 0f, .55f);
             M("dark", new Color(.05f, .05f, .055f), .25f); M("steel", new Color(.5f, .52f, .54f), .45f, .6f); M("green", new Color(.08f, .45f, .16f), .35f, 0f, .2f); M("brand", new Color(.05f, .38f, .2f), .5f, 0f, .12f); M("sign", new Color(.07f, .16f, .3f), .4f, 0f, .1f); M("wood", new Color(.55f, .4f, .24f));
             M("lamp", new Color(1f, .97f, .88f), .3f, 0f, .4f); M("glow", new Color(1f, .93f, .75f), .6f, 0f, .35f);
@@ -37,7 +37,13 @@ namespace SurviveI95.Game
             M("tile", new Color(.66f, .65f, .6f), .55f); M("ceiling", new Color(.82f, .82f, .8f), .1f, 0f, .12f);
             M("goods1", new Color(.78f, .12f, .1f), .4f); M("goods2", new Color(.93f, .7f, .08f), .4f); M("goods3", new Color(.1f, .35f, .7f), .4f); M("goods4", new Color(.13f, .5f, .22f), .4f); M("goods5", new Color(.88f, .87f, .82f), .4f); M("goods6", new Color(.75f, .33f, .08f), .4f);
             // Chain link from a few meters away is a grey haze, and the store's glass is barely there.
-            Clear(M("mesh", new Color(.6f, .62f, .64f, .2f), .3f, .4f)); Clear(M("glass", new Color(.55f, .68f, .7f, .13f), .92f));
+            // What dresses a station up: plants, painted pavement, lights in color, the animal on the roof and the picture on the wall.
+            M("grass", new Color(.24f, .36f, .11f), .05f); M("mulch", new Color(.24f, .13f, .07f), .05f); M("leaf", new Color(.2f, .42f, .1f), .3f); M("leafdark", new Color(.09f, .26f, .08f), .3f); M("leafdry", new Color(.5f, .42f, .2f), .1f); M("trunk", new Color(.42f, .35f, .27f), .08f); M("flower", new Color(.88f, .1f, .42f), .2f); M("flower2", new Color(.98f, .55f, .1f), .2f); M("terracotta", new Color(.62f, .29f, .17f), .15f);
+            M("patch", new Color(.17f, .17f, .172f), .1f); M("tar", new Color(.035f, .035f, .035f), .5f); M("bluepaint", new Color(.06f, .2f, .62f), .2f); M("rope", new Color(.68f, .57f, .38f), .1f); M("cream", new Color(.93f, .88f, .75f), .3f); M("tile2", new Color(.42f, .41f, .39f), .6f);
+            M("neon", Color.white, .5f, 0f, 1f); M("neonpink", new Color(1f, .16f, .3f), .5f, 0f, 2f); M("bulb", new Color(1f, .82f, .5f), .5f, 0f, 1f); M("truckpaint", Color.white, .55f); M("slush1", new Color(.95f, .1f, .25f), .8f, 0f, .35f); M("slush2", new Color(.08f, .5f, .95f), .8f, 0f, .35f); M("slush3", new Color(.45f, .9f, .1f), .8f, 0f, .35f);
+            M("gator", new Color(.2f, .4f, .13f), .55f); M("gatordark", new Color(.1f, .22f, .07f), .5f); M("gatorbelly", new Color(.82f, .78f, .5f), .5f); M("orange", new Color(.96f, .45f, .04f), .5f); M("pelican", new Color(.6f, .56f, .52f), .45f); M("pelicandark", new Color(.34f, .3f, .29f), .4f); M("flamingo", new Color(.98f, .42f, .52f), .5f); M("flamingodark", new Color(.88f, .22f, .38f), .5f);
+            M("mural1", new Color(.27f, .13f, .42f)); M("mural2", new Color(.6f, .17f, .46f)); M("mural3", new Color(.92f, .32f, .38f)); M("mural4", new Color(.98f, .53f, .26f)); M("mural5", new Color(1f, .76f, .36f)); M("muralsun", new Color(1f, .9f, .55f)); M("muralsea", new Color(.08f, .3f, .45f));
+            Clear(M("stain", new Color(.02f, .02f, .025f, .4f), .55f)); Clear(M("mesh", new Color(.6f, .62f, .64f, .2f), .3f, .4f)); Clear(M("glass", new Color(.55f, .68f, .7f, .13f), .92f));
         }
 
         static void Clear(Material link)
@@ -49,18 +55,29 @@ namespace SurviveI95.Game
         {
             if (car == null || car.Path == null) return;
             if (!cut) { cut = true; OpenWalls(); GasSigns(); ClearPlants(); }
-            if (Time.unscaledTime < next) return; next = Time.unscaledTime + .5f;
+            if (Time.unscaledTime < next) return; next = Time.unscaledTime + (car.OnFoot ? .1f : .5f);
             float at = car.Sim.RouteS; if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>(); bool night = dayNight != null && dayNight.LampsOn > .5f;
             foreach (var site in car.Path.Sites)
             {
                 float off = Mathf.Abs(site.Exit.divergeS + site.Row.at - at);
                 if (off < BuildWithin && !built.ContainsKey(site)) { built[site] = Build(site); break; } // one at a time
-                if (off > DropBeyond && built.TryGetValue(site, out var old)) { foreach (var part in old.Parts) Destroy(part); if (old.Brand != null) Destroy(old.Brand); Destroy(old.Root); built.Remove(site); break; }
+                if (built.TryGetValue(site, out var old) && (off > DropBeyond || old.Crowd != null && old.Crowd.Stale && (car.InMenu || off > 200f))) { foreach (var part in old.Parts) Destroy(part); foreach (var own in new[] { old.Brand, old.Neon, old.Truck }) if (own != null) Destroy(own); Destroy(old.Root); built.Remove(site); break; }
                 if (!built.TryGetValue(site, out var b)) continue;
-                foreach (var l in b.Lights) l.enabled = night && off < 500f; bool close = car.Sim.Site == site; foreach (var l in b.Indoors) l.enabled = close || night && off < 300f; if (b.Clerk != null && b.Clerk.gameObject.activeSelf != close) b.Clerk.gameObject.SetActive(close);
-                if (site.IsStation && car.Shop != null) { var till = car.Shop.StationOf(site); Put(b, "regular", till.Price(false)); Put(b, "diesel", till.Price(true)); foreach (var bay in site.Bays) if (b.Keyed.TryGetValue("seal " + bay.Name, out var seal)) { bool open = car.Shop.Tampered(bay); string says = open ? "VOID VOID" : "SEALED"; if (seal.text != says) { seal.text = says; seal.color = open ? new Color(.75f, .05f, .05f) : new Color(.1f, .3f, .75f); } } }
+                foreach (var l in b.Lights) l.enabled = night && off < 500f; bool close = car.Sim.Site == site || car.Sim.CurrentJunction == site.Exit && car.Sim.Current != null; foreach (var l in b.Indoors) l.enabled = close || night && off < 300f; if (b.Clerk != null && b.Clerk.gameObject.activeSelf != close) b.Clerk.gameObject.SetActive(close);
+                if (site.IsStation && car.Shop != null) { Screens(site, b); var till = car.Shop.StationOf(site); Put(b, "regular", till.Price(false)); Put(b, "diesel", till.Price(true)); foreach (var bay in site.Bays) if (b.Keyed.TryGetValue("seal " + bay.Name, out var seal)) { bool open = car.Shop.Tampered(bay); string says = open ? "VOID VOID" : "SEALED"; if (seal.text != says) { seal.text = says; seal.color = open ? new Color(.75f, .05f, .05f) : new Color(.1f, .3f, .75f); } } }
             }
-            float glow = night ? 1f : .25f; mats["lamp"].SetColor("_EmissionColor", new Color(1f, .95f, .82f) * (glow * 3f)); mats["glow"].SetColor("_EmissionColor", new Color(1f, .9f, .68f) * (glow * 1.3f));
+            float glow = night ? 1f : .25f; foreach (var b in built.Values) { if (b.Brand != null) b.Brand.SetColor("_EmissionColor", b.Brand.GetColor("_BaseColor") * (night ? .9f : .12f)); if (b.Neon != null) b.Neon.SetColor("_EmissionColor", b.Neon.GetColor("_BaseColor") * (night ? 3.2f : .8f)); } mats["bulb"].SetColor("_EmissionColor", new Color(1f, .74f, .4f) * (night ? 5f : 1f)); mats["neonpink"].SetColor("_EmissionColor", new Color(1f, .12f, .25f) * (night ? 4f : 2f)); mats["lamp"].SetColor("_EmissionColor", new Color(1f, .95f, .82f) * (glow * 3f)); mats["glow"].SetColor("_EmissionColor", new Color(1f, .9f, .68f) * (glow * 1.3f));
+        }
+
+        // The pumps' own screens: yours counts what you're putting in, everybody else's what they are.
+        void Screens(RouteSite site, Built b)
+        {
+            foreach (var bay in site.Bays)
+            {
+                if (!b.Keyed.TryGetValue("screen " + bay.Name, out var t)) continue; float gal = -1f, price = car.Shop.StationOf(site).Price(false); if (car.Shop.Here == site && car.Shop.Pump == bay && car.Shop.Gallons > 0f) { gal = car.Shop.Gallons; price = car.Shop.Dollars / Mathf.Max(.001f, gal); }
+                else if (b.Crowd != null && b.Crowd.Crowd != null) foreach (var v in b.Crowd.Crowd.Cars) if (v.Pump == bay && v.Pumped > 0f) gal = v.Pumped; if (gal < 0f) continue;
+                string s = System.FormattableString.Invariant($"${gal * price:0.00}\n{gal:0.000} GAL"); if (t.text != s) t.text = s;
+            }
         }
 
         static void Put(Built b, string key, float price) { if (b.Keyed.TryGetValue(key, out var t)) { string s = price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); if (t.text != s) t.text = s; } }
@@ -74,8 +91,8 @@ namespace SurviveI95.Game
                 var g = new GameObject(kv.Key); g.transform.SetParent(root, false); var m = new Mesh { name = site.Row.id + "_" + kv.Key };
                 if (kv.Value.V.Count > 65000) m.indexFormat = IndexFormat.UInt32;
                 m.SetVertices(kv.Value.V); m.SetNormals(kv.Value.N); m.SetTriangles(kv.Value.T, 0); m.RecalculateBounds(); b.Parts.Add(m);
-                g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key == "brand" ? BrandOf(site, b) : mats[kv.Key];
-                if (kv.Key == "mesh" || kv.Key == "glass" || kv.Key == "white" || kv.Key == "yellow" || kv.Key == "asphalt") r.shadowCastingMode = ShadowCastingMode.Off;
+                g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key == "brand" ? BrandOf(site, b) : kv.Key == "neon" && site.IsStation ? NeonOf(site, b) : kv.Key == "truckpaint" ? TruckOf(site, b) : mats[kv.Key];
+                if (kv.Key == "mesh" || kv.Key == "glass" || kv.Key == "white" || kv.Key == "yellow" || kv.Key == "asphalt" || kv.Key == "stain" || kv.Key == "tar" || kv.Key == "patch" || kv.Key == "bulb") r.shadowCastingMode = ShadowCastingMode.Off;
             }
             foreach (var l in geo.Labels) { var t = Words(root, l.Text, l.At, l.Yaw, l.Size, l.Ink); if (l.Key != null) b.Keyed[l.Key] = t; }
             foreach (var at in geo.Lamps)
@@ -87,9 +104,16 @@ namespace SurviveI95.Game
             {
                 var l = new GameObject("StoreLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.type = LightType.Point; l.range = 11f; l.intensity = 9f; l.color = new Color(1f, .97f, .9f); l.shadows = LightShadows.None; l.enabled = false; b.Indoors.Add(l);
             }
-            if (site.Store != null) { b.Clerk = new GameObject("Clerk").AddComponent<StoreClerk>(); b.Clerk.transform.SetParent(root, false); b.Clerk.Init(car, site); b.Clerk.gameObject.SetActive(false); }
+            if (site.Store != null) { b.Clerk = new GameObject("Clerk").AddComponent<StoreClerk>(); b.Clerk.transform.SetParent(root, false); b.Clerk.Init(car, site); b.Clerk.gameObject.SetActive(false); b.Crowd = new GameObject("Crowd").AddComponent<CrowdView>(); b.Crowd.transform.SetParent(root, false); b.Crowd.Init(car, site, b.Clerk, mats["dark"]); b.Clerk.Crowd = b.Crowd.Crowd; }
             return b;
         }
+
+        static Color Hex(string s, Color or) => !string.IsNullOrEmpty(s) && ColorUtility.TryParseHtmlString("#" + s, out var c) ? c : or;
+        /// <summary>The strips of light around the canopy and the roof: the brand's color, turned up.</summary>
+        Material NeonOf(RouteSite site, Built b) { var c = Hex(site.Row.color, Color.green); float top = Mathf.Max(c.r, c.g, c.b, .01f); c = Color.Lerp(c / top, Color.white, .12f); c.a = 1f; b.Neon = new Material(mats["neon"]); b.Neon.SetColor("_BaseColor", c); b.Neon.SetColor("_EmissionColor", c * .8f); return b.Neon; }
+        Material TruckOf(RouteSite site, Built b) { b.Truck = new Material(mats["truckpaint"]); b.Truck.SetColor("_BaseColor", Hex(site.Row.truckColor, Color.red)); return b.Truck; }
+        /// <summary>The people at a station, while it's drawn; null otherwise.</summary>
+        public CrowdView CrowdAt(RouteSite site) => site != null && built.TryGetValue(site, out var b) ? b.Crowd : null;
 
         Material BrandOf(RouteSite site, Built b)
         {

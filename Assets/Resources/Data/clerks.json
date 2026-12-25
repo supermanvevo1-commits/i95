@@ -1,5 +1,5 @@
 {
-  "about": "What gas station clerks say (10.8). on: when. GasStop.Foot.cs picks the first of these that is really true: wanted, fire, firebehind, wreck, skimmer, crash, bike, trucker, low, full, night, day. {price} is regular here today.",
+  "about": "What gas station clerks say (10.8). on: when. GasStop.Foot.cs picks the first of these that is really true: wanted, fire, firebehind, wreck, skimmer, crash, bike, trucker, low, full, night, day. Lines that start with c_ are other customers' small talk, picked the same way; dodge and bumped are theirs when your car does it; the truck ones are the food truck's. {price} is regular here today.",
   "lines": [
     { "on": "wanted", "say": ["Trooper was just in here, asking about a car like yours.", "I'd keep that car out of sight if I were you."] },
     { "on": "fire", "say": ["Radio says a tanker's burning up ahead. I'd sit here a while.", "You smell that? There's a fuel truck on fire north of here."] },
@@ -21,6 +21,23 @@
     { "on": "short", "say": ["That's not enough. Put something back.", "You're short. What do you want to leave?"] },
     { "on": "thanks", "say": ["There you go. Drive safe.", "You're all set.", "Have a good one. Watch yourself out there."] },
     { "on": "gas", "say": ["Pump's on. Ten cents off for paying in here.", "Smart. Go ahead and fill it."] },
-    { "on": "nogas", "say": ["Card at the pump, then. Up to you."] }
+    { "on": "nogas", "say": ["Card at the pump, then. Up to you."] },
+    { "on": "c_wanted", "say": ["I didn't see you, you didn't see me.", "There's a trooper going up and down out there. Slow."] },
+    { "on": "c_fire", "say": ["You see that smoke? That's a whole tanker.", "I'm not going anywhere till that fire's out."] },
+    { "on": "c_firebehind", "say": ["I was two cars behind that tanker. Two."] },
+    { "on": "c_wreck", "say": ["That's your car? You drove it here?", "Whatever happened, don't tell me. I'm about to get back on that road."] },
+    { "on": "c_skimmer", "say": ["I'd look at that card reader twice.", "My cousin's card got copied at a pump. Four TVs, in Hialeah."] },
+    { "on": "c_crash", "say": ["They're pulling somebody out of the wall up there. Take your time.", "Everybody slows down to look, and then somebody hits somebody looking."] },
+    { "on": "c_bike", "say": ["You ride that on 95? On purpose?", "Nice bike. My brother had one. Had."] },
+    { "on": "c_trucker", "say": ["You drive that thing? I'll stay out of your way.", "What are you hauling? Never mind. Is it on fire? Good."] },
+    { "on": "c_low", "say": ["{price}. For regular. I could cry.", "It was thirty cents less last week."] },
+    { "on": "c_full", "say": ["{price}! Fill everything. Fill a bucket.", "Cheapest I've seen it. What's wrong with it?"] },
+    { "on": "c_night", "say": ["Only two kinds of people out at this hour. I'm the other kind.", "Coffee in there has been on since Tuesday. Get two."] },
+    { "on": "c_day", "say": ["Two hours. Two hours to go eleven miles.", "Don't get in the left lane. That's all I'm going to say.", "I just came in for water. I've been here forty minutes.", "It's not the heat, it's the people in the heat."] },
+    { "on": "dodge", "say": ["Whoa! WHOA!", "Hey! People walk here!", "Are you blind?"] },
+    { "on": "bumped", "say": ["That's my CAR!", "You hit it! It was parked!"] },
+    { "on": "truck", "say": ["Hot and ready. What'll it be?", "Next! That's you. You're next."] },
+    { "on": "truckplate", "say": ["Careful, it's hot. Don't eat it doing seventy.", "Napkins are on the table. You'll want napkins."] },
+    { "on": "truckshort", "say": ["Come back when you've got it."] }
   ]
 }

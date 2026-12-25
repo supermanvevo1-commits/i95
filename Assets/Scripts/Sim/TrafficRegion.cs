@@ -27,6 +27,8 @@ namespace SurviveI95.Sim
                 case Season.Spring: if (d.id == "convertible") f *= 1.4f; else if (d.id == "coupe") f *= 1.1f; break;
                 case Season.Summer: if (d.id == "suv_boat") f *= 1.6f; else if (d.id == "minivan") f *= 1.3f; else if (d.id == "convertible") f *= 1.1f; break;
             }
+            // School buses run before and after school; the odd one is on a trip.
+            if (d.id == "school_bus") { float hour = DayMinutes / 60f % 24f; if (!(hour >= 6f && hour < 9f || hour >= 14f && hour < 17f)) f *= .15f; }
             if (Urban(s))
             {
                 if (d.id == "taxi") f *= 2f;

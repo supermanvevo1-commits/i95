@@ -15,6 +15,8 @@ namespace SurviveI95.Game
             /// <summary>An articulated vehicle (7.4): its trailer (built about the hitch), where the hitch sits in the vehicle (z from its
             /// middle), and the lamps on the trailer's back. Near is then the towing vehicle alone.</summary>
             public Mesh Trailer, TrailerBrake, TrailerSignalLeft, TrailerSignalRight; public float HitchZ;
+            /// <summary>Its own model (7.8), or null for the simple shapes made here.</summary>
+            public TrafficBody Body;
         }
 
         class B

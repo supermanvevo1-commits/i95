@@ -1,12 +1,12 @@
 {
-  "note": "Places beside the exits you can pull into (10.5d): truck yards and gas stations. nearS: the exit's split, in meters along the route. at: how far along that exit's road the place begins. length runs along the exit road, depth away from it. Each spot was picked from the map data (buildings, water, rail) as empty land, so nothing has to be torn down. markup: dollars a gallon over the state average (a game number); color: the station's brand.",
+  "note": "Places beside the exits you can pull into (10.5d): truck yards and gas stations. nearS: the exit's split, in meters along the route. at: how far along that exit's road the place begins. length runs along the exit road, depth away from it. Each spot was picked from the map data (buildings, water, rail) as empty land, so nothing has to be torn down. markup: dollars a gallon over the state average (a game number); color: the station's brand. mascot: the statue on its roof; truck, dish, truckColor: the food truck on the lot (invented names).",
   "sites": [
     { "id": "miami_yard", "kind": "yard", "name": "MIAMI FREIGHT YARD", "street": "Airport Expy, Exit 4B", "nearS": 5676, "at": 380, "length": 120, "depth": 95 },
-    { "id": "sunny_gas", "kind": "station", "name": "SUNNY SIDE GAS", "street": "NW 62nd St, Exit 6A", "nearS": 8131, "at": 444, "length": 100, "depth": 52, "markup": 0.06, "color": "D97B0B" },
-    { "id": "ives_gas", "kind": "station", "name": "GATOR GAS", "street": "Ives Dairy Rd, Exit 16", "nearS": 24222, "at": 220, "length": 100, "depth": 60, "markup": 0, "color": "0D6133" },
-    { "id": "pelican_gas", "kind": "station", "name": "PELICAN PETRO", "street": "Hallandale Beach Blvd, Exit 18", "nearS": 26908, "at": 417, "length": 100, "depth": 60, "markup": -0.09, "color": "1C5C9C" },
+    { "id": "sunny_gas", "kind": "station", "name": "SUNNY SIDE GAS", "street": "NW 62nd St, Exit 6A", "nearS": 8131, "at": 444, "length": 100, "depth": 52, "markup": 0.06, "color": "D97B0B", "mascot": "orange", "truck": "LA VENTANITA", "dish": "Frita and a cafecito", "truckColor": "E8553A" },
+    { "id": "ives_gas", "kind": "station", "name": "GATOR GAS", "street": "Ives Dairy Rd, Exit 16", "nearS": 24222, "at": 220, "length": 100, "depth": 60, "markup": 0, "color": "0D6133", "mascot": "gator", "truck": "SWAMP KITCHEN", "dish": "Gator bites and fries", "truckColor": "B8472E" },
+    { "id": "pelican_gas", "kind": "station", "name": "PELICAN PETRO", "street": "Hallandale Beach Blvd, Exit 18", "nearS": 26908, "at": 417, "length": 100, "depth": 60, "markup": -0.09, "color": "1C5C9C", "mascot": "pelican", "truck": "CONCH REPUBLIC", "dish": "Conch fritters", "truckColor": "E9A23B" },
     { "id": "port_yard", "kind": "yard", "name": "PORT EVERGLADES CARGO", "street": "Port Everglades, Exit 24", "nearS": 37446, "at": 280, "length": 120, "depth": 95 },
     { "id": "broward_yard", "kind": "yard", "name": "BROWARD DISTRIBUTION", "street": "Broward Blvd, Exit 27", "nearS": 41262, "at": 250, "length": 120, "depth": 90 },
-    { "id": "cypress_gas", "kind": "station", "name": "CYPRESS STOP", "street": "Sunrise Blvd, Exit 29", "nearS": 44590, "at": 141, "length": 100, "depth": 49, "markup": 0.12, "color": "2A7A72" }
+    { "id": "cypress_gas", "kind": "station", "name": "CYPRESS STOP", "street": "Sunrise Blvd, Exit 29", "nearS": 44590, "at": 141, "length": 100, "depth": 49, "markup": 0.12, "color": "2A7A72", "mascot": "flamingo", "truck": "PEANUT PALACE", "dish": "Boiled peanuts, hot", "truckColor": "8E3B63" }
   ]
 }

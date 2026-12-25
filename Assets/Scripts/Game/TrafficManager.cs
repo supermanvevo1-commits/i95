@@ -33,6 +33,7 @@ namespace SurviveI95.Game
             public AudioSource Horn;
             // The body on its springs (7.2): lean, dive or squat, and the road under it.
             public float Roll, RollV, Pitch, PitchV, Heave, HeaveV, LatVel; public bool Fresh = true;
+            public string Key; public List<(Transform at, MeshRenderer shown, float radius)> Wheels; public bool Close; public float Rolled; // its look, and wheels that turn (7.8, TrafficManager.Bodies.cs)
             // The trailer (7.4): its own piece on the hitch, its swing worked out by its own physics as the truck pulls it.
             public Trailer Rig; public Transform TrailerRoot; public MeshRenderer TrailerRenderer; public GameObject TSignalLeft, TSignalRight;
             public BikeParts Bike; // a motorcycle with its own model (7.5, TrafficManager.Bikes.cs)
@@ -75,7 +76,7 @@ namespace SurviveI95.Game
             {
                 var def = catalog.vehicles.Find(v => v.id == row.id);
                 sets[def.id] = TrafficModels.Create(def);
-                if (def.category == "motorcycle") sets[def.id] = BikeSet(def.id, sets[def.id]);
+                if (def.category == "motorcycle") sets[def.id] = BikeSet(def.id, sets[def.id]); else LoadLooks(def);
             }
         }
 
@@ -147,26 +148,34 @@ namespace SurviveI95.Game
 
         View Acquire(TrafficCar c)
         {
-            if (!free.TryGetValue(c.Def.id, out var stack)) free[c.Def.id] = stack = new Stack<View>();
+            string look = LookOf(c);
+            if (!free.TryGetValue(look, out var stack)) free[look] = stack = new Stack<View>();
             View v = stack.Count > 0 ? stack.Pop() : Make(c);
             v.Root.SetActive(true);
             v.Used = false; v.PhoneLit = false;
             v.Roll = v.RollV = v.Pitch = v.PitchV = v.Heave = v.HeaveV = 0f; v.Fresh = true;
             if (v.Bike != null) { DressBike(v, c); return v; }
-            v.Renderer.sharedMaterials = MaterialsFor(c, false);
-            if (v.TrailerRoot != null) { v.TrailerRenderer.sharedMaterials = MaterialsFor(c, false); v.RigFresh = true; v.TrailerRoot.localRotation = Quaternion.identity; v.Rig?.Reset(); }
+            Dress(c, v, false);
+            if (v.TrailerRoot != null) { v.RigFresh = true; v.TrailerRoot.localRotation = Quaternion.identity; v.Rig?.Reset(); }
             return v;
         }
 
         Material[] MaterialsFor(TrafficCar c, bool phone) =>
             c.Police != null ? trooper : c.Def.id == "taxi" ? (phone ? taxiPhone : taxi) : (phone ? phoneMaterials : paintMaterials)[c.PaintIndex % paintMaterials.Length];
 
+        void Dress(TrafficCar c, View v, bool phone)
+        {
+            if (v.Set.Body != null) { DressBody(c, v, phone); return; }
+            v.Renderer.sharedMaterials = MaterialsFor(c, phone);
+            if (v.TrailerRoot != null) v.TrailerRenderer.sharedMaterials = MaterialsFor(c, false);
+        }
+
         View Make(TrafficCar c)
         {
-            var set = sets[c.Def.id];
+            string look = LookOf(c); var set = sets[look];
             var go = new GameObject(c.Def.id);
             go.transform.SetParent(root, false);
-            var v = new View { Root = go, Set = set, Filter = go.AddComponent<MeshFilter>(), Renderer = go.AddComponent<MeshRenderer>() };
+            var v = new View { Root = go, Key = look, Set = set, Filter = go.AddComponent<MeshFilter>(), Renderer = go.AddComponent<MeshRenderer>() };
             v.Filter.sharedMesh = set.Near;
             MakeBike(v, c.Def.id);
             v.Renderer.shadowCastingMode = ShadowCastingMode.On;
@@ -188,6 +197,7 @@ namespace SurviveI95.Game
                 v.TSignalLeft = Lamp(tr, "SignalL", set.TrailerSignalLeft, amber); v.TSignalRight = Lamp(tr, "SignalR", set.TrailerSignalRight, amber);
                 v.Rig = Trailer.From(SheetOf(c.Def.id));
             }
+            MakeWheels(v);
             return v;
         }
 
@@ -203,7 +213,7 @@ namespace SurviveI95.Game
 
         void Release(TrafficCar c)
         {
-            if (c.View is View v) { v.Root.SetActive(false); free[c.Def.id].Push(v); c.View = null; }
+            if (c.View is View v) { v.Root.SetActive(false); free[v.Key].Push(v); c.View = null; }
         }
 
         public void Show(string line)
@@ -291,14 +301,15 @@ namespace SurviveI95.Game
                 if (v.Bike != null) RideBike(c, v, road, s, lat, distance, ref pos, ref rot);
                 if (BodyMotion && !bike && !c.Wrecked) { Lean(c, v, road, s, lat, distance); rot *= Quaternion.Euler(v.Pitch, 0f, v.Roll); pos += Vector3.up * v.Heave; }
                 v.Root.transform.SetPositionAndRotation(pos, rot);
-                if (far != v.IsFar || !v.Used)
+                if (v.Set.Body != null) ShowBody(c, v, distance);
+                else if (far != v.IsFar || !v.Used)
                 {
                     v.IsFar = far; v.Used = true;
                     v.Filter.sharedMesh = far ? v.Set.Far : v.Set.Near;
                 }
                 nearCount++;
                 var shadow = distance > shadowReach ? ShadowCastingMode.Off : ShadowCastingMode.On;
-                if (v.Renderer.shadowCastingMode != shadow) { v.Renderer.shadowCastingMode = shadow; if (v.TrailerRenderer != null) v.TrailerRenderer.shadowCastingMode = shadow; if (v.Bike != null) foreach (var piece in v.Bike.Pieces) piece.shadowCastingMode = shadow; }
+                if (v.Renderer.shadowCastingMode != shadow) { v.Renderer.shadowCastingMode = shadow; if (v.TrailerRenderer != null) v.TrailerRenderer.shadowCastingMode = shadow; if (v.Bike != null) foreach (var piece in v.Bike.Pieces) piece.shadowCastingMode = shadow; if (v.Wheels != null) foreach (var w in v.Wheels) w.shown.shadowCastingMode = shadow; }
 
                 bool lamps = !far;
                 v.Lamp(v.SignalLeft, lamps && blink && (c.Hazards || c.Signal < 0));
@@ -310,7 +321,7 @@ namespace SurviveI95.Game
                 v.Lamp(v.Tail, lightsOn && !c.Braking); // the brake lamp is the brighter one over it
                 v.Lamp(v.Low, lightsOn && !c.FlashingHighBeams);
                 bool phoneLit = night && !far && c.OnPhone && !c.Wrecked;
-                if (phoneLit != v.PhoneLit) { v.PhoneLit = phoneLit; v.Renderer.sharedMaterials = MaterialsFor(c, phoneLit); }
+                if (phoneLit != v.PhoneLit) { v.PhoneLit = phoneLit; Dress(c, v, phoneLit); }
             }
             DrawBatches();
             UpdateBeams(playerS, night);
@@ -495,12 +506,15 @@ namespace SurviveI95.Game
 
         void Batch(TrafficCar c, Vector3 pos, Quaternion rot, bool night)
         {
-            if (!farCars.TryGetValue(c.Def, out var row)) farCars[c.Def] = row = new FarBatch[Paints.Length + 2];
-            int k = c.Police != null ? Paints.Length + 1 : c.Def.id == "taxi" ? Paints.Length : Tone(c.PaintIndex % Paints.Length);
-            var b = row[k] ??= new FarBatch { Mesh = TwoPart(c.Def.id), Mats = new[] { MaterialsFor(c, false)[0], paintMaterials[0][2] } };
             var m = Matrix4x4.TRS(pos, rot, Vector3.one);
-            b.At.Add(m);
-            var set = sets[c.Def.id];
+            var set = sets[LookOf(c)];
+            if (!BatchBody(c, set, m))
+            {
+                if (!farCars.TryGetValue(c.Def, out var row)) farCars[c.Def] = row = new FarBatch[Paints.Length + 2];
+                int k = c.Police != null ? Paints.Length + 1 : c.Def.id == "taxi" ? Paints.Length : Tone(c.PaintIndex % Paints.Length);
+                var b = row[k] ??= new FarBatch { Mesh = TwoPart(c.Def.id), Mats = new[] { MaterialsFor(c, false)[0], paintMaterials[0][2] } };
+                b.At.Add(m);
+            }
             // A jam ahead is a river of brake lights; at night tail lamps and headlights too.
             if (c.Braking) Add(farBrakes, set.Brake, m);
             else if (night && !c.NoLights && !c.Wrecked) Add(farTails, set.Brake, m);
@@ -539,6 +553,7 @@ namespace SurviveI95.Game
         void DrawBatches()
         {
             int n = 0, calls = 0, tris = 0;
+            DrawBodies(ref n, ref calls, ref tris);
             if (!drawFar) { foreach (var row in farCars.Values) foreach (var b in row) b?.At.Clear(); foreach (var d in new[] { farBrakes, farTails, farHeads }) foreach (var l in d.Values) l.Clear(); return; }
             foreach (var row in farCars.Values)
                 foreach (var b in row)

@@ -7,8 +7,8 @@ using UnityEngine.InputSystem;
 namespace SurviveI95.Game
 {
     /// <summary>
-    /// Stopping for gas (10.5d), for every driver: hold F beside a pump to fill up, 1-4 for something quick from the counter,
-    /// or Enter to get out and walk in (10.8, GasStop.Foot.cs). Each station's own tanks carry over from run to run, so a
+    /// Stopping for gas (10.5d), for every driver: Enter to get out, then hold F at the pump to fill up yourself, or walk in
+    /// (10.8, GasStop.Foot.cs). Each station's own tanks carry over from run to run, so a
     /// tanker you delivered makes gas cheaper there the next time anyone stops. A card in the pump is easy, but some pumps
     /// have a skimmer in them; paying at the counter is safe and a little cheaper.
     /// </summary>
@@ -22,10 +22,10 @@ namespace SurviveI95.Game
         public bool Pumping { get; private set; }
         /// <summary>This stop's gas so far.</summary>
         public float Gallons { get; private set; } public float Dollars { get; private set; }
-        public string Buying { get; private set; } public float BuyLeft { get; private set; }
+        /// <summary>When gas last ran: the nozzle stays in a moment after.</summary>
+        public float PumpedAt { get; private set; } = -99f;
         /// <summary>Tests: the nozzle held down.</summary>
         [System.NonSerialized] public bool TestPump;
-        int buying = -1;
 
         static string Key(RouteSite site) => site.Row.id == "ives_gas" ? "gatorGasStock" : "gasStock_" + site.Row.id;
         void Awake() { car = GetComponent<PlayerCar>(); }
@@ -66,44 +66,25 @@ namespace SurviveI95.Game
         {
             var sim = car.Sim; bool stopped = Mathf.Abs(sim.Speed) < .3f && !sim.Disabled && !sim.Down;
             var site = sim.Site != null && sim.Site.IsStation && stopped && !car.InMenu ? sim.Site : null;
-            if (site != Here) { if (Here != null && site == null) StopWalking(); Here = site; Gallons = Dollars = 0f; Visit = site != null ? new StoreVisit() : null; if (site == null && buying >= 0) { buying = -1; Buying = null; car.Held = false; } if (site != null) Station = StationOf(site); }
+            if (site != Here) { if (Here != null && site == null) StopWalking(); Here = site; Gallons = Dollars = 0f; Visit = site != null ? new StoreVisit() : null; if (site != null) Station = StationOf(site); }
             Pump = Here != null ? GasStation.PumpAt(sim) : null;
             if (Time.timeScale > 0f && !car.InMenu) Bank();
             if (Here == null || Time.timeScale <= 0f) { Pumping = false; Sound(false); return; }
             var k = Keyboard.current; var pad = Gamepad.current; if (car.PhoneHasButtons) pad = null;
             bool hold = TestPump || k != null && k.fKey.isPressed || pad != null && pad.buttonWest.isPressed;
             bool was = Pumping; Pumping = false;
-            if (Pump != null && hold && buying < 0 && !banned.Contains(Here) && AtPump)
+            if (Pump != null && hold && (Me != null && !Me.Indoors || TestPump) && !banned.Contains(Here) && AtPump)
             {
                 float g = GasStation.Flow(Pump.Diesel) * Time.deltaTime, before = car.Trip.Gallons; float price = Price;
-                Pumping = car.Trip.Fill(g, price); g = car.Trip.Gallons - before; Gallons += g; if (!car.Trip.CompanyFuel) Dollars += g * price; Station.Sell(g); if (Gallons > .5f) Visit.Customer = true;
+                Pumping = car.Trip.Fill(g, price); g = car.Trip.Gallons - before; Gallons += g; if (!car.Trip.CompanyFuel) Dollars += g * price; Station.Sell(g); if (Gallons > .5f) Visit.Customer = true; PumpedAt = Time.time;
                 if (Tampered(Pump) && !Visit.GasInside && !car.Trip.CompanyFuel && Gallons > .3f && bankAt < 0f) bankAt = Time.time + Random.Range(150f, 330f);
             }
             if (was && !Pumping) Save();
             Sound(Pumping);
             if (Me != null) { Walk(k, pad); return; }
-            // The counter: it takes a moment to walk in and back.
-            if (buying >= 0) { BuyLeft -= Time.deltaTime; if (BuyLeft <= 0f) Bought(); return; }
             bool busy = car.Haul.On && (car.Haul.Ready || car.Haul.Run == null || car.Haul.Run.Now != HaulRun.Stage.Driving);
             bool enter = k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) || pad != null && pad.leftShoulder.wasPressedThisFrame;
             if (enter && !busy && !car.TalkingToOfficer) { GetOut(); return; }
-            if (k == null || car.PhoneTakesNumbers || banned.Contains(Here)) return;
-            // With a load to drop here, the number keys are still the counter's; there's only one place to put the hose.
-            int d = k.digit1Key.wasPressedThisFrame ? 0 : k.digit2Key.wasPressedThisFrame ? 1 : k.digit3Key.wasPressedThisFrame ? 2 : k.digit4Key.wasPressedThisFrame ? 3 : -1;
-            if (d >= 0 && !(car.Haul.On && car.Haul.Run.Now == HaulRun.Stage.Board)) Buy(d);
-        }
-
-        public void Buy(int i)
-        {
-            if (Here == null || buying >= 0 || i < 0 || i >= GasStation.Shelf.Length) return; var it = GasStation.Shelf[i];
-            if (car.Trip.Money < it.Price) { car.Flash("Not enough money for that", 2f); return; }
-            buying = i; Buying = it.Name; BuyLeft = 5f; car.Held = true;
-        }
-
-        void Bought()
-        {
-            var it = GasStation.Shelf[buying]; buying = -1; Buying = null; car.Held = false; car.Trip.Earn(-it.Price); if (Visit != null) Visit.Customer = true;
-            car.Flash(Use(it.Id, it.Name, 1f), 2.5f);
         }
 
         /// <summary>Something eaten, drunk, smoked or taped on, and what to say about it.</summary>
@@ -127,6 +108,6 @@ namespace SurviveI95.Game
             if (on != pumpSound.isPlaying) { if (on) pumpSound.Play(); else pumpSound.Stop(); }
         }
 
-        public string Status() => System.FormattableString.Invariant($"at={(Here != null ? Here.Row.id : "-")} pump={(Pump != null ? Pump.Name : "-")} price={Price:F2} stock={Station.Stock:F0} gal={Gallons:F2} dollars={Dollars:F2} buying={Buying} tank={car.Trip.Gallons:F1}/{car.Trip.TankGal:F0} money={car.Trip.Money:F2} skimmer={(skimmed != null ? car.Path.Sites.Find(x => x.Bays.Contains(skimmed)).Row.id + " " + skimmed.Name : "none")} bank={(bankAt > 0f ? bankAt - Time.time : -1f):F0}");
+        public string Status() => System.FormattableString.Invariant($"at={(Here != null ? Here.Row.id : "-")} pump={(Pump != null ? Pump.Name : "-")} price={Price:F2} stock={Station.Stock:F0} gal={Gallons:F2} dollars={Dollars:F2} tank={car.Trip.Gallons:F1}/{car.Trip.TankGal:F0} money={car.Trip.Money:F2} skimmer={(skimmed != null ? car.Path.Sites.Find(x => x.Bays.Contains(skimmed)).Row.id + " " + skimmed.Name : "none")} bank={(bankAt > 0f ? bankAt - Time.time : -1f):F0}");
     }
 }

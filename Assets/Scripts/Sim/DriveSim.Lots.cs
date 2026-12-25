@@ -122,9 +122,15 @@ namespace SurviveI95.Sim
             return n;
         }
 
-        /// <summary>How deep a box on the ground sits in a box square to the lot (0 = clear).</summary>
+        /// <summary>How deep a box on the ground sits in a box on the lot (0 = clear).</summary>
         static float Overlap(in Body2 b, LotBox o)
         {
+            if (o.Heading != 0f)
+            {
+                // A car standing at an angle: the same question, seen from square to it.
+                float co = Mathf.Cos(o.Heading), si = Mathf.Sin(o.Heading), rs = b.S - o.S, rl = b.Lat - o.Lat; var q = b; q.S = rs * co + rl * si; q.Lat = -rs * si + rl * co; q.Heading = b.Heading - o.Heading;
+                return Overlap(q, new LotBox { HalfS = o.HalfS, HalfLat = o.HalfLat });
+            }
             float ds = b.S - o.S, dl = b.Lat - o.Lat, c = Mathf.Cos(b.Heading), s = Mathf.Sin(b.Heading), ac = Mathf.Abs(c), as_ = Mathf.Abs(s);
             float x = o.HalfS + b.HalfL * ac + b.HalfW * as_ - Mathf.Abs(ds); if (x <= 0f) return 0f;
             float y = o.HalfLat + b.HalfL * as_ + b.HalfW * ac - Mathf.Abs(dl); if (y <= 0f) return 0f;
@@ -141,6 +147,7 @@ namespace SurviveI95.Sim
                 float d = Overlap(a, o); if (n == 2) d = Mathf.Max(d, Overlap(b, o));
                 if (d > deep) { deep = d; kind = o.Kind; }
             }
+            foreach (var o in site.Movers) { float d = Overlap(a, o); if (n == 2) d = Mathf.Max(d, Overlap(b, o)); if (d > deep) { deep = d; kind = o.Kind; } }
             return deep;
         }
 
@@ -171,10 +178,10 @@ namespace SurviveI95.Sim
 
         // ---------------------------------------------------------------- someone on foot beside it (10.8)
 
-        /// <summary>Is the car or its trailer where this box is?</summary>
-        public bool InTheWay(RouteSite site, LotBox o)
+        /// <summary>Is the car or its trailer where this box is? nearby: also from the exit road beside the lot.</summary>
+        public bool InTheWay(RouteSite site, LotBox o, bool nearby = false)
         {
-            if (Site != site) return false; int n = LotBodies(site, out var a, out var b); return Overlap(a, o) > 0f || n == 2 && Overlap(b, o) > 0f;
+            if (Site != site && !(nearby && !InLot && Current != null && CurrentJunction == site.Exit)) return false; int n = LotBodies(site, out var a, out var b); return Overlap(a, o) > 0f || n == 2 && Overlap(b, o) > 0f;
         }
         /// <summary>Where you stand after getting out: 0 the driver's side, 1 the other side, 2 behind (a car) and 3 in front.</summary>
         public void DoorAt(int way, out float s, out float lat)

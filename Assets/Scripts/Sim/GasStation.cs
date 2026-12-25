@@ -10,16 +10,6 @@ namespace SurviveI95.Sim
     /// </summary>
     public class GasStation
     {
-        /// <summary>One thing on the counter: what it costs and what it does for a tired, jumpy or shaking driver.</summary>
-        public struct Item { public string Id, Name, Does; public float Price; }
-        public static readonly Item[] Shelf =
-        {
-            new Item { Id = "coffee", Name = "Coffee", Does = "Wakes you up, and keeps you up", Price = 2.49f },
-            new Item { Id = "snack", Name = "Hot dog and chips", Does = "Calms you down", Price = 6.49f },
-            new Item { Id = "smokes", Name = "Cigarettes", Does = "Stops the shakes, for now", Price = 9.99f },
-            new Item { Id = "tape", Name = "Duct tape and zip ties", Does = "Patches the worst of the damage", Price = 24.99f }
-        };
-
         /// <summary>Florida's averages: regular $3.31 (AAA, 14 Dec 2026), diesel $5.00 (23 Dec 2026).</summary>
         public const float Regular = 3.31f, DieselPrice = 5.00f, Capacity = 12000f, Opening = 4200f, Reserve = 600f;
         public float Stock { get; private set; } = Opening;
