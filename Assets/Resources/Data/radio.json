@@ -1,0 +1,1798 @@
+{
+ "note": "Written by Tools/make_radio.py; change that, not this. Hosts are played by real people in the finished game (the creator's decision, 2026-12-22).",
+ "songsPerBreak": 3,
+ "trafficMinutes": 10,
+ "drivers": [
+  {
+   "driver": "ray",
+   "station": "ninetyfive"
+  },
+  {
+   "driver": "walt",
+   "station": "ninetyfive"
+  },
+  {
+   "driver": "carla",
+   "station": "ninetyfive"
+  },
+  {
+   "driver": "tee",
+   "station": "overpass"
+  },
+  {
+   "driver": "nico",
+   "station": "overpass"
+  },
+  {
+   "driver": "eddie",
+   "station": "blacktop"
+  },
+  {
+   "driver": "roxy",
+   "station": "causeway"
+  }
+ ],
+ "stations": [
+  {
+   "id": "blacktop",
+   "name": "Blacktop",
+   "dial": "94.6",
+   "band": "FM",
+   "genre": "Rock and metal",
+   "color": "#F2A81D",
+   "hosts": [
+    "LORNA"
+   ],
+   "news": "HAL",
+   "reachFrom": -60,
+   "reachTo": 140,
+   "talkShow": false,
+   "songs": [
+    {
+     "id": "bt1",
+     "title": "Mile Marker Zero",
+     "artist": "Guardrail Saints",
+     "style": "rock",
+     "bpm": 132,
+     "seconds": 256,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt2",
+     "title": "Salt Eats Steel",
+     "artist": "Sawgrass Funeral",
+     "style": "metal",
+     "bpm": 158,
+     "seconds": 275,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt3",
+     "title": "Last Good Transmission",
+     "artist": "The Shoulder",
+     "style": "rock",
+     "bpm": 118,
+     "seconds": 267,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt4",
+     "title": "Wrong Way Ramp",
+     "artist": "Guardrail Saints",
+     "style": "rock",
+     "bpm": 140,
+     "seconds": 232,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt5",
+     "title": "Iron Heron",
+     "artist": "Sawgrass Funeral",
+     "style": "metal",
+     "bpm": 172,
+     "seconds": 284,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt6",
+     "title": "Motel Ice",
+     "artist": "Dry County Radio",
+     "style": "rock",
+     "bpm": 104,
+     "seconds": 261,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt7",
+     "title": "Category Six",
+     "artist": "Hurricane Party",
+     "style": "metal",
+     "bpm": 164,
+     "seconds": 246,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "bt8",
+     "title": "Halfway to Maine",
+     "artist": "The Shoulder",
+     "style": "rock",
+     "bpm": 124,
+     "seconds": 290,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    }
+   ],
+   "idents": [
+    {
+     "id": "bti1",
+     "when": "",
+     "say": [
+      "LORNA|94.6. Blacktop. It's a radio station. You found it."
+     ]
+    },
+    {
+     "id": "bti2",
+     "when": "",
+     "say": [
+      "LORNA|Blacktop, 94.6. Still here. So am I."
+     ]
+    },
+    {
+     "id": "bti3",
+     "when": "",
+     "say": [
+      "LORNA|This is Blacktop. If it's too loud, that's the knob on the left."
+     ]
+    }
+   ],
+   "links": [
+    {
+     "id": "btl1",
+     "when": "",
+     "say": [
+      "LORNA|Twenty years I've been on nights here. In that time they've changed the carpet once. It was brown. Now it's brown.",
+      "LORNA|Here's some guitars."
+     ]
+    },
+    {
+     "id": "btl2",
+     "when": "",
+     "say": [
+      "LORNA|A listener wrote in to say I sound tired. I read it on air because I had nothing else planned.",
+      "LORNA|I am tired. Next song."
+     ]
+    },
+    {
+     "id": "btl3",
+     "when": "",
+     "say": [
+      "LORNA|The station manager would like me to sound more excited. This is that.",
+      "LORNA|Ninety-four point six."
+     ]
+    },
+    {
+     "id": "btl4",
+     "when": "",
+     "say": [
+      "LORNA|There's a raccoon that comes to the back door around now. I've known him longer than most of my coworkers. He's more punctual.",
+      "LORNA|This one's his favorite. I assume. He's never left."
+     ]
+    },
+    {
+     "id": "btl5",
+     "when": "",
+     "say": [
+      "LORNA|You can request a song. The number's on the website. I don't answer it, but you can request a song.",
+      "LORNA|This was next anyway."
+     ]
+    },
+    {
+     "id": "btl6",
+     "when": "",
+     "say": [
+      "LORNA|A band came in today to promote their album. Nice kids. They thanked their parents. I've never been so frightened.",
+      "LORNA|Here's somebody who didn't."
+     ]
+    },
+    {
+     "id": "btl7",
+     "when": "",
+     "say": [
+      "LORNA|If you're driving right now, keep your hands on the wheel. The solo on this one has put two people in a canal.",
+      "LORNA|They were fine. One of them called in and requested it again."
+     ]
+    },
+    {
+     "id": "btl8",
+     "when": "",
+     "say": [
+      "LORNA|My mother asked when I'd get a real job. I said, Ma, I'm fifty-three. She said that's not an answer.",
+      "LORNA|She's right. It isn't. Moving on."
+     ]
+    },
+    {
+     "id": "btl9",
+     "when": "evening",
+     "say": [
+      "LORNA|It's dark now. Good. That's when this station makes sense.",
+      "LORNA|Lights on out there. I don't want to read your name."
+     ]
+    },
+    {
+     "id": "btl10",
+     "when": "rush",
+     "say": [
+      "LORNA|Traffic's backed up. I know because I can hear the horns from in here, and this room is soundproof.",
+      "LORNA|You've got time for a long one."
+     ]
+    },
+    {
+     "id": "btl11",
+     "when": "broward",
+     "say": [
+      "LORNA|Some of you just crossed into Broward County. Nothing happens. It's a line.",
+      "LORNA|94.6. Same as before the line."
+     ]
+    },
+    {
+     "id": "btl12",
+     "when": "",
+     "say": [
+      "LORNA|Somebody left a casserole in the break room with a note that says do not eat. It's been there since spring. We respect it now.",
+      "LORNA|Rock and roll."
+     ]
+    }
+   ],
+   "ads": [
+    {
+     "id": "bta1",
+     "when": "",
+     "say": [
+      "AD|Pruitt and Daughter Welding. If it's broken, we'll stick it to something.",
+      "AD|Pruitt and Daughter. Mostly Daughter."
+     ]
+    },
+    {
+     "id": "bta2",
+     "when": "",
+     "say": [
+      "AD|Swamp Dog Boots. They've been bitten. They've been driven over. They've been to court.",
+      "AD|Swamp Dog. Buy one pair. That's it. That's all you'll need. We may have made a mistake."
+     ]
+    },
+    {
+     "id": "bta3",
+     "when": "",
+     "say": [
+      "AD|Lonnie's Guitar Barn, off State Road 84. We buy used gear, no questions. Please stop telling us the story.",
+      "AD|Lonnie's Guitar Barn. It's not a barn."
+     ]
+    },
+    {
+     "id": "bta4",
+     "when": "",
+     "say": [
+      "AD|Sunrise Self Storage. First month free. Second month, we own it.",
+      "AD|Sunrise Self Storage. You won't come back for it either."
+     ]
+    },
+    {
+     "id": "bta5",
+     "when": "",
+     "say": [
+      "AD|Black Coffee. That's the name, that's the product. Black Coffee.",
+      "AD|We had a slogan. We were too tired."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "causeway",
+   "name": "Causeway",
+   "dial": "98.4",
+   "band": "FM",
+   "genre": "Latin",
+   "color": "#FF5A4D",
+   "hosts": [
+    "MARISOL"
+   ],
+   "news": "HAL",
+   "reachFrom": -60,
+   "reachTo": 130,
+   "talkShow": false,
+   "songs": [
+    {
+     "id": "cw1",
+     "title": "Lluvia de Agosto",
+     "artist": "Las Primas de Hialeah",
+     "style": "reggaeton",
+     "bpm": 94,
+     "seconds": 249,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw2",
+     "title": "Cafecito a las Tres",
+     "artist": "Orquesta Flagler",
+     "style": "salsa",
+     "bpm": 184,
+     "seconds": 271,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw3",
+     "title": "Dime Cuándo",
+     "artist": "Marea Alta",
+     "style": "latinpop",
+     "bpm": 104,
+     "seconds": 242,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw4",
+     "title": "Semáforo",
+     "artist": "Yunior del Oeste",
+     "style": "reggaeton",
+     "bpm": 92,
+     "seconds": 236,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw5",
+     "title": "La Suegra Maneja",
+     "artist": "Orquesta Flagler",
+     "style": "salsa",
+     "bpm": 190,
+     "seconds": 279,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw6",
+     "title": "Neón y Sal",
+     "artist": "Marea Alta",
+     "style": "latinpop",
+     "bpm": 112,
+     "seconds": 247,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw7",
+     "title": "Carril Izquierdo",
+     "artist": "Las Primas de Hialeah",
+     "style": "reggaeton",
+     "bpm": 96,
+     "seconds": 255,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "cw8",
+     "title": "Te Veo en la Salida",
+     "artist": "Dani Bayfront",
+     "style": "latinpop",
+     "bpm": 108,
+     "seconds": 260,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    }
+   ],
+   "idents": [
+    {
+     "id": "cwi1",
+     "when": "",
+     "say": [
+      "MARISOL|Noventa y ocho punto cuatro, Causeway. Two languages, one lane."
+     ]
+    },
+    {
+     "id": "cwi2",
+     "when": "",
+     "say": [
+      "MARISOL|Causeway, 98.4. Súbele. No, more. Eso."
+     ]
+    },
+    {
+     "id": "cwi3",
+     "when": "",
+     "say": [
+      "MARISOL|You're on the Causeway. 98.4, Miami."
+     ]
+    }
+   ],
+   "links": [
+    {
+     "id": "cwl1",
+     "when": "",
+     "say": [
+      "MARISOL|Ay, that one. My cousin played that at her wedding, and then the groom's side played it louder, and that's how we lost the deposit.",
+      "MARISOL|Twenty more minutes sin parar. Stay with me, mi amor. And stay in your lane, porque I can see you."
+     ]
+    },
+    {
+     "id": "cwl2",
+     "when": "",
+     "say": [
+      "MARISOL|Mira, somebody just texted me: Marisol, is it rude to honk at my own mother? Depende. Was she in the left lane?",
+      "MARISOL|If she was in the left lane, that's not rude. That's love."
+     ]
+    },
+    {
+     "id": "cwl3",
+     "when": "",
+     "say": [
+      "MARISOL|My abuela has never once been on the interstate. She says she can get to Orlando on side streets. Señora, that's nine days.",
+      "MARISOL|She packs a lunch. She packs you a lunch. That's what this next one feels like."
+     ]
+    },
+    {
+     "id": "cwl4",
+     "when": "",
+     "say": [
+      "MARISOL|Good news, familia: the ventanita by my building fixed the machine. Bad news: I've had four. I can hear colors.",
+      "MARISOL|So we're going to go a little fast now. The music. Not you. You go the speed limit."
+     ]
+    },
+    {
+     "id": "cwl5",
+     "when": "",
+     "say": [
+      "MARISOL|A listener asks what cafecito goes with traffic. Colada. You share it. You pass it car to car, window to window, like a relay.",
+      "MARISOL|Don't actually do that. My lawyer is my brother, and he's tired."
+     ]
+    },
+    {
+     "id": "cwl6",
+     "when": "",
+     "say": [
+      "MARISOL|I got stuck behind a boat today. On the highway. A boat, on a trailer, with a man sitting in the boat.",
+      "MARISOL|He waved. ¿Y yo qué? I waved. This is a beautiful city."
+     ]
+    },
+    {
+     "id": "cwl7",
+     "when": "",
+     "say": [
+      "MARISOL|My sister called to say she's outside. She is not outside. She's getting in the shower. We all have that sister.",
+      "MARISOL|If you're the one waiting in the car right now, this next one's para ti."
+     ]
+    },
+    {
+     "id": "cwl8",
+     "when": "",
+     "say": [
+      "MARISOL|People ask, Marisol, is it going to rain? It's Miami. It's raining, it was raining, or it's raining on the other side of the street.",
+      "MARISOL|Headlights on, wipers ready, windows up. And we keep dancing."
+     ]
+    },
+    {
+     "id": "cwl9",
+     "when": "evening",
+     "say": [
+      "MARISOL|Se está poniendo el sol, mi gente. Look at that sky. No, not you, driver. Passenger, look at it and describe it to them.",
+      "MARISOL|Lights on, volume up. It's night on the Causeway."
+     ]
+    },
+    {
+     "id": "cwl10",
+     "when": "rush",
+     "say": [
+      "MARISOL|I can see ninety-five from the window here and it's not a road right now, it's a parking lot with ambition.",
+      "MARISOL|Nobody's going anywhere, so nobody's late. That's just math. Un ratico más, and we have music."
+     ]
+    },
+    {
+     "id": "cwl11",
+     "when": "broward",
+     "say": [
+      "MARISOL|If you just crossed into Broward: congratulations, you've left the country. They have parking there. I've seen it.",
+      "MARISOL|98.4 comes with you. We don't check passports."
+     ]
+    },
+    {
+     "id": "cwl12",
+     "when": "",
+     "say": [
+      "MARISOL|My brother bought a truck. He lives in a condo. He parks it on the fourth floor and it says beep the whole way up.",
+      "MARISOL|What are you hauling, Rafa? Groceries? You're hauling groceries."
+     ]
+    }
+   ],
+   "ads": [
+    {
+     "id": "cwa1",
+     "when": "",
+     "say": [
+      "AD|Tío Nelson's Tires. One tire, forty dollars. Four tires, we talk.",
+      "AD|Tío Nelson's. Next to the other tire place. Not that one. The other one."
+     ]
+    },
+    {
+     "id": "cwa2",
+     "when": "",
+     "say": [
+      "AD|¿Accidente? Call Abogada Vilma Portal. She already knows. She was behind you.",
+      "AD|Vilma Portal. Se habla todo."
+     ]
+    },
+    {
+     "id": "cwa3",
+     "when": "",
+     "say": [
+      "AD|This weekend only at Muebles La Reina: the last weekend of our closing sale, now in its eleventh year.",
+      "AD|Muebles La Reina. Everything must go. Nothing has gone."
+     ]
+    },
+    {
+     "id": "cwa4",
+     "when": "",
+     "say": [
+      "AD|Croquetas Conchita, now open twenty-five hours. We added one.",
+      "AD|Croquetas Conchita. You're already here. You've been here."
+     ]
+    },
+    {
+     "id": "cwa5",
+     "when": "",
+     "say": [
+      "AD|Is your cousin a mechanic? Is he, though? Bring it to Gables Motor Clinic. We fix what cousins did.",
+      "AD|Gables Motor Clinic. No names. No judgment. Some judgment."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "overpass",
+   "name": "Overpass",
+   "dial": "101.2",
+   "band": "FM",
+   "genre": "Hip-hop and bass",
+   "color": "#8B5CFF",
+   "hosts": [
+    "DEX"
+   ],
+   "news": "HAL",
+   "reachFrom": -60,
+   "reachTo": 110,
+   "talkShow": false,
+   "songs": [
+    {
+     "id": "op1",
+     "title": "Merge",
+     "artist": "Kid Causeway",
+     "style": "hiphop",
+     "bpm": 88,
+     "seconds": 240,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op2",
+     "title": "Trunk Weather",
+     "artist": "Bassline Bettye",
+     "style": "bass",
+     "bpm": 128,
+     "seconds": 252,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op3",
+     "title": "Two Drink Minimum",
+     "artist": "Vanta Lane",
+     "style": "club",
+     "bpm": 124,
+     "seconds": 264,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op4",
+     "title": "Exit Wounds",
+     "artist": "Lil Culvert",
+     "style": "hiphop",
+     "bpm": 78,
+     "seconds": 247,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op5",
+     "title": "Shake the Plates",
+     "artist": "Bassline Bettye",
+     "style": "bass",
+     "bpm": 132,
+     "seconds": 245,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op6",
+     "title": "Nobody Home on Biscayne",
+     "artist": "Vanta Lane",
+     "style": "club",
+     "bpm": 122,
+     "seconds": 269,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op7",
+     "title": "Paid Parking",
+     "artist": "Kid Causeway",
+     "style": "hiphop",
+     "bpm": 92,
+     "seconds": 254,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "op8",
+     "title": "Rattle",
+     "artist": "Opa Locka Low End",
+     "style": "bass",
+     "bpm": 130,
+     "seconds": 258,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    }
+   ],
+   "idents": [
+    {
+     "id": "opi1",
+     "when": "",
+     "say": [
+      "DEX|One oh one point two, the Overpass. If your mirror ain't shaking, that ain't us."
+     ]
+    },
+    {
+     "id": "opi2",
+     "when": "",
+     "say": [
+      "DEX|Overpass. 101.2. We're above all this."
+     ]
+    },
+    {
+     "id": "opi3",
+     "when": "",
+     "say": [
+      "DEX|You're under the Overpass, 101.2. Stay low."
+     ]
+    }
+   ],
+   "links": [
+    {
+     "id": "opl1",
+     "when": "",
+     "say": [
+      "DEX|Tonight. Tonight. The party is tonight. I can't say where. I can't say when. I can say it's sold out, and you're not on the list.",
+      "DEX|But you sound like somebody who should be. So keep listening."
+     ]
+    },
+    {
+     "id": "opl2",
+     "when": "",
+     "say": [
+      "DEX|Somebody asked me what to wear tonight. If you have to ask, it's a no. If you don't ask, it's also a no. It's very exclusive.",
+      "DEX|Shoes, though. Bring shoes."
+     ]
+    },
+    {
+     "id": "opl3",
+     "when": "",
+     "say": [
+      "DEX|Shout out to the man in the green hatchback who has one speaker. One. And that speaker is fighting for its life.",
+      "DEX|You're my hero, sir. This next one's going to end it."
+     ]
+    },
+    {
+     "id": "opl4",
+     "when": "",
+     "say": [
+      "DEX|I'm not saying the bass on this next record is illegal. I'm saying I asked, and nobody called me back.",
+      "DEX|Check your rearview. Is it moving? Good. That's not a problem. That's the song."
+     ]
+    },
+    {
+     "id": "opl5",
+     "when": "",
+     "say": [
+      "DEX|Update on the party. We moved it. It was getting too accessible.",
+      "DEX|New location is by the old location. If you know, you know. I don't know."
+     ]
+    },
+    {
+     "id": "opl6",
+     "when": "",
+     "say": [
+      "DEX|People say, Dex, you ever been to one of these parties? I'm the voice of the parties. The voice doesn't go. The voice is at home with a sandwich.",
+      "DEX|Here's one for whoever's got the keys."
+     ]
+    },
+    {
+     "id": "opl7",
+     "when": "",
+     "say": [
+      "DEX|My landlord listens to this station. Hi, Greg. The check's in the mail, Greg. The bass is in the walls, Greg.",
+      "DEX|This one's got extra. For Greg."
+     ]
+    },
+    {
+     "id": "opl8",
+     "when": "",
+     "say": [
+      "DEX|Free tickets to caller ninety-five. We've had two callers. They were both my mother.",
+      "DEX|Ma, you can't win. You're employee family. We talked about this."
+     ]
+    },
+    {
+     "id": "opl9",
+     "when": "evening",
+     "say": [
+      "DEX|Sun's down. That's when the city takes its jacket off. Everybody turn your lights on, and then turn us up.",
+      "DEX|In that order. Safety first, bass right behind it, no signal."
+     ]
+    },
+    {
+     "id": "opl10",
+     "when": "rush",
+     "say": [
+      "DEX|Everybody's stuck right now. You know what that is? That's a party. That's nine thousand people who showed up and nobody can leave.",
+      "DEX|Greatest event I ever promoted. Windows down."
+     ]
+    },
+    {
+     "id": "opl11",
+     "when": "broward",
+     "say": [
+      "DEX|If you just hit Broward, the party's not up there. I checked. They got a very nice mall.",
+      "DEX|Overpass, 101.2, still got you."
+     ]
+    },
+    {
+     "id": "opl12",
+     "when": "",
+     "say": [
+      "DEX|Weather for tonight: hot. The room. The room's going to be hot. I haven't looked outside since Tuesday.",
+      "DEX|Here's something cold."
+     ]
+    }
+   ],
+   "ads": [
+    {
+     "id": "opa1",
+     "when": "",
+     "say": [
+      "AD|Big Sal's Subs. Not the sandwich. Subwoofers.",
+      "AD|Okay, also the sandwich. Big Sal's. Two kinds of heavy."
+     ]
+    },
+    {
+     "id": "opa2",
+     "when": "",
+     "say": [
+      "AD|Got a warrant? Got a ticket? Got a feeling? Bail by Gail.",
+      "AD|Gail's awake. Gail's always awake. Bail by Gail."
+     ]
+    },
+    {
+     "id": "opa3",
+     "when": "",
+     "say": [
+      "AD|Glow. The nightclub inside a car wash. Friday, ladies free, sedans half price.",
+      "AD|Glow. You'll leave clean. That's about all we can promise."
+     ]
+    },
+    {
+     "id": "opa4",
+     "when": "",
+     "say": [
+      "AD|Window tint so dark you'll need directions to your own back seat. Midnight Auto Tint, Hialeah.",
+      "AD|Legal? Ask us in person. Midnight Auto Tint."
+     ]
+    },
+    {
+     "id": "opa5",
+     "when": "",
+     "say": [
+      "AD|Chrome Dome. Rims for your car, haircuts for you. While you wait, and you will.",
+      "AD|Chrome Dome. Come in dull."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ninetyfive",
+   "name": "The Ninety-Five",
+   "dial": "1015",
+   "band": "AM",
+   "genre": "News, traffic, callers",
+   "color": "#2FA8E0",
+   "hosts": [
+    "HAL",
+    "BEV"
+   ],
+   "news": "HAL",
+   "reachFrom": -80,
+   "reachTo": 160,
+   "talkShow": true,
+   "songs": [
+    {
+     "id": "nf1",
+     "title": "Hold Music No. 1",
+     "artist": "The Ninety-Five",
+     "style": "hold",
+     "bpm": 96,
+     "seconds": 38,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "nf2",
+     "title": "Hold Music No. 4",
+     "artist": "The Ninety-Five",
+     "style": "hold",
+     "bpm": 104,
+     "seconds": 34,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "nf3",
+     "title": "Hold Music No. 7",
+     "artist": "The Ninety-Five",
+     "style": "hold",
+     "bpm": 88,
+     "seconds": 41,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    },
+    {
+     "id": "nf4",
+     "title": "Hold Music No. 9",
+     "artist": "The Ninety-Five",
+     "style": "hold",
+     "bpm": 112,
+     "seconds": 36,
+     "gainDb": 0.0,
+     "placeholder": true,
+     "license": {
+      "owner": "",
+      "song": false,
+      "recording": false,
+      "clips": false,
+      "streams": false,
+      "signed": "",
+      "credit": ""
+     }
+    }
+   ],
+   "idents": [
+    {
+     "id": "nfi1",
+     "when": "",
+     "say": [
+      "HAL|Ten fifteen, The Ninety-Five. Traffic every ten minutes, whether there is any or not."
+     ]
+    },
+    {
+     "id": "nfi2",
+     "when": "",
+     "say": [
+      "BEV|You're on The Ninety-Five, ten fifteen AM. The road that talks back."
+     ]
+    },
+    {
+     "id": "nfi3",
+     "when": "",
+     "say": [
+      "HAL|This is The Ninety-Five. News, traffic, and Bev."
+     ]
+    },
+    {
+     "id": "nfi4",
+     "when": "",
+     "say": [
+      "BEV|Ten fifteen AM. If you can hear us, you're on it, near it, or stuck because of it."
+     ]
+    }
+   ],
+   "links": [
+    {
+     "id": "nfl1",
+     "when": "",
+     "say": [
+      "BEV|Line two, you're on The Ninety-Five.",
+      "CALLER|Yeah, hi, Bev. I want to report a sofa.",
+      "BEV|Is the sofa in the road, sir?",
+      "CALLER|It was. It's in my living room now. I want to report it's very comfortable.",
+      "BEV|Hal, take sofa off the board."
+     ]
+    },
+    {
+     "id": "nfl2",
+     "when": "",
+     "say": [
+      "BEV|Go ahead, caller.",
+      "CALLER|I've been in the left lane since Homestead. People keep flashing their lights. Is that a thank you?",
+      "BEV|How fast are you going, honey?",
+      "CALLER|Fifty-one.",
+      "HAL|It's not a thank you.",
+      "BEV|Move over, sweetheart. They'll stop thanking you."
+     ]
+    },
+    {
+     "id": "nfl3",
+     "when": "",
+     "say": [
+      "BEV|You're on with Bev and Hal.",
+      "CALLER|My GPS told me to turn right. There's a canal.",
+      "BEV|Did you turn right?",
+      "CALLER|I'm calling from the roof.",
+      "HAL|Of the car?",
+      "CALLER|It's a nice evening for it, honestly."
+     ]
+    },
+    {
+     "id": "nfl4",
+     "when": "",
+     "say": [
+      "BEV|Caller, what's on your mind?",
+      "CALLER|Turn signals. When did we stop? Was there a meeting?",
+      "HAL|I believe it was 1987.",
+      "CALLER|I missed it. I've been signaling this whole time like an idiot."
+     ]
+    },
+    {
+     "id": "nfl5",
+     "when": "",
+     "say": [
+      "BEV|Line four, make it quick, we've got traffic.",
+      "CALLER|I am traffic.",
+      "BEV|...Hal, he's got us there."
+     ]
+    },
+    {
+     "id": "nfl6",
+     "when": "",
+     "say": [
+      "BEV|You're on The Ninety-Five.",
+      "CALLER|My wife says I follow too close. How close is too close?",
+      "HAL|Three seconds is the rule. Pick a sign, count three after the car ahead passes it.",
+      "CALLER|I got to one.",
+      "BEV|Your wife has my number, sir. She's had it for years."
+     ]
+    },
+    {
+     "id": "nfl7",
+     "when": "",
+     "say": [
+      "BEV|Hello, caller.",
+      "CALLER|There's a gentleman next to me shaving. And there's a gentleman behind him watching a movie. And I think the movie is about shaving.",
+      "HAL|What are you doing, ma'am?",
+      "CALLER|Well, I'm on the phone with you.",
+      "BEV|Hands-free, I hope.",
+      "CALLER|I'll call you back."
+     ]
+    },
+    {
+     "id": "nfl8",
+     "when": "",
+     "say": [
+      "BEV|Go ahead, you're on.",
+      "CALLER|First time, long time. I'd like to thank whoever let me merge at the Golden Glades this morning.",
+      "HAL|Somebody let you merge?",
+      "CALLER|I know. I pulled over. I had to sit down.",
+      "BEV|You were sitting down.",
+      "CALLER|I had to sit down more."
+     ]
+    },
+    {
+     "id": "nfl9",
+     "when": "",
+     "say": [
+      "BEV|Line one.",
+      "CALLER|Is this the pizza place?",
+      "BEV|It's the radio, sir.",
+      "CALLER|Do you know a pizza place?",
+      "HAL|There's one off Hollywood Boulevard.",
+      "CALLER|This is the best show on the air."
+     ]
+    },
+    {
+     "id": "nfl10",
+     "when": "",
+     "say": [
+      "BEV|You're on with us.",
+      "CALLER|I drive a truck. Eighty thousand pounds. When you jump in that nice gap I left in front of me, that gap wasn't for you.",
+      "HAL|What was it for?",
+      "CALLER|Stopping.",
+      "BEV|Everybody hear that? That gap's not a parking space. Thank you, sir. Drive safe.",
+      "CALLER|I'm the only one who is."
+     ]
+    },
+    {
+     "id": "nfl11",
+     "when": "",
+     "say": [
+      "BEV|Caller, go ahead.",
+      "CALLER|How do I get to Maine?",
+      "HAL|North.",
+      "CALLER|That's it?",
+      "HAL|Nineteen hundred miles of that, yes.",
+      "CALLER|I was told there'd be a trick to it."
+     ]
+    },
+    {
+     "id": "nfl12",
+     "when": "",
+     "say": [
+      "BEV|You're on The Ninety-Five.",
+      "CALLER|Mom?",
+      "BEV|Kevin, I'm at work.",
+      "CALLER|Where's the big pot?",
+      "BEV|Under the small pot. Kevin, I'm at work.",
+      "HAL|Hi, Kevin."
+     ]
+    },
+    {
+     "id": "nfl13",
+     "when": "",
+     "say": [
+      "HAL|A viewer's note on my last report. I said the shoulder was clear. A Mr. Alvarez writes that he was on the shoulder.",
+      "HAL|I'd like to apologize to Mr. Alvarez. You were very small from up here.",
+      "BEV|You're not up anywhere, Hal. We're in a strip mall."
+     ]
+    },
+    {
+     "id": "nfl14",
+     "when": "",
+     "say": [
+      "BEV|Hal, thirty-one years you've done traffic. Do you even drive?",
+      "HAL|I take the train.",
+      "BEV|He takes the train, folks.",
+      "HAL|I've seen what's out there, Bev. I read it to people."
+     ]
+    },
+    {
+     "id": "nfl15",
+     "when": "",
+     "say": [
+      "BEV|I found a parking ticket in my purse from 1998. Do I pay it?",
+      "HAL|You pay it, Bev.",
+      "BEV|It's for nine dollars. The car's gone. The street's gone.",
+      "HAL|You still pay it."
+     ]
+    },
+    {
+     "id": "nfl16",
+     "when": "",
+     "say": [
+      "HAL|A reminder that Florida law says move over a lane for anyone stopped on the shoulder. Troopers, tow trucks, a fellow with a flat.",
+      "BEV|And if you can't move over?",
+      "HAL|Then you slow down. Twenty under.",
+      "BEV|That's somebody's kid changing that tire. Just move over."
+     ]
+    },
+    {
+     "id": "nfl17",
+     "when": "",
+     "say": [
+      "BEV|My neighbor bought one of those cars that parks itself.",
+      "HAL|How is it?",
+      "BEV|It parks beautifully. It won't come out.",
+      "HAL|What does the dealer say?",
+      "BEV|The dealer says it's happy."
+     ]
+    },
+    {
+     "id": "nfl18",
+     "when": "",
+     "say": [
+      "HAL|People ask why I pause before I say the word clear.",
+      "BEV|Why do you?",
+      "HAL|Out of respect, Bev. It doesn't happen often."
+     ]
+    },
+    {
+     "id": "nfl19",
+     "when": "",
+     "say": [
+      "BEV|Line three, you're on.",
+      "CALLER|I'm at a red light, and the man in front of me has got out to look at his own bumper sticker.",
+      "HAL|What does it say?",
+      "CALLER|It says, I'd rather be fishing. He's nodding.",
+      "BEV|Let him have it, honey. How often do we agree with ourselves?"
+     ]
+    },
+    {
+     "id": "nfl20",
+     "when": "",
+     "say": [
+      "BEV|You're on The Ninety-Five.",
+      "CALLER|I've got a mattress on my roof, and I'm holding it with one hand.",
+      "HAL|Ma'am, please pull over.",
+      "CALLER|It's a queen.",
+      "HAL|It's a sail, ma'am. Pull over, and get two straps on it.",
+      "CALLER|I've got a scarf.",
+      "BEV|Hal's lying down. Two straps, honey."
+     ]
+    },
+    {
+     "id": "nfl21",
+     "when": "",
+     "say": [
+      "BEV|Go ahead, caller.",
+      "CALLER|I missed my exit.",
+      "HAL|Which one?",
+      "CALLER|Jacksonville. I live in Jacksonville. I'm in Hollywood.",
+      "BEV|How did you miss it?",
+      "CALLER|There was a very good podcast."
+     ]
+    },
+    {
+     "id": "nfl22",
+     "when": "",
+     "say": [
+      "BEV|Hello, you're on the air.",
+      "CALLER|My son just got his permit. Any advice?",
+      "HAL|Look twice as far ahead as you think you need to.",
+      "BEV|And you look at your shoes. Don't gasp. They can hear you gasp.",
+      "CALLER|I've been gasping since the driveway."
+     ]
+    },
+    {
+     "id": "nfl23",
+     "when": "",
+     "say": [
+      "BEV|Line two.",
+      "CALLER|I'd like to complain about the person who complained about me.",
+      "BEV|Which one were you?",
+      "CALLER|Left lane, fifty-one.",
+      "HAL|You've got a radio in there and you still didn't move over?",
+      "CALLER|I moved over. Now everyone's passing me on the wrong side. Some people can't be pleased."
+     ]
+    },
+    {
+     "id": "nfl24",
+     "when": "",
+     "say": [
+      "BEV|You're on with Bev and Hal.",
+      "CALLER|How do you two stay married?",
+      "HAL|We're not married.",
+      "CALLER|Oh.",
+      "BEV|Thirty-one years I've been asked that. My husband calls in to ask that."
+     ]
+    },
+    {
+     "id": "nfl25",
+     "when": "",
+     "say": [
+      "BEV|Caller, go ahead.",
+      "CALLER|I drive a tow truck. Nights. I want to say hello to everybody I've met.",
+      "HAL|That's kind of you.",
+      "CALLER|I've met about eleven thousand of you. Mostly you were on your phones.",
+      "BEV|Put the phone down, or he'll add you to the list."
+     ]
+    },
+    {
+     "id": "nfl26",
+     "when": "",
+     "say": [
+      "BEV|You're on.",
+      "CALLER|There's a rooster on the median.",
+      "HAL|Which median?",
+      "CALLER|All of it. He's walking like he owns it.",
+      "HAL|North or south?",
+      "CALLER|He's going north. He's making better time than I am."
+     ]
+    },
+    {
+     "id": "nfl27",
+     "when": "",
+     "say": [
+      "BEV|The Ninety-Five, what's your question?",
+      "CALLER|What's the longest you ever sat in traffic, Hal?",
+      "HAL|1992. After the storm. I read the owner's manual. All of it.",
+      "CALLER|How was it?",
+      "HAL|I turned my clock forward an hour. It'd been wrong since I bought the car."
+     ]
+    },
+    {
+     "id": "nfl28",
+     "when": "",
+     "say": [
+      "BEV|Go ahead, honey.",
+      "CALLER|My husband won't ask for directions.",
+      "BEV|Where are you?",
+      "CALLER|He won't let me say.",
+      "HAL|What can you see?",
+      "CALLER|A sign that says Welcome to Georgia.",
+      "BEV|Put him on."
+     ]
+    },
+    {
+     "id": "nfl29",
+     "when": "",
+     "say": [
+      "BEV|Hal, I got one of those smart watches. It told me to stand up.",
+      "HAL|Did you?",
+      "BEV|I was driving.",
+      "HAL|What did it say then?",
+      "BEV|It said, good job. I don't think it's that smart."
+     ]
+    },
+    {
+     "id": "nfl30",
+     "when": "",
+     "say": [
+      "HAL|A tip from thirty-one years at this desk. When the car ahead of you brakes, it isn't personal.",
+      "BEV|It feels personal.",
+      "HAL|It's almost never about you, Bev.",
+      "BEV|You could sell that on a mug."
+     ]
+    },
+    {
+     "id": "nfl31",
+     "when": "",
+     "say": [
+      "BEV|A woman wrote to say our traffic report saved her twenty minutes last Tuesday.",
+      "HAL|That's very nice.",
+      "BEV|She wants to know what to do with them.",
+      "HAL|Tell her to leave twenty minutes later.",
+      "BEV|That's what she did. She was late."
+     ]
+    },
+    {
+     "id": "nfl32",
+     "when": "",
+     "say": [
+      "HAL|People will ask why the speed limit goes down in a work zone when they can't see anybody working.",
+      "BEV|Why does it?",
+      "HAL|Because the lane's narrow, the drums don't move, and the fellow you can't see is the one behind the truck.",
+      "BEV|That's the most you've ever said at once."
+     ]
+    },
+    {
+     "id": "nfl33",
+     "when": "",
+     "say": [
+      "BEV|They want us to do a podcast.",
+      "HAL|What's a podcast?",
+      "BEV|It's this, but nobody can call in.",
+      "HAL|...When can we start?"
+     ]
+    },
+    {
+     "id": "nfl34",
+     "when": "",
+     "say": [
+      "BEV|Hal's birthday was Sunday. We got him a cake shaped like an interchange.",
+      "HAL|I couldn't find where to cut it.",
+      "BEV|He went around it for ten minutes and ended up back at the coffee."
+     ]
+    },
+    {
+     "id": "nfl35",
+     "when": "",
+     "say": [
+      "BEV|What's the worst thing you've ever seen fall off a truck?",
+      "HAL|Another truck.",
+      "BEV|And the best?",
+      "HAL|Oranges. Nobody was hurt. The whole road smelled like Christmas."
+     ]
+    },
+    {
+     "id": "nfl36",
+     "when": "",
+     "say": [
+      "HAL|I've got a letter here about our theme music. It says, please stop.",
+      "BEV|Which one is it about?",
+      "HAL|It doesn't say. It just says, please stop.",
+      "BEV|Play number seven. Nobody's ever written about number seven."
+     ]
+    },
+    {
+     "id": "nfl37",
+     "when": "",
+     "say": [
+      "BEV|Line five, you've been holding a long time.",
+      "CALLER|Four hours. I forgot what I called about.",
+      "HAL|Was it traffic?",
+      "CALLER|I think I just like the music.",
+      "BEV|Somebody write that down. Hal, write that down."
+     ]
+    },
+    {
+     "id": "nfl38",
+     "when": "",
+     "say": [
+      "BEV|You're on The Ninety-Five.",
+      "CALLER|I'm eight years old.",
+      "BEV|Well, hello. Does your mom know you're calling?",
+      "CALLER|She's driving. She said a word.",
+      "HAL|What kind of word?",
+      "CALLER|The merge word.",
+      "BEV|We all know that word, sweetheart. Tell her she's doing fine."
+     ]
+    },
+    {
+     "id": "nfl39",
+     "when": "",
+     "say": [
+      "BEV|Caller, you're on.",
+      "CALLER|I just want to say I let four people in today. Four. In a row.",
+      "HAL|And how do you feel?",
+      "CALLER|Late.",
+      "BEV|You're a saint. A late one, but they all are."
+     ]
+    },
+    {
+     "id": "nfl40",
+     "when": "",
+     "say": [
+      "HAL|If you've had a breakdown: pull as far right as you can, hazards on, get out on the side away from traffic, and stand behind the rail.",
+      "BEV|Not next to the car?",
+      "HAL|Behind the rail. The car's insured. You're the only one of you they've got."
+     ]
+    },
+    {
+     "id": "nfl41",
+     "when": "rush",
+     "say": [
+      "BEV|Line one says he's been passing the same billboard since four o'clock.",
+      "HAL|Which billboard?",
+      "BEV|He says it's for an airline."
+     ]
+    },
+    {
+     "id": "nfl42",
+     "when": "evening",
+     "say": [
+      "BEV|I like this time of night. Everybody's lights come on, and it looks like a necklace.",
+      "HAL|From up here.",
+      "BEV|We're in a strip mall, Hal.",
+      "HAL|From up here, in the strip mall."
+     ]
+    },
+    {
+     "id": "nfl43",
+     "when": "rush",
+     "say": [
+      "BEV|Hal, the phones are lit up and every one of them says the same thing.",
+      "HAL|What do they say?",
+      "BEV|Mostly it's just honking."
+     ]
+    },
+    {
+     "id": "nfl44",
+     "when": "evening",
+     "say": [
+      "HAL|Sun's going down, so that's headlights, folks. If your wipers are on, your lights are on. If the sun's off, your lights are on.",
+      "BEV|He's got it on a pillow at home.",
+      "HAL|It was a gift."
+     ]
+    },
+    {
+     "id": "nfl45",
+     "when": "broward",
+     "say": [
+      "HAL|To anyone just crossing the county line into Broward: welcome. Your tolls are different and your drivers are the same.",
+      "BEV|I live in Broward, Hal.",
+      "HAL|Your drivers are wonderful."
+     ]
+    }
+   ],
+   "ads": [
+    {
+     "id": "nfa1",
+     "when": "",
+     "say": [
+      "AD|Injured? Dented? Mildly startled? The law offices of Fenn, Fenn and Not Fenn.",
+      "AD|We're on every bus bench. Look left. That's us."
+     ]
+    },
+    {
+     "id": "nfa2",
+     "when": "",
+     "say": [
+      "AD|Gutters by Gary. Gary will do your gutters. Gary would like to do your gutters.",
+      "AD|He's outside now. Gutters by Gary."
+     ]
+    },
+    {
+     "id": "nfa3",
+     "when": "",
+     "say": [
+      "AD|Sunshine Sleep Centers. Because you spend a third of your life on a mattress, and the rest of it behind one that fell off a truck.",
+      "AD|Sunshine Sleep. Tied down properly."
+     ]
+    },
+    {
+     "id": "nfa4",
+     "when": "",
+     "say": [
+      "AD|Is your roof ready for the season? Which season? Exactly.",
+      "AD|Palmetto Roofing. We'll be there between eight and October."
+     ]
+    },
+    {
+     "id": "nfa5",
+     "when": "",
+     "say": [
+      "AD|Vera's Diner, exit nineteen. Eggs. Coffee. Vera.",
+      "AD|Two out of three are warm. Vera's Diner."
+     ]
+    },
+    {
+     "id": "nfa6",
+     "when": "",
+     "say": [
+      "AD|Learn to drive in three easy days at Champion Driving School.",
+      "AD|Then learn to stop. Day four is extra. Champion."
+     ]
+    }
+   ],
+   "bulletins": [
+    {
+     "id": "nfb1",
+     "when": "",
+     "say": [
+      "HAL|In the news: a Hallandale man has returned a library book taken out in 1974. He was fined eleven hundred dollars and given a tote bag.",
+      "BEV|What was the book?",
+      "HAL|How to Manage Your Time."
+     ]
+    },
+    {
+     "id": "nfb2",
+     "when": "",
+     "say": [
+      "HAL|Port Everglades reports a record month for gasoline coming in by ship. All of it leaves by truck, and all of those trucks are out there with you.",
+      "HAL|Give the tankers room. They can't stop like you can, and you don't want to be there if they try."
+     ]
+    },
+    {
+     "id": "nfb3",
+     "when": "",
+     "say": [
+      "HAL|City officials say the pothole on Northwest Seventh has been filled. A second pothole has been reported where the first pothole was.",
+      "BEV|That's the same pothole, Hal.",
+      "HAL|They've given it a new number."
+     ]
+    },
+    {
+     "id": "nfb4",
+     "when": "",
+     "say": [
+      "HAL|An iguana caused a brief power failure in Dania Beach this week. The iguana is fine. It's asked for privacy."
+     ]
+    },
+    {
+     "id": "nfb5",
+     "when": "",
+     "say": [
+      "HAL|The state says one in five South Florida drivers has no insurance. That's one out of any five cars you can see right now.",
+      "BEV|Everybody look around. Don't point."
+     ]
+    },
+    {
+     "id": "nfb6",
+     "when": "",
+     "say": [
+      "HAL|A drawbridge in Fort Lauderdale was stuck open for two hours. Witnesses say a small sailboat went through, came back, and went through again."
+     ]
+    },
+    {
+     "id": "nfb7",
+     "when": "",
+     "say": [
+      "HAL|Scientists at the university say Florida's turnpike is sinking slightly. They say not to worry about it. They say it from Georgia."
+     ]
+    },
+    {
+     "id": "nfb8",
+     "when": "",
+     "say": [
+      "HAL|A Hialeah woman has gone to court to keep her peacock. The peacock has also gone to court. It let itself in.",
+      "BEV|Who won?",
+      "HAL|They've taken a recess. The judge couldn't be heard."
+     ]
+    },
+    {
+     "id": "nfb9",
+     "when": "",
+     "say": [
+      "HAL|The county has unveiled a new sign on the interstate. It says, new signs ahead.",
+      "BEV|Are there?",
+      "HAL|There's the one."
+     ]
+    },
+    {
+     "id": "nfb10",
+     "when": "",
+     "say": [
+      "HAL|A Fort Lauderdale man who has not been late for work in forty years retires on Friday. His colleagues say they'll miss knowing what time it is."
+     ]
+    },
+    {
+     "id": "nfb11",
+     "when": "",
+     "say": [
+      "HAL|Health officials remind everyone that the inside of a parked car can pass a hundred and twenty degrees. Check the back seat. Every time.",
+      "BEV|Every single time. That's not a joke, that one."
+     ]
+    },
+    {
+     "id": "nfb12",
+     "when": "",
+     "say": [
+      "HAL|A shopping cart reported missing from a Pembroke Road grocery has been found in Hollywood, four miles away. Police aren't saying who pushed it.",
+      "BEV|Somebody with one good wheel, and three bad ones."
+     ]
+    },
+    {
+     "id": "nfb13",
+     "when": "",
+     "say": [
+      "HAL|State engineers have been counting cars at the Golden Glades all week. They've asked for more fingers."
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -365,9 +365,10 @@ namespace SurviveI95.Sim
             if (car.Current != null)
             {
                 var j = car.CurrentJunction;
-                float len = car.Current.Length;
-                anchor = j.divergeS + car.S / len * (j.mergeS - j.divergeS);
-                if (car.S < RoutePath.ExitOpen) mainS = j.divergeS + car.S;
+                float len = j.road.Length;
+                anchor = j.divergeS + car.ExitS / len * (j.mergeS - j.divergeS);
+                if (car.InLot) solid = false; // off the road altogether, on a yard or at a gas station (10.5d)
+                else if (car.S < RoutePath.ExitOpen) mainS = j.divergeS + car.S;
                 else if (car.S > len - RoutePath.ExitOpen) mainS = j.mergeS - (len - car.S);
                 else solid = false;
                 if (solid) lat = Vector3.Dot(car.Current.Point(car.S, car.Lateral) - path.Center(mainS), path.Right(mainS));

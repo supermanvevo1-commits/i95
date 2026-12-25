@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+using SurviveI95.Sim;
+using SurviveI95.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SurviveI95.Game
+{
+    /// <summary>
+    /// Draws the truck yards and the gas station (10.5d) as the player gets near, opens the exit road's wall at their driveways,
+    /// lights them after dark, keeps the station's price sign right, and puts a blue GAS sign on the highway before its exit.
+    /// Everything is built while the game runs, so the road doesn't need rebuilding.
+    /// </summary>
+    public class SiteView : MonoBehaviour
+    {
+        const float BuildWithin = 1600f, DropBeyond = 2600f;
+        PlayerCar car; DayNight dayNight; Font font; readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+        class Built { public GameObject Root; public List<Light> Lights = new List<Light>(), Indoors = new List<Light>(); public StoreClerk Clerk; public Material Brand; public List<Mesh> Parts = new List<Mesh>(); public Dictionary<string, TextMesh> Keyed = new Dictionary<string, TextMesh>(); }
+        readonly Dictionary<RouteSite, Built> built = new Dictionary<RouteSite, Built>(); bool cut; int cutTriangles;
+        float next;
+
+        void Start()
+        {
+            car = GetComponent<PlayerCar>(); font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var lit = Shader.Find("Universal Render Pipeline/Lit"); var sign = Shader.Find("SurviveI95/SignText"); if (sign != null) words = new Material(sign) { mainTexture = font.material.mainTexture };
+            Material M(string name, Color c, float smooth = .2f, float metal = 0f, float glow = 0f)
+            {
+                var m = new Material(lit) { name = "Site_" + name }; m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
+                if (glow > 0f) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * glow); }
+                return mats[name] = m;
+            }
+            M("asphalt", new Color(.15f, .15f, .155f), .12f); M("concrete", new Color(.55f, .54f, .51f), .15f); M("white", new Color(.85f, .85f, .82f)); M("yellow", new Color(.9f, .68f, .1f)); M("red", new Color(.75f, .1f, .08f));
+            M("wall", new Color(.78f, .77f, .72f), .25f); M("trim", new Color(.16f, .27f, .42f), .3f); M("trailer", new Color(.88f, .89f, .9f), .45f); M("door", new Color(.62f, .64f, .66f), .35f); M("dooropen", new Color(.98f, .85f, .55f), .2f, 0f, .55f);
+            M("dark", new Color(.05f, .05f, .055f), .25f); M("steel", new Color(.5f, .52f, .54f), .45f, .6f); M("green", new Color(.08f, .45f, .16f), .35f, 0f, .2f); M("brand", new Color(.05f, .38f, .2f), .5f, 0f, .12f); M("sign", new Color(.07f, .16f, .3f), .4f, 0f, .1f); M("wood", new Color(.55f, .4f, .24f));
+            M("lamp", new Color(1f, .97f, .88f), .3f, 0f, .4f); M("glow", new Color(1f, .93f, .75f), .6f, 0f, .35f);
+            // Inside the store (10.8): floor, ceiling, and packets in six colors.
+            M("tile", new Color(.66f, .65f, .6f), .55f); M("ceiling", new Color(.82f, .82f, .8f), .1f, 0f, .12f);
+            M("goods1", new Color(.78f, .12f, .1f), .4f); M("goods2", new Color(.93f, .7f, .08f), .4f); M("goods3", new Color(.1f, .35f, .7f), .4f); M("goods4", new Color(.13f, .5f, .22f), .4f); M("goods5", new Color(.88f, .87f, .82f), .4f); M("goods6", new Color(.75f, .33f, .08f), .4f);
+            // Chain link from a few meters away is a grey haze, and the store's glass is barely there.
+            Clear(M("mesh", new Color(.6f, .62f, .64f, .2f), .3f, .4f)); Clear(M("glass", new Color(.55f, .68f, .7f, .13f), .92f));
+        }
+
+        static void Clear(Material link)
+        {
+            link.SetFloat("_Surface", 1f); link.SetFloat("_Blend", 0f); link.SetOverrideTag("RenderType", "Transparent"); link.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); link.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); link.SetInt("_ZWrite", 0); link.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); link.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        void Update()
+        {
+            if (car == null || car.Path == null) return;
+            if (!cut) { cut = true; OpenWalls(); GasSigns(); ClearPlants(); }
+            if (Time.unscaledTime < next) return; next = Time.unscaledTime + .5f;
+            float at = car.Sim.RouteS; if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>(); bool night = dayNight != null && dayNight.LampsOn > .5f;
+            foreach (var site in car.Path.Sites)
+            {
+                float off = Mathf.Abs(site.Exit.divergeS + site.Row.at - at);
+                if (off < BuildWithin && !built.ContainsKey(site)) { built[site] = Build(site); break; } // one at a time
+                if (off > DropBeyond && built.TryGetValue(site, out var old)) { foreach (var part in old.Parts) Destroy(part); if (old.Brand != null) Destroy(old.Brand); Destroy(old.Root); built.Remove(site); break; }
+                if (!built.TryGetValue(site, out var b)) continue;
+                foreach (var l in b.Lights) l.enabled = night && off < 500f; bool close = car.Sim.Site == site; foreach (var l in b.Indoors) l.enabled = close || night && off < 300f; if (b.Clerk != null && b.Clerk.gameObject.activeSelf != close) b.Clerk.gameObject.SetActive(close);
+                if (site.IsStation && car.Shop != null) { var till = car.Shop.StationOf(site); Put(b, "regular", till.Price(false)); Put(b, "diesel", till.Price(true)); foreach (var bay in site.Bays) if (b.Keyed.TryGetValue("seal " + bay.Name, out var seal)) { bool open = car.Shop.Tampered(bay); string says = open ? "VOID VOID" : "SEALED"; if (seal.text != says) { seal.text = says; seal.color = open ? new Color(.75f, .05f, .05f) : new Color(.1f, .3f, .75f); } } }
+            }
+            float glow = night ? 1f : .25f; mats["lamp"].SetColor("_EmissionColor", new Color(1f, .95f, .82f) * (glow * 3f)); mats["glow"].SetColor("_EmissionColor", new Color(1f, .9f, .68f) * (glow * 1.3f));
+        }
+
+        static void Put(Built b, string key, float price) { if (b.Keyed.TryGetValue(key, out var t)) { string s = price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); if (t.text != s) t.text = s; } }
+
+        Built Build(RouteSite site)
+        {
+            var b = new Built { Root = new GameObject("Site_" + site.Row.id) }; var geo = new SiteGeo(site); var root = b.Root.transform;
+            root.SetPositionAndRotation(site.Origin, Quaternion.LookRotation(site.Along, Vector3.up));
+            foreach (var kv in geo.Parts)
+            {
+                var g = new GameObject(kv.Key); g.transform.SetParent(root, false); var m = new Mesh { name = site.Row.id + "_" + kv.Key };
+                if (kv.Value.V.Count > 65000) m.indexFormat = IndexFormat.UInt32;
+                m.SetVertices(kv.Value.V); m.SetNormals(kv.Value.N); m.SetTriangles(kv.Value.T, 0); m.RecalculateBounds(); b.Parts.Add(m);
+                g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key == "brand" ? BrandOf(site, b) : mats[kv.Key];
+                if (kv.Key == "mesh" || kv.Key == "glass" || kv.Key == "white" || kv.Key == "yellow" || kv.Key == "asphalt") r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            foreach (var l in geo.Labels) { var t = Words(root, l.Text, l.At, l.Yaw, l.Size, l.Ink); if (l.Key != null) b.Keyed[l.Key] = t; }
+            foreach (var at in geo.Lamps)
+            {
+                var l = new GameObject("LotLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                l.type = LightType.Spot; l.spotAngle = 130f; l.innerSpotAngle = 60f; l.range = 34f; l.intensity = 260f; l.color = new Color(1f, .93f, .8f); l.shadows = LightShadows.None; l.enabled = false; b.Lights.Add(l);
+            }
+            foreach (var at in geo.Indoors)
+            {
+                var l = new GameObject("StoreLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.type = LightType.Point; l.range = 11f; l.intensity = 9f; l.color = new Color(1f, .97f, .9f); l.shadows = LightShadows.None; l.enabled = false; b.Indoors.Add(l);
+            }
+            if (site.Store != null) { b.Clerk = new GameObject("Clerk").AddComponent<StoreClerk>(); b.Clerk.transform.SetParent(root, false); b.Clerk.Init(car, site); b.Clerk.gameObject.SetActive(false); }
+            return b;
+        }
+
+        Material BrandOf(RouteSite site, Built b)
+        {
+            if (string.IsNullOrEmpty(site.Row.color) || !ColorUtility.TryParseHtmlString("#" + site.Row.color, out var c)) return mats["brand"];
+            b.Brand = new Material(mats["brand"]); b.Brand.SetColor("_BaseColor", c); b.Brand.SetColor("_EmissionColor", c * .12f); return b.Brand;
+        }
+
+        Material words; // hidden behind what's in front of it: the font's own material draws through walls
+        TextMesh Words(Transform root, string text, Vector3 at, float yaw, float size, Color ink)
+        {
+            var g = new GameObject("words"); g.transform.SetParent(root, false); g.transform.localPosition = at; g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var tm = g.AddComponent<TextMesh>(); tm.font = font; tm.text = text; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 64; tm.characterSize = size; tm.color = ink; tm.fontStyle = FontStyle.Bold;
+            g.GetComponent<MeshRenderer>().sharedMaterial = words != null ? words : font.material; return tm;
+        }
+
+        /// <summary>The exit road's concrete wall is one long mesh: takes out the pieces across each driveway, on a copy.</summary>
+        void OpenWalls()
+        {
+            var exits = GameObject.Find("DrivableExits"); if (exits == null) return;
+            foreach (var f in exits.GetComponentsInChildren<MeshFilter>())
+            {
+                if (f.name != "WallR" || f.sharedMesh == null) continue;
+                if (!f.sharedMesh.isReadable) { Debug.LogWarning("SiteView: can't open the wall at the driveways, its mesh isn't readable"); return; }
+                Mesh copy = null; Vector3[] v = null; var toWorld = f.transform.localToWorldMatrix; var box = f.GetComponent<Renderer>().bounds;
+                foreach (var site in car.Path.Sites)
+                {
+                    var mid = site.World(site.Length / 2f, -site.Half); if (mid.x < box.min.x - 5f || mid.x > box.max.x + 5f || mid.z < box.min.z - 5f || mid.z > box.max.z + 5f) continue;
+                    var from = copy != null ? copy : f.sharedMesh; if (v == null) v = from.vertices; int taken = 0; var keep = new List<int[]>();
+                    for (int sub = 0; sub < from.subMeshCount; sub++)
+                    {
+                        var t = from.GetTriangles(sub); var left = new List<int>(t.Length);
+                        for (int i = 0; i + 2 < t.Length; i += 3)
+                        {
+                            var w = toWorld.MultiplyPoint3x4((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f); bool gone = false;
+                            if (site.Covers(w.x, w.z, 14f)) { site.ToExitRoad(w, out float rs, out float lat); gone = Mathf.Abs(lat - RouteSite.WallOut) < 1f && site.OpenAt(rs); }
+                            if (gone) taken++; else { left.Add(t[i]); left.Add(t[i + 1]); left.Add(t[i + 2]); }
+                        }
+                        keep.Add(left.ToArray());
+                    }
+                    if (taken == 0) continue;
+                    if (copy == null) { copy = Instantiate(f.sharedMesh); copy.name = "WallR_open"; }
+                    for (int sub = 0; sub < keep.Count; sub++) copy.SetTriangles(keep[sub], sub);
+                    cutTriangles += taken;
+                }
+                if (copy != null) f.sharedMesh = copy;
+            }
+        }
+
+        /// <summary>Palms and trees the last road rebuild planted where a lot now stands: hidden. (A rebuild leaves the lots clear.)</summary>
+        void ClearPlants()
+        {
+            var palms = GameObject.Find("Palms"); if (palms == null) return;
+            foreach (Transform t in palms.transform) foreach (var site in car.Path.Sites) if (site.Covers(t.position.x, t.position.z, 1.5f)) { t.gameObject.SetActive(false); hidden++; break; }
+        }
+        int hidden;
+
+        // Blue service signs, as on the real interstate: gas at the next exit.
+        void GasSigns()
+        {
+            foreach (var site in car.Path.Sites)
+            {
+                if (!site.IsStation) continue; var road = car.Path; float s = site.Exit.divergeS - 700f; if (s < 50f) continue;
+                var root = new GameObject("GasSign").transform; root.SetPositionAndRotation(road.Point(s, road.HalfWidth(s) + 5.2f), Quaternion.LookRotation(road.Tangent(s), Vector3.up));
+                var blue = new Material(mats["sign"]); blue.SetColor("_BaseColor", new Color(.02f, .2f, .55f)); blue.SetColor("_EmissionColor", new Color(.02f, .2f, .55f) * .25f);
+                void Part(Material m, Vector3 at, Vector3 size) { var c = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(c.GetComponent<Collider>()); c.transform.SetParent(root, false); c.transform.localPosition = at; c.transform.localScale = size; c.GetComponent<MeshRenderer>().sharedMaterial = m; }
+                Part(mats["steel"], new Vector3(-1.2f, 1.6f, .12f), new Vector3(.12f, 3.6f, .12f)); Part(mats["steel"], new Vector3(1.2f, 1.6f, .12f), new Vector3(.12f, 3.6f, .12f)); Part(mats["white"], new Vector3(0f, 3.5f, .02f), new Vector3(3.9f, 2.5f, .06f)); Part(blue, new Vector3(0f, 3.5f, 0f), new Vector3(3.75f, 2.35f, .08f));
+                Words(root, "GAS  ·  FOOD", new Vector3(0f, 4.25f, -.06f), 0f, .055f, Color.white); Words(root, site.Row.name, new Vector3(0f, 3.5f, -.06f), 0f, .07f * Mathf.Min(1f, 10f / site.Row.name.Length), new Color(1f, .9f, .3f)); Words(root, "NEXT EXIT", new Vector3(0f, 2.75f, -.06f), 0f, .055f, Color.white);
+            }
+        }
+
+        public string Status() => $"built={built.Count} wall triangles opened={cutTriangles} plants hidden={hidden}";
+    }
+}

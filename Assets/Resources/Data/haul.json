@@ -1,0 +1,16 @@
+{
+  "about": "Truck jobs (10.5d). from and to are lot ids in Routes/miami_ftl_sites.json. tons is the load's weight in metric tons; care is how easily it's spoiled (0 bricks, 1 glass); fill is how full a tank is (a part-full tank sloshes most). perMile is the van spot rate DAT reported on 14 Dec 2026 ($2.53 national); base covers a short local run and is a game number.",
+  "rigs": [
+    { "id": "van", "handling": "semi", "empty": 6.8, "liquid": 0 },
+    { "id": "tank", "handling": "tanker_gasoline", "empty": 5.0, "liquid": 0.45 }
+  ],
+  "jobs": [
+    { "id": "flowers", "from": "miami_yard", "to": "broward_yard", "rig": "van", "cargo": "Cut flowers", "note": "Flown in overnight. They bruise.", "tons": 9, "care": 0.7, "base": 140, "perMile": 2.53 },
+    { "id": "cruise", "from": "miami_yard", "to": "port_yard", "rig": "van", "cargo": "Cruise ship food", "note": "The ship sails tonight, with or without it.", "tons": 16, "care": 0.4, "base": 150, "perMile": 2.53 },
+    { "id": "gasoline", "from": "miami_yard", "to": "ives_gas", "rig": "tank", "cargo": "Gasoline, 4,800 gallons", "note": "One stop already made, so the tank is just over half full. It moves when you do.", "tons": 13.5, "fill": 0.56, "care": 0, "base": 210, "perMile": 3.4 },
+    { "id": "glass", "from": "miami_yard", "to": "broward_yard", "rig": "van", "cargo": "Hurricane windows", "note": "Every pothole is a lawsuit.", "tons": 18, "care": 1, "base": 190, "perMile": 2.53 },
+    { "id": "emptytank", "from": "ives_gas", "to": "port_yard", "rig": "tank", "cargo": "Empty tank", "note": "Back to the port to be filled. Light, and it stops better.", "tons": 0, "fill": 0, "care": 0, "base": 70, "perMile": 2.0 },
+    { "id": "water", "from": "port_yard", "to": "broward_yard", "rig": "van", "cargo": "Bottled water", "note": "Short and heavy. Leave room to stop.", "tons": 20, "care": 0.1, "base": 120, "perMile": 2.53 },
+    { "id": "tvs", "from": "port_yard", "to": "broward_yard", "rig": "van", "cargo": "Televisions", "note": "Off the boat this morning.", "tons": 8, "care": 0.8, "base": 150, "perMile": 2.53 }
+  ]
+}

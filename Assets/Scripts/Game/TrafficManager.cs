@@ -120,7 +120,7 @@ namespace SurviveI95.Game
             if (Sim == null) return;
             // What other drivers can see and hear from the player.
             Sim.PlayerSignal = player.Signal; Sim.PlayerHorn = player.Honking; Sim.PlayerFlash = player.HighBeams;
-            Sim.PlayerPhone = player.Life != null && player.Life.OnPhone; // the law is watching (8.1)
+            Sim.PlayerPhone = player.Phone != null && player.Phone.Texting; // the law is watching (8.1)
             Sim.PlayerSheet = player.Life != null ? player.Life.Who : null; Sim.PlayerCash = player.Trip != null && player.Trip.Plan != null ? player.Trip.Money : 100f; // for the talk at a stop (8.5)
             // Rush hour follows the game clock (6.5).
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
@@ -249,7 +249,7 @@ namespace SurviveI95.Game
             var sw = System.Diagnostics.Stopwatch.StartNew();
             RoutePath road = player.Path;
             float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
-            float playerS = player.Sim.Current == null ? player.Sim.S : player.Sim.CurrentJunction.divergeS + player.Sim.S;
+            float playerS = player.Sim.RouteS;
             bool blink = CarLamps.Blink;
             // In dense traffic only the nearest cars (about 25) cast shadows: each shadow redraws the car (6.5).
             shadowReach = Mathf.Clamp(ShadowDistance * 25f / Mathf.Max(1f, nearCount * ShadowDistance / Mathf.Max(1f, batchDistance)), 45f, ShadowDistance);

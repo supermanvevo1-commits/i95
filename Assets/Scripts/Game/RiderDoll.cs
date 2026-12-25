@@ -8,10 +8,11 @@ namespace SurviveI95.Game
     /// <summary>
     /// A motorcycle rider thrown off the bike (7.5), the player's or one in traffic: a copy of the figure where it sat, each
     /// segment a body with its mass, joined at the neck, shoulders, elbows, hips and knees. They slide and tumble on the road
-    /// (leathers on asphalt hold about 0.6 g). The road isn't a physics surface, so a floor follows the rider at the road's
-    /// height, with the median wall and the guardrail on either side.
+    /// (leathers on asphalt hold about 0.6 g). The road isn't a physics surface, so a floor lies under the rider at the road's
+    /// height and slope, with the median wall and the guardrail on either side.
+    /// They aren't limp: muscles (RiderDoll.Muscles.cs) brace, slide or tuck, and let go as they come to rest.
     /// </summary>
-    public class RiderDoll
+    public partial class RiderDoll
     {
         public GameObject Root { get; private set; }
         /// <summary>The hips, for the camera, the traffic simulation and tests.</summary>
@@ -21,6 +22,7 @@ namespace SurviveI95.Game
         Transform ground; BoxCollider floor, median, rail;
         readonly List<Rigidbody> bodies = new List<Rigidbody>();
         readonly List<Collider> skins = new List<Collider>();
+        readonly Dictionary<string, Rigidbody> named = new Dictionary<string, Rigidbody>();
         static PhysicsMaterial skin;
         static readonly List<RiderDoll> alive = new List<RiderDoll>();
 
@@ -35,41 +37,31 @@ namespace SurviveI95.Game
             ("Rider_Thigh_R", "Rider_Pelvis", 9f), ("Rider_Shin_R", "Rider_Thigh_R", 5f),
         };
 
-        /// <summary>Throws a copy of the figure from where it is, at this speed and spin (world space).</summary>
-        public static RiderDoll Throw(GameObject figure, Vector3 at, Quaternion facing, Vector3 velocity, Vector3 spin)
+        /// <summary>Throws a copy of the figure from where it is, at this speed and spin (world space). Side is the side they go
+        /// down on (+1 their right); hard means knocked off rather than sliding down with the bike.</summary>
+        public static RiderDoll Throw(GameObject figure, Vector3 at, Quaternion facing, Vector3 velocity, Vector3 spin, float side = 1f, bool hard = true)
         {
-            var d = new RiderDoll { Root = Object.Instantiate(figure, at, facing) };
+            var d = new RiderDoll { Root = Object.Instantiate(figure, at, facing), side = Mathf.Sign(side), hard = hard };
             d.Root.name = "RiderThrown"; d.Root.SetActive(true);
-            if (skin == null) skin = new PhysicsMaterial("RiderOnRoad") { dynamicFriction = .6f, staticFriction = .75f, bounciness = .05f, frictionCombine = PhysicsMaterialCombine.Average, bounceCombine = PhysicsMaterialCombine.Minimum };
+            if (skin == null) skin = new PhysicsMaterial("RiderOnRoad") { dynamicFriction = .62f, staticFriction = .8f, bounciness = 0f, frictionCombine = PhysicsMaterialCombine.Average, bounceCombine = PhysicsMaterialCombine.Minimum };
             var parts = d.Root.GetComponentsInChildren<Transform>(true);
             foreach (var p in parts) if (p.name.StartsWith("Stop_")) p.gameObject.SetActive(false); else if (p.name.StartsWith("Rider_")) p.gameObject.SetActive(true);
-            var named = new Dictionary<string, Rigidbody>();
+            foreach (var r in d.Root.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = true; // unseen until now while the living rider sat there (BikeBody)
+            var hipsAt = parts.FirstOrDefault(x => x.name == "Rider_Pelvis"); var about = hipsAt != null ? hipsAt.position : at;
             foreach (var (part, parent, kg) in Segments)
             {
                 var t = parts.FirstOrDefault(x => x.name == part); if (t == null) continue;
                 var rb = t.gameObject.AddComponent<Rigidbody>();
                 rb.mass = kg; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rb.solverIterations = 12; rb.angularDamping = .3f; rb.linearDamping = .02f;
-                rb.linearVelocity = velocity; rb.angularVelocity = spin;
-                d.FitCollider(t, part == "Rider_Head");
-                named[part] = rb; d.bodies.Add(rb);
-                if (parent != null && named.TryGetValue(parent, out var up))
-                {
-                    var j = t.gameObject.AddComponent<CharacterJoint>();
-                    j.connectedBody = up; j.anchor = Vector3.zero; j.autoConfigureConnectedAnchor = true; j.enableProjection = true;
-                    var mf = t.GetComponentInChildren<MeshFilter>();
-                    var along = mf != null ? t.InverseTransformPoint(mf.transform.TransformPoint(mf.sharedMesh.bounds.center)).normalized : Vector3.down;
-                    j.axis = along; j.swingAxis = Mathf.Abs(Vector3.Dot(along, Vector3.right)) < .9f ? Vector3.right : Vector3.up;
-                    bool limb = part.Contains("Forearm") || part.Contains("Shin"), neck = part == "Rider_Head";
-                    j.lowTwistLimit = new SoftJointLimit { limit = -20f }; j.highTwistLimit = new SoftJointLimit { limit = 20f };
-                    j.swing1Limit = new SoftJointLimit { limit = limb ? 110f : neck ? 40f : 70f };
-                    j.swing2Limit = new SoftJointLimit { limit = limb ? 12f : neck ? 35f : 45f };
-                }
+                rb.solverIterations = 16; rb.solverVelocityIterations = 6; rb.linearDamping = 0f; rb.angularDamping = hard ? .25f : 1.2f; rb.maxAngularVelocity = 25f; rb.maxDepenetrationVelocity = 2f;
+                // The whole body turns as one at first, so each part starts with its own share of the spin.
+                rb.linearVelocity = velocity + Vector3.Cross(spin, t.position - about); rb.angularVelocity = spin;
+                d.FitCollider(t, part == "Rider_Head"); rb.inertiaTensor *= part.Contains("Arm") || part.Contains("arm") ? 3f : 1.8f; /* clothes, boots and gear swing slower, and the joints hold through a hard blow */ d.named[part] = rb; d.bodies.Add(rb);
             }
-            named.TryGetValue("Rider_Pelvis", out var hips); d.Pelvis = hips;
-            d.ground = new GameObject("RiderGround").transform;
-            d.floor = d.ground.gameObject.AddComponent<BoxCollider>(); d.floor.size = new Vector3(80f, 2f, 80f); d.floor.material = skin;
-            BoxCollider Wall(string name) { var w = new GameObject(name).AddComponent<BoxCollider>(); w.transform.SetParent(d.ground, false); w.size = new Vector3(1f, 2.6f, 80f); w.material = skin; return w; }
+            d.named.TryGetValue("Rider_Pelvis", out var hips); d.Pelvis = hips; d.Join();
+            d.ground = new GameObject("RiderGround").transform; var base_ = d.ground.gameObject.AddComponent<Rigidbody>(); base_.isKinematic = true;
+            d.floor = d.ground.gameObject.AddComponent<BoxCollider>(); d.floor.size = new Vector3(90f, 2f, 90f); d.floor.center = Vector3.down; d.floor.material = skin;
+            BoxCollider Wall(string name) { var w = new GameObject(name).AddComponent<BoxCollider>(); w.transform.SetParent(d.ground, false); w.size = new Vector3(1f, 2.6f, 90f); w.material = skin; return w; }
             d.median = Wall("Median"); d.rail = Wall("Guardrail");
             // Every rider has their own floor at the height of their own stretch of road: nobody trips on someone else's.
             alive.RemoveAll(o => o.Root == null);
@@ -95,7 +87,7 @@ namespace SurviveI95.Game
             {
                 int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
                 float other = axis == 0 ? (size.y + size.z) * .25f : axis == 1 ? (size.x + size.z) * .25f : (size.x + size.y) * .25f;
-                var cc = t.gameObject.AddComponent<CapsuleCollider>(); cc.direction = axis; cc.center = centre; cc.height = size[axis]; cc.radius = other * .9f; c = cc;
+                var cc = t.gameObject.AddComponent<CapsuleCollider>(); cc.direction = axis; cc.center = centre; cc.height = size[axis]; bool trunk = t.name == "Rider_Pelvis" || t.name == "Rider_Torso"; float thin = axis == 0 ? Mathf.Min(size.y, size.z) : axis == 1 ? Mathf.Min(size.x, size.z) : Mathf.Min(size.x, size.y); cc.radius = trunk ? other * .85f : Mathf.Min(other * .8f, thin * .45f); c = cc;
             }
             c.material = skin; skins.Add(c);
         }
@@ -114,18 +106,26 @@ namespace SurviveI95.Game
         {
             if (ground == null || Pelvis == null) return;
             OnRoad(road, near, out float s, out float lat);
-            var tan = road.Tangent(s); tan.y = 0f;
-            ground.SetPositionAndRotation(new Vector3(Pelvis.position.x, road.Center(s).y - 1f, Pelvis.position.z), Quaternion.LookRotation(tan.normalized, Vector3.up));
-            // The median wall and the guardrail line, where they stop cars too. Ramps have neither here.
-            median.enabled = rail.enabled = !road.IsRamp;
-            median.transform.localPosition = new Vector3(-road.HalfWidth(s) - RoutePath.BarrierLeft - .5f - lat, 1.3f, 0f);
-            rail.transform.localPosition = new Vector3(road.HalfWidth(s) + RoutePath.BarrierRight + .5f - lat, 1.3f, 0f);
+            // The floor stays put while they slide on it (one that moves along with them grips like ice) and is laid again further on.
+            if (!laid || Mathf.Abs(s - laidS) > 14f)
+            {
+                laid = true; laidS = s; ground.SetPositionAndRotation(road.Center(s), Quaternion.LookRotation(road.Tangent(s), Vector3.up));
+                var body = ground.GetComponent<Rigidbody>(); body.position = ground.position; body.rotation = ground.rotation;
+                // The median wall and the guardrail line, where they stop cars too. Ramps have neither here.
+                median.enabled = rail.enabled = !road.IsRamp;
+                median.transform.localPosition = new Vector3(-road.HalfWidth(s) - RoutePath.BarrierLeft - .5f, 1.3f, 0f);
+                rail.transform.localPosition = new Vector3(road.HalfWidth(s) + RoutePath.BarrierRight + .5f, 1.3f, 0f);
+            }
+            Muscles(Time.fixedDeltaTime, Pelvis.position.y - road.Center(s).y);
         }
+
+        bool laid; float laidS;
 
         /// <summary>Something hit the rider: they move at about this speed now.</summary>
         public void Kick(Vector3 velocity)
         {
             foreach (var b in bodies) if (b != null) { b.WakeUp(); b.linearVelocity = Vector3.Lerp(b.linearVelocity, velocity, .8f); }
+            hard = true; since = 0f; still = 0f;
         }
 
         public void Remove()

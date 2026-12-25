@@ -41,7 +41,7 @@ namespace SurviveI95.Game
             if (traffic == null || traffic.Sim == null) return;
             var sim = traffic.Sim; var road = player.Path;
             if (road.Express.Count == 0) return;
-            float ps = player.Sim.Current == null ? player.Sim.S : player.Sim.CurrentJunction.divergeS + player.Sim.S;
+            float ps = player.Sim.RouteS;
             DrawPoles(sim, road, ps);
             UpdateStructures(sim, road, ps);
         }

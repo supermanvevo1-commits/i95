@@ -64,6 +64,20 @@ namespace SurviveI95.Sim
             return f;
         }
 
+        /// <summary>The player's own tanker, over on its side with fuel in it (10.5d): the same fire, and the same answer to it.</summary>
+        public TankerFire IgnitePlayer(float s, float lateral)
+        {
+            var f = new TankerFire { S = s, Lateral = lateral, Gasoline = true, MaxRadius = 22f, Radius = 3f };
+            Fires.Add(f); TankerFires++; Notice?.Invoke("Your tanker is on fire! Troopers and fire engines are on the way."); return f;
+        }
+
+        /// <summary>Is the road shut by a fire between here and there?</summary>
+        public bool ClosedBetween(float from, float to)
+        {
+            foreach (var f in Fires) if (f.Closed && f.LanesOpen == 0 && f.S > from && f.S < to) return true;
+            return false;
+        }
+
         /// <summary>A tanker jackknifes and burns: the rarest incident on the schedule.</summary>
         string StartTankerFire(float lo, float hi)
         {

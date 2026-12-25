@@ -75,7 +75,7 @@ namespace SurviveI95.Sim
         public void ClearPolice()
         {
             foreach (var u in Police) { u.AfterPlayer = false; u.Lights = u.Siren = false; if (u.State == PoliceState.Chase) u.State = PoliceState.Patrol; if (u.State == PoliceState.Stopped && u.Target == null) BackOnPatrol(u); }
-            Stop = StopPhase.None; Talk = null; StopUnit = null; Wanted = false; Contact = null; contactText = -1f; noStopsUntil = 0f;
+            Stop = StopPhase.None; Talk = null; StopUnit = null; Wanted = false; stolen = null; Contact = null; contactText = -1f; noStopsUntil = 0f;
         }
 
         void StepPolice(float dt, float anchor, DriveSim car)
@@ -91,6 +91,11 @@ namespace SurviveI95.Sim
                     float r = PR(0f, 1f); BringTrooper(r < .55f ? PoliceState.Hiding : r < .8f ? PoliceState.Patrol : PoliceState.Stopped, anchor + PR(750f, 1050f));
                     if (Police.Count == 0) policeNext = clock + 8f; // nowhere to stand here: a little further on
                 }
+            }
+            // A plate that was called in (10.8): once you're back on the highway, one comes up behind you. If one is already about, it's theirs.
+            if (stolen != null && !stolen.Cited && Wanted && clock >= theftAt && player.Present && Quiet)
+            {
+                theftAt = clock + 5f; for (float back = 70f; PolicePerHour > 0f && Police.Count == 0 && back < 115f; back += 15f) BringTrooper(PoliceState.Patrol, player.S - back);
             }
             for (int k = 0; k < Police.Count; k++) StepUnit(Police[k], dt, car);
             StepStop(dt, car);
@@ -255,6 +260,7 @@ namespace SurviveI95.Sim
             {
                 case OffenseKind.DangerousSpeed: return 1f;
                 case OffenseKind.Speeding: float p = o.Over >= 20 ? .92f : o.Over >= 15 ? .6f : o.Over >= 10 ? .22f : o.Over >= 6 ? .02f : 0f; return o.Workers ? Mathf.Min(1f, p * 1.6f) : p;
+                case OffenseKind.Theft: return 0f; // nobody sees it from the road: it's the plate they look for
                 case OffenseKind.MoveOver: return .6f;
                 case OffenseKind.LaneSplit: return .7f;
                 case OffenseKind.Phone: return .45f;
@@ -276,7 +282,7 @@ namespace SurviveI95.Sim
             if (car == null || !player.Present || car.Current != null || !Quiet) { u.Radar = 0f; return; }
             float d = player.S - u.Car.S;
             if (Mathf.Abs(d) > RadarFar) { u.Radar = 0f; return; }
-            if (Wanted && Mathf.Abs(d) < SeesAct) { StartStop(u, PlayerOffenses.Count > 0 ? PlayerOffenses[PlayerOffenses.Count - 1] : Reading(player.S, Mph(player.SpeedS), 0)); return; }
+            if (Wanted && Mathf.Abs(d) < SeesAct) { StartStop(u, stolen != null && !stolen.Cited ? stolen : PlayerOffenses.Count > 0 ? PlayerOffenses[PlayerOffenses.Count - 1] : Reading(player.S, Mph(player.SpeedS), 0)); return; }
             // Things they see you do.
             foreach (var o in PlayerOffenses)
             {
@@ -291,6 +297,14 @@ namespace SurviveI95.Sim
             u.NextLook = clock + 20f; u.Radar = 0f;
             if (u.State == PoliceState.Hiding) u.Clocked = reading;
             if (policeRng.NextDouble() < StopOdds(reading)) StartStop(u, reading);
+        }
+
+        Offense stolen; float theftAt;
+        /// <summary>Someone left a store without paying and the clerk rang it in (10.8): every trooper has the plate, and one is on the way.</summary>
+        public void ReportTheft(float routeS)
+        {
+            stolen = new Offense { Kind = OffenseKind.Theft, S = routeS, At = clock }; PlayerOffenses.Add(stolen); Wanted = true;
+            policeRng ??= new System.Random(rngSeed * 6700417 + 5); theftAt = clock + 45f + 60f * (float)policeRng.NextDouble();
         }
 
         /// <summary>Traffic is held to the same rules, and most of the stops you see are somebody else's.</summary>

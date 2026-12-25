@@ -42,7 +42,22 @@ namespace SurviveI95.Game
         public float GallonsUsed { get; private set; }
         public float TankGal => car.Sim.Car.tankGal > 0f ? car.Sim.Car.tankGal : 15f;
         public float FuelFraction => Mathf.Clamp01(Gallons / TankGal);
-        public float Money => (who != null ? who.wallet : Plan.budget) - GallonsUsed * Plan.gasPrice - Tolls - Fines;
+        public float Money => (who != null ? who.wallet : Plan.budget) + Extra - FuelPaid - Tolls - Fines - (Arrived && !CompanyFuel ? Mathf.Max(0f, GallonsUsed - Filled) * Plan.gasPrice : 0f);
+        /// <summary>Money leaves at the pump, and whatever the tank is short of at the end is counted on arrival (10.5d). Extra: earned
+        /// less spent at the counter.</summary>
+        public float Extra { get; private set; } public float FuelPaid { get; private set; } public float Filled { get; private set; }
+        /// <summary>Driving for a company: it pays for the fuel, and you don't see the bill.</summary>
+        [NonSerialized] public bool CompanyFuel;
+        public void Earn(float dollars) => Extra += dollars;
+        /// <summary>The yard tops the truck up between loads.</summary>
+        public void Refuel(float share) => Gallons = Mathf.Max(Gallons, TankGal * share);
+        /// <summary>Puts gas in at the pump. False when the tank is full or the money's gone.</summary>
+        public bool Fill(float gallons, float price)
+        {
+            float g = Mathf.Min(gallons, TankGal - Gallons); if (!CompanyFuel) g = Mathf.Min(g, Mathf.Max(0f, Money) / price);
+            if (g < .0005f) return false;
+            Gallons += g; Filled += g; if (!CompanyFuel) FuelPaid += g * price; if (Gallons > .05f) car.OutOfGas = false; return true;
+        }
         /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
         public float Tolls { get; private set; }
         public void PayToll(float amount) => Tolls += amount;
@@ -114,10 +129,10 @@ namespace SurviveI95.Game
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
-            Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = 0f; car.OutOfGas = false;
+            Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = Extra = FuelPaid = Filled = 0f; CompanyFuel = false; car.OutOfGas = false;
             said.Clear(); lastSaid = -99f; Line = null; lastImpacts = car.Sim.ImpactCount; lastS = car.Sim.S;
             dest = FindExit(Plan.exit, 0f);
-            Aim();
+            Aim(); if (car.Phone != null) car.Phone.Begin(); // everyone in it starts over too (M7e)
         }
 
         // The ramp built at a numbered exit (or the first ramp after a point, once you've missed yours).
@@ -157,7 +172,7 @@ namespace SurviveI95.Game
             float dt = Time.deltaTime; var s = car.Sim;
             elapsed += dt;
             float v = Mathf.Abs(s.Speed), mph = v * DriveSim.MetersPerSecondToMph;
-            float routeS = s.Current == null ? s.S : s.CurrentJunction.divergeS + s.S;
+            float routeS = s.RouteS;
             float moved = Mathf.Abs(s.S - lastS); if (moved < 60f) Miles += moved / 1609.34f; lastS = s.S;
             TopMph = Mathf.Max(TopMph, mph);
             BurnFuel(dt, v);
@@ -193,7 +208,7 @@ namespace SurviveI95.Game
                 if (next != null) { missed = true; dest = next; Aim(); car.Hud.Rerouted(); Say("missed", 0f, true); }
             }
             // Arrived: well along the destination's ramp.
-            if (dest != null && s.Current != null && s.CurrentJunction == dest && s.S > 300f)
+            if (dest != null && s.Current != null && s.CurrentJunction == dest && !s.InLot && s.S > 300f)
             {
                 Arrived = true; ArriveMinutes = elapsed / 60f;
                 float late = MinutesLate;

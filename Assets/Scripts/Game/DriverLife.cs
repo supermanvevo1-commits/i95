@@ -6,8 +6,8 @@ namespace SurviveI95.Game
 {
     /// <summary>
     /// The person behind the wheel (7b.3) in the running game: DriverMind does the thinking, this gives it the player's keys
-    /// (T, or left bumper + B, to let them have what they want), scares it with crashes, moves the eyes, plays the phone's
-    /// buzz, and says their lines. Drawn by Hud.Driver.cs. No driver picked means nothing changes.
+    /// (T, or left bumper + B, to let them have what they want), scares it with crashes, moves the eyes, and says
+    /// their lines. Drawn by Hud.Driver.cs. No driver picked means nothing changes.
     /// </summary>
     public class DriverLife : MonoBehaviour
     {
@@ -23,11 +23,8 @@ namespace SurviveI95.Game
         /// <summary>Reading a text, whether you let them or not. Coffee, a smoke or the mirror don't count.</summary>
         public bool OnPhone => Mind != null && Mind.Busy > 0f && Who.need == "phone";
         public bool Horn => Mind != null && Mind.Horn;
-        /// <summary>The message on the phone: who it's from, and what it says.</summary>
-        public string TextFrom { get; private set; } = "";
-        public string TextSays { get; private set; } = "";
         public float AskedAt { get; private set; } = -99f;
-        int texts, impacts, line; float calmed;
+        int impacts, line; float calmed;
 
         public void Init(PlayerCar owner) { car = owner; OnBots = false; }
 
@@ -35,7 +32,7 @@ namespace SurviveI95.Game
         public void Begin(DriverSheet who)
         {
             Who = who; Mind = who == null ? null : new DriverMind(who, Random.Range(1, 100000));
-            EyesDown = EyesShut = 0f; texts = 0; AskedAt = -99f; impacts = car.Sim.ImpactCount;
+            EyesDown = EyesShut = 0f; AskedAt = -99f; impacts = car.Sim.ImpactCount;
             if (traffic == null) traffic = GetComponent<TrafficManager>();
             if (traffic != null && traffic.Sim != null) traffic.Sim.IncidentsPerHour = who == null ? 2f : who.IncidentsPerHour; // luck
         }
@@ -50,20 +47,13 @@ namespace SurviveI95.Game
             if (!idle) Mind.Step(dt, Mathf.Abs(car.Sim.Speed) * DriveSim.MetersPerSecondToMph, car.LimitMph, car.Honking && !Horn, dayNight != null ? dayNight.Night : 0f);
             if (Mind.JustAsked) Asked();
             if (Mind.JustFed) Say(Who.fed);
-            if (Mind.JustSnapped) { Say(Who.snap); if (Who.need == "phone") NextText(); if (Who.need == "phone") Play(ArcadeSounds.Buzz, .5f); }
+            if (Mind.JustSnapped) { Say(Who.snap); if (Who.need == "phone" && car.Phone != null) car.Phone.LooksAnyway(); }
             return bot && !OnBots ? input : Mind.Drive(input, car.Sim, dt);
         }
 
         void Asked()
         {
             AskedAt = Time.time; Say(Who.ask);
-            if (Who.need == "phone") { NextText(); Play(ArcadeSounds.Buzz, .5f); }
-        }
-
-        void NextText()
-        {
-            if (Who.texts == null || Who.texts.Length == 0) return;
-            var t = Who.texts[texts++ % Who.texts.Length].Split('|'); TextFrom = t[0]; TextSays = t.Length > 1 ? t[1] : "";
         }
 
         void Say(string[] from)
@@ -81,8 +71,8 @@ namespace SurviveI95.Game
         /// <summary>The player lets them have it. The phone can be picked up any time; so can the coffee and the cigarette once they'd want it.</summary>
         public bool Feed()
         {
+            if (Mind != null && Who.need == "phone" && car.Phone != null) { car.Phone.Press(); return true; } // the same look as M
             if (Mind == null || !Mind.Feed()) return false;
-            if (Who.need == "phone" && TextSays == "") NextText();
             if (Who.need == "smoke") Play(ArcadeSounds.Lighter, .5f);
             return true;
         }
@@ -106,7 +96,7 @@ namespace SurviveI95.Game
                 int n = Mind.Snaps; string times = n == 1 ? "once" : n == 2 ? "twice" : n + " times";
                 switch (Who.need)
                 {
-                    case "phone": return n == 0 ? $"Kept off the phone, except the {Mind.Fed} you allowed" : $"Looked at the phone {times} without asking";
+                    case "phone": return n == 0 ? "Never looked at the phone without asking" : $"Looked at the phone {times} without asking";
                     case "mirror": return n == 0 ? "Arrived looking perfect, and on purpose" : $"Watched the mirror instead of the road {times}";
                     case "tired": return n == 0 ? "Stayed awake the whole way" : $"Nodded off {times}";
                     case "thrill": return n == 0 ? "Behaved, somehow" : $"Floored it {times} without asking";

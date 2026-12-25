@@ -22,7 +22,7 @@ namespace SurviveI95.Sim
         /// <summary>What the player did since the trip began.</summary>
         public readonly List<Offense> PlayerOffenses = new List<Offense>();
         /// <summary>How many of each kind the rest of the traffic did, by OffenseKind.</summary>
-        public readonly int[] TrafficOffenses = new int[6];
+        public readonly int[] TrafficOffenses = new int[7];
         /// <summary>The player's driver is reading the phone. Set by the game each step.</summary>
         public bool PlayerPhone;
         /// <summary>For tests: workers in every zone, or in none, whatever the clock says.</summary>

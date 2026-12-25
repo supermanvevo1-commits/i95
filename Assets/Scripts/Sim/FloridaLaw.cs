@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SurviveI95.Sim
 {
-    public enum OffenseKind { Speeding, DangerousSpeed, MoveOver, Phone, LeftLane, LaneSplit }
+    public enum OffenseKind { Speeding, DangerousSpeed, MoveOver, Phone, LeftLane, LaneSplit, Theft }
 
     /// <summary>One thing a driver did that Florida law has a price for (8.1).</summary>
     public class Offense
@@ -24,7 +24,8 @@ namespace SurviveI95.Sim
     }
 
     /// <summary>What it costs: the total to pay (for a crime, the most the fine can be), points, and whether it means court.</summary>
-    public struct Charge { public string What; public int Dollars, Points; public bool Court, Crime; }
+    /// Days: the longest jail term for a crime, 30 if not given.
+    public struct Charge { public string What; public int Dollars, Points, Days; public bool Court, Crime; }
 
     /// <summary>
     /// Florida's prices (8.1). Base fines are in s. 318.18 and points in s. 322.27; the totals here are what Miami-Dade's clerk
@@ -50,7 +51,7 @@ namespace SurviveI95.Sim
             if (!any) return "Nothing to write you up for";
             dollars = worst.Dollars;
             string points = worst.Points == 0 ? "no points" : worst.Points + " points";
-            string line = worst.What + (worst.Crime ? $": a crime, up to ${worst.Dollars} and 30 days in jail" : worst.Court ? $": court, about ${worst.Dollars} and {points}" : $": ${worst.Dollars}, {points}");
+            string line = worst.What + (worst.Crime ? $": a crime, up to ${worst.Dollars} and {(worst.Days > 0 ? worst.Days : 30)} days in jail" : worst.Court ? $": court, about ${worst.Dollars} and {points}" : $": ${worst.Dollars}, {points}");
             return did.Count - cited > 1 ? $"{line}  +{did.Count - cited - 1} more" : line;
         }
 
@@ -74,6 +75,8 @@ namespace SurviveI95.Sim
                     bool dear = o.Workers || phoneTicketsBefore > 0;
                     return new Charge { What = "Texting", Dollars = dear ? Moving : NonMoving, Points = dear ? 3 : 0 };
                 case OffenseKind.LeftLane: return new Charge { What = "Blocking the left lane", Dollars = Moving, Points = 3 };
+                // Under $100 is petit theft, a second-degree misdemeanor: up to 60 days and $500 (ss. 812.014, 775.082, 775.083).
+                case OffenseKind.Theft: return new Charge { What = "Shoplifting", Dollars = 500, Days = 60, Court = true, Crime = true };
                 default: return new Charge { What = "Lane splitting", Dollars = Moving, Points = 3 };
             }
         }
