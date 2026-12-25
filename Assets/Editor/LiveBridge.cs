@@ -620,11 +620,13 @@ namespace SurviveI95.EditorTools
                     var site = car.Path.Sites.Find(x => x.Row.id == a[2]); if (site == null) return "ERROR no such lot";
                     car.PlaceOnLot(site, a.Length > 3 ? site.Bays[(int)F(a, 3)] : null); return "at " + site.Row.name + " " + car.GetComponent<SiteView>().Status();
                 }
-                case "gas": // gas pump on|off | buy n | status (10.5d)
-                    if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on"; else if (a.Length > 3 && a[2] == "buy") car.Shop.Buy((int)F(a, 3) - 1);
+                case "gas": // gas pump on|off | status (10.5d)
+                    if (a.Length > 3 && a[2] == "pump") car.Shop.TestPump = a[3] == "on";
                     return car.Shop.Status();
                 case "foot": // foot out | in | at <u> <v> [yaw] | press <1-9, e> | status: out of the car at a gas station (10.8). u along the store from its door, v back from the glass
                     return car.Shop.TestFoot(a);
+                case "crowd": // who is at the station you're at (10.8)
+                { var view = car.GetComponent<SiteView>().CrowdAt(car.Sim.Site); return view == null ? "ERROR no station here" : view.Status(); }
                 case "horn": car.TestHorn = a[2] == "on"; return "horn " + a[2];
                 case "hornstate": { var src = car.GetComponent<AudioSource>(); return $"honking={car.Honking} playing={(src != null && src.isPlaying)} loop={(src != null && src.loop)}"; }
                 case "fovset": car.SetBaseFov(F(a, 2)); return "fov " + car.BaseFov;

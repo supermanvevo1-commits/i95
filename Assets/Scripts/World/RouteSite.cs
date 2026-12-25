@@ -4,13 +4,15 @@ using UnityEngine;
 
 namespace SurviveI95.World
 {
-    /// <summary>markup: dollars a gallon over the state average, for a station. color: its brand's, as hex.</summary>
-    [Serializable] public class SiteRow { public string id, kind, name, street, color; public float nearS, at, length, depth, markup; }
+    /// <summary>markup: dollars a gallon over the state average, for a station. color: its brand's, as hex. mascot: the statue on its
+    /// roof. truck, dish and truckColor: the food truck on its lot.</summary>
+    [Serializable] public class SiteRow { public string id, kind, name, street, color, mascot, truck, dish, truckColor; public float nearS, at, length, depth, markup; }
     [Serializable] public class SiteFile { public SiteRow[] sites; }
 
     /// <summary>Something solid on a lot: a box square to the lot. Low ones (an island, a wheel stop) stand under a trailer's floor
-    /// but still stop its wheels, so they count too. Height is only for drawing.</summary>
-    public class LotBox { public float S, Lat, HalfS, HalfLat, Height; public string Kind; }
+    /// but still stop its wheels, so they count too. Height is only for drawing.
+    /// Heading (radians) is for cars; everything else is square to the lot.
+    public class LotBox { public float S, Lat, HalfS, HalfLat, Height, Heading; public string Kind; }
 
     public enum BayKind
     {
@@ -50,6 +52,8 @@ namespace SurviveI95.World
         public Vector3 Origin, Along, Away;
         public readonly List<LotBox> Boxes = new List<LotBox>();
         public readonly List<LotBay> Bays = new List<LotBay>();
+        /// <summary>Customers' cars, solid wherever they are right now (10.8).</summary>
+        public readonly List<LotBox> Movers = new List<LotBox>();
         /// <summary>The store you can walk into (10.8), at a gas station.</summary>
         public StorePlan Store { get; private set; }
         public float InFrom => GateInset; public float InTo => GateInset + GateWidth;
@@ -185,6 +189,32 @@ namespace SurviveI95.World
             Bays.Add(new LotBay { Name = "TRUCK DIESEL", Kind = BayKind.Pump, S = 48f, Lat = TruckIsland - IslandHalf - 2.1f, Diesel = true });
             Bays.Add(new LotBay { Name = "TANK FILL", Kind = BayKind.FuelDrop, S = 50f, Lat = -Half + 7f });
             foreach (float s in new[] { InTo + 3f, OutFrom - 3f }) Box("pole", s - .35f, s + .35f, -Half + 1f, -Half + 1.7f, 9f);
+            // What makes it a place (10.8): a food truck with tables, parking by the store, the dumpsters, and the planted edges.
+            Box("foodtruck", 4.6f, 11.8f, Half - 6.6f, Half - 4.2f, 3f); TruckS = 8.9f; TruckLat = Half - 6.6f;
+            TruckSpot = new StoreSpot { Kind = SpotKind.Truck, Name = Row.truck, S = TruckS, Lat = TruckLat - .75f, Reach = 1.7f, FaceS = TruckS, FaceLat = TruckLat };
+            foreach (var t in new[] { new Vector2(5f, Half - 10.6f), new Vector2(13.2f, Half - 11.2f) }) { Tables.Add(t); Box("table", t.x - .75f, t.x + .75f, t.y - .55f, t.y + .55f, 1f); }
+            foreach (float s in new[] { 3.6f, 14.6f }) Box("bulbpole", s - .1f, s + .1f, Half - 13.8f, Half - 13.6f, 3.6f);
+            Box("dumpsters", 17.5f, 22.5f, Half - 3.4f, Half - .4f, 1.9f); Box("air", 26.6f, 27.4f, Half - 2.4f, Half - 1.5f, 1.8f);
+            Box("ice", 52.5f, 54.5f, Half - 14.15f, Half - 13.25f, 1.9f); Box("propane", 58f, 60.4f, Half - 14.1f, Half - 13.3f, 1.8f);
+            for (float s = 70.2f; s < Length - 16f; s += 3f) Stalls.Add(s);
+            // Beds of grass with palms in them. A trunk stops you; the bed is a curb, so it stops a car.
+            // An island of palms between the way in and the pumps, and one between the pumps and the way out, on the deeper lots.
+            if (Depth > 50f) foreach (float s in new[] { 66.2f }) Bed(s, s + 2.4f, -2f, Half - 15.5f, 2);
+            Bed(.4f, 3f, -Half + .4f, Half - .4f, 4); Bed(Length - 3f, Length - .4f, -Half + .4f, Half - .4f, 4); Bed(InTo + 1.2f, OutFrom - 1.2f, -Half + .4f, -Half + 2.7f, 2); Bed(Length - 13f, Length - 3.4f, Half - 9f, Half - .6f, 3);
+        }
+
+        /// <summary>The food truck's window (where you stand is on the road side of it), its tables, and the parking stalls beside the store.</summary>
+        public float TruckS, TruckLat; public StoreSpot TruckSpot { get; private set; } public readonly List<Vector2> Tables = new List<Vector2>(); public readonly List<float> Stalls = new List<float>();
+        public float StallLat => Half - 4.2f;
+        public readonly List<Vector2> Palms = new List<Vector2>();
+        void Bed(float s0, float s1, float lat0, float lat1, int palms)
+        {
+            Box("bed", s0, s1, lat0, lat1, .16f); bool along = s1 - s0 > lat1 - lat0; bool wide = Mathf.Min(s1 - s0, lat1 - lat0) > 5f;
+            for (int i = 0; i < palms; i++)
+            {
+                float k = (i + .5f) / palms, jog = wide ? (i % 2 == 0 ? .3f : .7f) : .5f; float s = Mathf.Lerp(s0, s1, along ? k : jog), lat = Mathf.Lerp(lat0, lat1, along ? jog : k);
+                bool pole = false; foreach (var b in Boxes) pole |= b.Kind == "pole" && Mathf.Abs(b.S - s) < 3.2f && Mathf.Abs(b.Lat - lat) < 2.5f; if (pole) continue; Palms.Add(new Vector2(s, lat)); Box("palm", s - .16f, s + .16f, lat - .16f, lat + .16f, 7f);
+            }
         }
     }
 }

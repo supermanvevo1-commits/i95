@@ -17,6 +17,9 @@ namespace SurviveI95.Game
         public StoreVisit Visit { get; private set; }
         /// <summary>What's within reach right now.</summary>
         public StoreSpot Spot { get; private set; }
+        /// <summary>Somebody near enough to talk to, and what they're called.</summary>
+        public Customer Talker { get; private set; } public string TalkerName { get; private set; } = "";
+        CrowdView crowd;
         /// <summary>In the restroom: seconds left.</summary>
         public float Away { get; private set; } public const float RestroomTime = 7f;
         /// <summary>Close enough to the car to get in, and to the pump to use it.</summary>
@@ -44,7 +47,7 @@ namespace SurviveI95.Game
         }
 
         /// <summary>Back behind the wheel, however it came about.</summary>
-        void StopWalking() { if (Me == null) return; Me = null; Spot = null; Away = 0f; car.Radio?.Duck("foot", false); car.SetCockpit(car.Cockpit); }
+        void StopWalking() { if (Me == null) return; Me = null; Spot = null; Talker = null; Away = 0f; car.Radio?.Duck("foot", false); car.SetCockpit(car.Cockpit); }
 
         void Walk(Keyboard k, Gamepad pad)
         {
@@ -61,13 +64,15 @@ namespace SurviveI95.Game
             // At the door with something in your hands: once, they say so. Out past it, you've stolen it.
             if (isIn && Visit.Hands.Count > 0 && Me.Lat < store.FrontLat + 1.7f && Mathf.Abs(Me.S - store.DoorS) < 1.6f) { if (!warned) { warned = true; Clerk("door"); } }
             if (wasIn && !isIn && Visit.Hands.Count > 0) WalkedOut();
-            Spot = isIn ? store.At(Me.S, Me.Lat) : null;
+            var truck = Here.TruckSpot; Spot = isIn ? store.At(Me.S, Me.Lat) : truck != null && (Me.S - truck.S) * (Me.S - truck.S) + (Me.Lat - truck.Lat) * (Me.Lat - truck.Lat) < truck.Reach * truck.Reach ? truck : null;
+            if (crowd == null || Time.frameCount % 30 == 0) { var view = car.GetComponent<SiteView>(); crowd = view != null ? view.CrowdAt(Here) : null; }
+            var near = Spot == null && crowd != null && crowd.Crowd != null ? crowd.Crowd.Near(Me.S, Me.Lat, Me.Yaw) : null; if (near != Talker) { Talker = near; TalkerName = near != null ? crowd.NameOf(near) : ""; }
 
             int pick = test.Length == 1 && test[0] >= '1' && test[0] <= '9' ? test[0] - '1' : k == null ? -1 : k.digit1Key.wasPressedThisFrame ? 0 : k.digit2Key.wasPressedThisFrame ? 1 : k.digit3Key.wasPressedThisFrame ? 2 : -1;
             bool use = test == "e" || k != null && k.eKey.wasPressedThisFrame, padUse = pad != null && pad.buttonSouth.wasPressedThisFrame, back = k != null && k.backspaceKey.wasPressedThisFrame || pad != null && pad.dpad.left.wasPressedThisFrame;
             if (pad != null) { if (pad.dpad.up.wasPressedThisFrame) pick = 0; if (pad.dpad.right.wasPressedThisFrame) pick = 1; if (pad.dpad.down.wasPressedThisFrame) pick = 2; }
             if (back && Visit.PutBack(out string put)) car.Flash("Put back: " + put, 1.5f);
-            if (Spot != null) At(Spot, pick, use || padUse);
+            if (Spot != null) At(Spot, pick, use || padUse); else if (Talker != null && (use || padUse) && !(ByCar && AtPump)) { Customer(Talker, TalkerName, News(), "c_"); return; }
             bool enter = k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) || pad != null && pad.leftShoulder.wasPressedThisFrame;
             if ((enter || (use || padUse) && Spot == null) && ByCar && !Pumping) GetIn();
         }
@@ -81,6 +86,11 @@ namespace SurviveI95.Game
                 return;
             }
             var goods = StoreVisit.On(spot.Kind);
+            if (spot.Kind == SpotKind.Truck)
+            {
+                if (pick < 0 || pick >= goods.Count) { if (use) Say("truck", spot.Name); return; } var g = StoreVisit.Goods[goods[pick]]; if (!Visit.PayAtTruck(goods[pick], car.Trip.Money)) { Say("truckshort", spot.Name); return; }
+                car.Trip.Earn(-g.Price); Play(ArcadeSounds.Count, .4f); Say(pick == 0 ? "truckplate" : "thanks", spot.Name); return;
+            }
             if (pick >= 0 && Banned) { Clerk("banned"); return; }
             if (pick >= 0 && pick < goods.Count) { var g = StoreVisit.Goods[goods[pick]]; if (Visit.Take(goods[pick])) { car.Flash(g.Name, 1.2f); Play(ArcadeSounds.Move, .25f); } else car.Flash("Your hands are full", 1.5f); }
             if (spot.Kind != SpotKind.Counter) return;
@@ -115,14 +125,24 @@ namespace SurviveI95.Game
             return car.Night > .5f ? "night" : "day";
         }
 
-        void Clerk(string on)
+        void Clerk(string on) { float said = Say(on, "Clerk"); if (said > 0f) ClerkUntil = Time.time + 1.4f + said * .045f; }
+
+        /// <summary>A customer has something to say: about the news, or about your driving. kind: which set of lines ("c_" is small talk).</summary>
+        public void Customer(Customer c, string name, string on, string kind = "")
+        {
+            float said = Say(kind + on, name); if (said <= 0f && kind != "") said = Say(kind + "day", name); if (said > 0f && crowd != null && crowd.Crowd != null) c.TalkUntil = crowd.Crowd.Clock + 1.2f + said * .045f;
+        }
+
+        /// <summary>One of the lines for this, said by this person. Returns its length, 0 if there's nothing to say.</summary>
+        float Say(string on, string who)
         {
             if (words == null) { var file = Resources.Load<TextAsset>("Data/clerks"); words = file != null ? JsonUtility.FromJson<Words>(file.text) : new Words { lines = new Line[0] }; }
             foreach (var l in words.lines)
             {
                 if (l.on != on || l.say.Length == 0) continue; string say = l.say[Random.Range(0, l.say.Length)]; if (say == lastSaid) say = l.say[(System.Array.IndexOf(l.say, say) + 1) % l.say.Length]; lastSaid = say;
-                say = say.Replace("{price}", Station.Price(false).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)); ClerkUntil = Time.time + 1.4f + say.Length * .045f; car.Trip.Speak("Clerk", say, 2f + say.Length * .055f); return;
+                say = say.Replace("{price}", Station.Price(false).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)); car.Trip.Speak(who, say, 2f + say.Length * .055f); return say.Length;
             }
+            return 0f;
         }
 
         // ---------------------------------------------------------------- eyes and ears

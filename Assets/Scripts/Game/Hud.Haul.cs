@@ -140,28 +140,15 @@ namespace SurviveI95.Game
             Text(new Rect(r.x, r.yMax - 46f * s, w, 30f * s), foot, tiny, Dim, false);
         }
 
+        /// <summary>Stopped at a station, still in the car: what gas costs here, and that the rest happens on your own two feet (10.8).</summary>
         void DrawShop(GasStop shop, float s)
         {
-            if (shop.Buying != null) { Progress("INSIDE, PAYING FOR: " + shop.Buying.ToUpper(), 1f - shop.BuyLeft / 5f, s); return; }
-            var shelf = GasStation.Shelf; float w = 420f * s, h = (76f + shelf.Length * 46f + 84f) * s; var r = new Rect(34f * s, 96f * s, w, h); Panel(r, new Color(.05f, .06f, .07f, .86f), 12f * s);
-            var left = new GUIStyle(tiny) { alignment = TextAnchor.MiddleLeft }; var name = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft }; var right = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-            float x = r.x + 20f * s, iw = w - 40f * s, y = r.y + 14f * s; Text(new Rect(r.x, y, w, 24f * s), Spaced(shop.Here.Row.name), small, Accent, false); y += 34f * s;
-            bool company = car.Trip.CompanyFuel;
-            if (shop.Pump != null)
-            {
-                bool full = car.Trip.FuelFraction > .998f;
-                Text(new Rect(x, y, iw, 26f * s), full ? "FULL" : shop.Pumping ? "FILLING UP" : "HOLD F TO FILL UP", name, full ? CruiseGreen : Ink, false);
-                Text(new Rect(x, y, iw, 26f * s), company ? $"{shop.Gallons:0.0} gal  ·  company card" : $"{shop.Gallons:0.0} gal   ${shop.Dollars:0.00}", right, CruiseGreen, false);
-                Text(new Rect(x, y + 26f * s, iw, 20f * s), $"${shop.Price:0.000} a gallon" + (shop.Station.Stock < GasStation.Capacity * .4f ? "  ·  their tanks are low" : ""), left, Dim, false);
-            }
-            else Text(new Rect(x, y, iw, 26f * s), car.Sim.Rig != null ? "TRUCK DIESEL IS THE ISLAND BY THE ROAD" : "PULL UP BESIDE A PUMP FOR GAS", left, Dim, false);
-            y += 60f * s;
-            for (int i = 0; i < shelf.Length; i++, y += 46f * s)
-            {
-                bool can = car.Trip.Money >= shelf[i].Price; Text(new Rect(x, y, iw, 24f * s), (i + 1) + "   " + shelf[i].Name, name, can ? Ink : Dim, false);
-                Text(new Rect(x, y, iw, 24f * s), "$" + shelf[i].Price.ToString("0.00"), right, can ? Ink : Dim, false); Text(new Rect(x + 28f * s, y + 21f * s, iw, 20f * s), shelf[i].Does, left, Dim, false);
-            }
-            Text(new Rect(x, y + 6f * s, iw, 24f * s), "Money  $" + car.Trip.Money.ToString("0.00"), left, CruiseGreen, false);
+            float w = 420f * s, h = 132f * s; var r = new Rect(34f * s, 96f * s, w, h); Panel(r, new Color(.05f, .06f, .07f, .86f), 12f * s);
+            var left = new GUIStyle(tiny) { alignment = TextAnchor.MiddleLeft }; var name = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft }; float x = r.x + 20f * s, iw = w - 40f * s, y = r.y + 14f * s;
+            Text(new Rect(r.x, y, w, 24f * s), Spaced(shop.Here.Row.name), small, Accent, false); y += 34f * s; bool diesel = car.Sim.Rig != null;
+            Text(new Rect(x, y, iw, 26f * s), "ENTER   " + (car.Sim.IsBike ? "GET OFF" : "GET OUT") + (shop.Pump != null ? " AND PUMP" : ""), name, Ink, false); y += 28f * s;
+            Text(new Rect(x, y, iw, 20f * s), shop.Pump != null ? $"${shop.Station.Price(shop.Pump.Diesel):0.000} a gallon, 10¢ less if you pay inside" : diesel ? "Truck diesel is the island by the road" : "Pull up beside a pump for gas", left, Dim, false); y += 22f * s;
+            Text(new Rect(x, y, iw, 20f * s), "Money  $" + car.Trip.Money.ToString("0.00"), left, CruiseGreen, false);
         }
     }
 }

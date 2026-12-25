@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SurviveI95.World
 {
     /// <summary>A place in a store where you can do something on foot (10.8).</summary>
-    public enum SpotKind { Coffee, HotFood, Cooler, Snacks, Auto, Counter, Restroom }
+    public enum SpotKind { Coffee, HotFood, Cooler, Snacks, Auto, Counter, Restroom, Truck }
 
     /// <summary>S and Lat: where you stand for it. FaceS and FaceLat: the middle of the thing itself.</summary>
     public class StoreSpot { public SpotKind Kind; public string Name; public float S, Lat, Reach, FaceS, FaceLat; }
@@ -36,6 +36,8 @@ namespace SurviveI95.World
             Add("auto", 6f, 10.6f, 11.25f, Deep - Wall, 1.9f);
             // The counter: its front faces the door, and a gate closes the side.
             Add("counter", 4.6f, 5.3f, 1.1f, 5.6f, 1.05f); Add("counter", 5.3f, 9.6f, 4.9f, 5.6f, 1.05f); Add("counter", 4.6f, 9.6f, Wall, 1.1f, 1.05f); Add("smokes", 9.6f, 10f, Wall, 5.6f, 2.3f);
+            // Cases of soda stacked in the open, a cash machine and an arcade cabinet by the restroom.
+            Add("stack", .9f, 2.1f, 6.3f, 7.3f, 1.3f); Add("atm", 12.6f, 13.4f, .35f, 1.05f, 1.7f); Add("arcade", 16.75f, 17.6f, 3f, 3.8f, 1.85f);
             Add("restroom", 12f, E - Wall, 7.4f, Deep - Wall, 3.4f);
             ClerkS = DoorS + 6.35f; ClerkLat = FrontLat + 3.3f;
             Spot(SpotKind.Coffee, "COFFEE", -16.6f, 4.1f, 2.6f, -17.4f, 4.1f); Spot(SpotKind.HotFood, "HOT FOOD", 2.2f, 10.5f, 2f, 2.2f, 11.4f); Spot(SpotKind.Cooler, "COLD DRINKS", -9f, 10.4f, 6.5f, -9f, 11.4f);

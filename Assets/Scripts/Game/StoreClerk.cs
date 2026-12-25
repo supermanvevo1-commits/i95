@@ -1,3 +1,4 @@
+using SurviveI95.Sim;
 using SurviveI95.World;
 using UnityEngine;
 
@@ -11,25 +12,33 @@ namespace SurviveI95.Game
     [DefaultExecutionOrder(42)]
     public class StoreClerk : MonoBehaviour
     {
+        /// <summary>Whose body it is, so they aren't also a customer.</summary>
+        public string PersonId { get; private set; } = "";
+        /// <summary>The station's other people: the clerk rings them up too.</summary>
+        public StationCrowd Crowd;
         PlayerCar car; RouteSite site; Person person; bool tried; float yaw, headYaw, headPitch, talk, phoneUp; GameObject phone;
         static readonly string[] Cast = { "walt", "carla", "eddie", "ray", "nico", "tee" };
 
-        public void Init(PlayerCar owner, RouteSite at) { car = owner; site = at; }
+        public void Init(PlayerCar owner, RouteSite at)
+        {
+            car = owner; site = at; int from = site.Row.id.Length; if (Resources.Load<GameObject>("People/clerk") != null) { PersonId = "clerk"; return; }
+            foreach (int i in new[] { 0, 1, 2, 3, 4, 5 }) { string id = Cast[(from + i) % Cast.Length]; if (car.Life != null && car.Life.Who != null && car.Life.Who.id == id || Resources.Load<GameObject>("People/" + id) == null) continue; PersonId = id; return; }
+        }
 
         void Make()
         {
-            tried = true; person = Person.Make("clerk", transform); int from = site.Row.id.Length;
-            for (int i = 0; person == null && i < Cast.Length; i++) { string id = Cast[(from + i) % Cast.Length]; if (car.Life != null && car.Life.Who != null && car.Life.Who.id == id) continue; person = Person.Make(id, transform); }
-            if (person == null) return; // the models live on the creator's PC only
+            tried = true; if (PersonId != "") person = Person.Make(PersonId, transform); if (person == null) return; // the models live on the creator's PC only
             var p = site.Store; person.transform.localPosition = new Vector3(p.ClerkLat + site.Half, site.GroundY(p.ClerkS) - site.Origin.y + .075f, p.ClerkS); yaw = 180f; // facing the door side, along the lot
         }
 
         void LateUpdate()
         {
-            if (!tried) Make(); if (person == null || Time.deltaTime <= 0f) return; float t = Time.time, dt = Time.deltaTime; var shop = car.Shop; var me = shop.Me;
+            if (!tried) Make(); if (person == null || Time.deltaTime <= 0f) return; float t = Time.time, dt = Time.deltaTime; var shop = car.Shop; var me = shop.Here == site ? shop.Me : null; var buyer = Crowd != null ? Crowd.Serving : null;
             // Where whoever came in is, from here: the body turns some of the way, the head the rest.
-            bool company = me != null && me.Indoors, talking = t < shop.ClerkUntil && shop.Here == site; float want = 180f, look = 0f, down = 4f;
-            if (company) { float a = Mathf.Atan2(me.Lat - site.Store.ClerkLat, me.S - site.Store.ClerkS) * Mathf.Rad2Deg; float off = Mathf.DeltaAngle(180f, a); want = 180f + Mathf.Clamp(off * .55f, -50f, 50f); look = Mathf.Clamp(Mathf.DeltaAngle(yaw, a), -62f, 62f); down = 1f; }
+            bool toYou = t < shop.ClerkUntil && shop.Here == site, company = me != null && me.Indoors || buyer != null, talking = toYou || buyer != null && Mathf.Repeat(t, 5f) < 1.7f;
+            // Whoever is at the register comes first, unless they're talking to you.
+            bool you = me != null && me.Indoors && (toYou || buyer == null); float atS = you ? me.S : buyer != null ? buyer.S : 0f, atLat = you ? me.Lat : buyer != null ? buyer.Lat : 0f; float want = 180f, look = 0f, down = 4f;
+            if (company) { float a = Mathf.Atan2(atLat - site.Store.ClerkLat, atS - site.Store.ClerkS) * Mathf.Rad2Deg; float off = Mathf.DeltaAngle(180f, a); want = 180f + Mathf.Clamp(off * .55f, -50f, 50f); look = Mathf.Clamp(Mathf.DeltaAngle(yaw, a), -62f, 62f); down = 1f; }
             yaw = Mathf.LerpAngle(yaw, want, 1f - Mathf.Exp(-dt * 2.2f)); person.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             phoneUp = Mathf.MoveTowards(phoneUp, company || talking ? 0f : 1f, dt / .6f); float up = Mathf.SmoothStep(0f, 1f, phoneUp); if (up > .5f) { down = 30f; look = 4f; }
             headYaw = Mathf.Lerp(headYaw, look, 1f - Mathf.Exp(-dt * 4.5f)); headPitch = Mathf.Lerp(headPitch, down, 1f - Mathf.Exp(-dt * 4.5f)); talk = Mathf.MoveTowards(talk, talking ? 1f : 0f, dt / .35f);

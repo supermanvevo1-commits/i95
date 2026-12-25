@@ -20,13 +20,14 @@ namespace SurviveI95.Game
             {
                 title = shop.Spot.Name; int n = 1;
                 if (shop.Spot.Kind == SpotKind.Restroom) { rows.Add(("E", "Go in", "")); under = visit.Customer ? "" : "The key is for customers"; }
-                foreach (int i in StoreVisit.On(shop.Spot.Kind)) { var g = StoreVisit.Goods[i]; rows.Add(((n++).ToString(), g.Name + "  ·  " + g.Does, "$" + g.Price.ToString("0.00"))); }
+                foreach (int i in StoreVisit.On(shop.Spot.Kind)) { var g = StoreVisit.Goods[i]; rows.Add(((n++).ToString(), (g.What == "snack" && g.At == SpotKind.Truck && g.Price > 5f ? shop.Here.Row.dish : g.Name) + "  ·  " + g.Does, "$" + g.Price.ToString("0.00"))); }
                 if (shop.Spot.Kind == SpotKind.Counter)
                 {
                     if (shop.Pump != null && !car.Trip.CompanyFuel) rows.Add((n.ToString(), visit.GasInside ? "Gas: paying here" : "Pay for gas here  ·  10¢ a gallon less", "$" + (shop.Station.Price(shop.Pump.Diesel) - GasStation.CashOff).ToString("0.000")));
                     rows.Add(("E", visit.Hands.Count > 0 ? "Pay" : "Talk", visit.Hands.Count > 0 ? "$" + visit.Total.ToString("0.00") : ""));
                 }
             }
+            else if (shop.Talker != null && !(shop.Pump != null && shop.AtPump && shop.ByCar)) { title = shop.TalkerName.ToUpper(); rows.Add(("E", "Talk", "")); }
             else if (shop.ByCar && !shop.Me.Indoors)
             {
                 title = car.Sim.IsBike ? "YOUR BIKE" : "YOUR CAR"; rows.Add(("ENTER", car.Sim.IsBike ? "Get on" : "Get in", ""));
