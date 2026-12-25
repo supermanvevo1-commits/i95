@@ -1114,7 +1114,7 @@ namespace SurviveI95.EditorTools
 
         static string Shot(string name, bool atSun = false)
         {
-            var cam = Camera.main;
+            var cam = Camera.main; foreach (var other in Camera.allCameras) if (other.targetTexture == null && other.depth > cam.depth) cam = other; // what the player sees: the helicopter's own camera, when that's on
             if (atSun) cam.transform.rotation = Quaternion.LookRotation(-RenderSettings.sun.transform.forward);
             var rt = RenderTexture.GetTemporary(1600, 900, 24, RenderTextureFormat.ARGB32);
             RenderPipeline.SubmitRenderRequest(cam, new RenderPipeline.StandardRequest { destination = rt });

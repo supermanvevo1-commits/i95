@@ -111,7 +111,7 @@ namespace SurviveI95.Game
             float w = spot.Wide * .5f, h = spot.Tall * .5f;
             // The dark glass around the picture, where the model's own picture would show past the edges.
             Piece("Glass", spot.Glass ?? new[] { new Vector2(-w - .003f, -h - .003f), new Vector2(-w - .003f, h + .003f), new Vector2(w + .003f, h + .003f), new Vector2(w + .003f, -h - .003f) }, black, 0f, w, h);
-            Piece("Picture", new[] { new Vector2(-w, -h), new Vector2(-w, h), new Vector2(w, h), new Vector2(w, -h) }, glow, -.0008f, w, h);
+            Piece("Picture", new[] { new Vector2(-w, -h), new Vector2(-w, h), new Vector2(w, h), new Vector2(w, -h) }, glow, -.0045f, w, h); // this far from the start of the map a point is only good to about 2 mm: any closer and the glass shows through the picture
             foreach (var k in spot.Knobs)
             {
                 var at = car.Eye + k.At; if (k.Volume) volumeAt = at + Facing * k.Depth; else tuneAt = at + Facing * k.Depth;
@@ -129,7 +129,7 @@ namespace SurviveI95.Game
             var screen = body.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name.StartsWith("corolla_e180_dashboard.001_screen") && f.sharedMesh != null); if (screen == null) return null;
             var toCar = car.BodySpace.inverse * screen.transform.localToWorldMatrix; var b = screen.sharedMesh.bounds; Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
             for (int i = 0; i < 8; i++) { var p = toCar.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))); lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
-            return new Spot { At = new Vector3((lo.x + hi.x) * .5f, (lo.y + hi.y) * .5f, lo.z - .0015f) - car.Eye, Lean = 0f, Wide = hi.x - lo.x - .004f, Tall = hi.y - lo.y - .004f, Across = 640 };
+            return new Spot { At = new Vector3((lo.x + hi.x) * .5f, (lo.y + hi.y) * .5f, lo.z - .005f) - car.Eye, Lean = 0f, Wide = hi.x - lo.x - .004f, Tall = hi.y - lo.y - .004f, Across = 640 };
         }
 
         /// <summary>Puts a part where it belongs in the car at rest, riding on whichever body leans.</summary>

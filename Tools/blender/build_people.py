@@ -71,6 +71,12 @@ PEOPLE['trooper'] = dict(m=dict(gender=1, age=.62, muscle=.60, weight=.58, heigh
                face=dict(photo='middleage_african_male', age=.45, lid=.13, tired=.25, brow=dict(h=.0165, arch=.0035, peak=.6, slope=-.001, thick=.0052, len=.041, gap=.0110, dens=1.2, wild=.1)), mustache='#17120f',
                top=dict(c='#a8936b', kind='shirt', sleeve=.97, th=.010, neck=.012), legs=dict(c='#a08a62', kind='crease', th=.012), shoe=dict(c='#17140f', sole='#0f0d0b', lace='#17140f'), tie='#1c1a18')
 
+# The cashier at Gator Gas (10.8): fifty or so, the station's green shirt, a name badge.
+PEOPLE['clerk'] = dict(m=dict(gender=0, age=.68, muscle=.42, weight=.56, height=.57, proportions=.45, cupsize=.45, race=(.86, .10, .04)), skin='#c79a74', lips='#a3645a', iris='#2c1d14', brow='#1d1614',
+               t={'head-round': .4, 'x-cheek-volume-incr': .35, 'mouth-angles-up': .3, 'mouth-laugh-lines-in': .4, 'x-eye-bag-incr': .25}, cut='long01', trim=.012, clear=.060, hair='bob', part=.02, hang=.020, hc='#1f1917', tips='#2b221d', gray=.03, sheen=.7, studs='#e3b94c',
+               face=dict(photo='middleage_asian_female', age=.45, lid=.10, tired=.3, smile=.2, brow=dict(h=.0180, arch=.0055, peak=.6, thick=.0036, len=.039, gap=.0125, dens=.95, wild=.05)),
+               top=dict(c='#1f7a4d', kind='shirt', sleeve=.42, th=.010, neck=.006), legs=dict(c='#2b2d33', kind='crease', th=.012), shoe=dict(c='#1b1b1d', sole='#101011', laces=False), badge=1)
+
 # The motorcycle riders (7c.6): plain colors only, because traffic's bikes are drawn from a palette (BikeKit), under the material names it looks for.
 # build_bikes.py seats them on their bikes and cuts them into the pieces a fall needs (rider.py); the player's own rider is this body itself.
 PEOPLE['rider_sport'] = dict(gear='sport', m=dict(gender=1, age=.5, muscle=.62, weight=.45, height=.55, proportions=.6, race=(.1, .8, .1)), skin='#c08a60', lips='#94564a', iris='#3a2618', brow='#1d1719', browk=1., hair='short', hc='#1d1719',

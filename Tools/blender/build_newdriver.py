@@ -102,6 +102,7 @@ if LEGS:
 # ------------------------------------------------------------------------------------------------ a soft, full figure
 FULL = True # the creator's wish (2026-12-24): narrower, sloping shoulders, no muscle in the hips and legs, weight carried naturally. False gives the one before.
 LESS = .62 # her bust: 30% off, then again (the creator, twice on 2026-12-24)
+LIFT = .030 # held up and a little together, as by a good bra, at the same size (the creator, 2026-12-25). 0 gives the shape before.
 LONG = .15 # measured against real women at the wheel, her arms were a sixth too short
 IN, FALL = (.007, .012) if FULL else (0., 0.) # how far each shoulder comes in and down
 if FULL:
@@ -125,6 +126,16 @@ if FULL:
     co = smaller_chest((a_ + b_) / 2); near_ = look.step(1.06, 1.10, co[:, 2]) * look.step(1.40, 1.34, co[:, 2]) * look.step(-.03, -.06, co[:, 1]) * (np.abs(co[:, 0]) < .21) * .35; act = np.nonzero(near_ > .02)[0]
     for _ in range(10): to = np.array([co[ring_[i]].mean(0) for i in act]); co[act] += (to - co[act]) * (.5 * near_[act])[:, None]
     print('[newdriver] bust %.2f to %.2f litres' % (vb, volume(co, CHEST)))
+    if LIFT:
+        size_ = volume(co, CHEST); x, y, z = co.T.copy(); ax = np.abs(x); fore = look.step(-.055, -.125, y) * look.step(1.07, 1.13, z) * look.step(1.40, 1.31, z) * look.step(.225, .165, ax); co = co.copy(); co[:, 2] += LIFT * fore; co[:, 0] -= np.sign(x) * .010 * fore * look.step(.03, .09, ax); co[:, 1] -= .006 * look.step(1.20, 1.28, z) * look.step(1.38, 1.32, z) * look.step(-.04, -.08, y) * look.step(.18, .13, ax)
+        near_ = look.step(1.05, 1.09, co[:, 2]) * look.step(1.41, 1.36, co[:, 2]) * look.step(-.03, -.06, co[:, 1]) * (np.abs(co[:, 0]) < .22) * .5; act = np.nonzero(near_ > .02)[0]
+        for _ in range(14): to = np.array([co[ring_[i]].mean(0) for i in act]); co[act] += (to - co[act]) * (.5 * near_[act])[:, None]
+        a_, b_ = -.3, .3
+        for _ in range(14): m_ = (a_ + b_) / 2; a_, b_ = (m_, b_) if volume(smaller_chest(m_), CHEST) > size_ else (a_, m_)
+        co = smaller_chest((a_ + b_) / 2)
+        for _ in range(3): # and the two sides meet in a soft fold, as they do when they are held up (the creator, 2026-12-25)
+            x, y, z = co.T.copy(); ax = np.abs(x); up_ = look.step(1.13, 1.17, z) * look.step(1.345, 1.280, z) * look.step(-.045, -.075, y); co = co.copy(); co[:, 0] -= np.sign(x) * .0028 * up_ * look.step(.004, .016, ax) * look.step(.075, .040, ax); co[:, 1] += .0050 * up_ * np.exp(-(ax / .0085) ** 2); co[:, 1] -= .0016 * up_ * np.exp(-((ax - .034) / .020) ** 2)
+        top_ = lambda c_: (lambda q: q[q[:, 1].argmin(), 2])(c_[(np.abs(c_[:, 0]) < .16) & (c_[:, 2] > 1.1) & (c_[:, 2] < 1.35)]); print('[newdriver] lifted: fullest at %.3f to %.3f m, %.2f to %.2f litres' % (z[np.where((ax < .16) & (z > 1.1) & (z < 1.35), y, 9).argmin()], top_(co), size_, volume(co, CHEST)))
     put(body, co); wd = lambda c_, z0: 2 * np.abs(c_[(np.abs(c_[:, 2] - z0) < .010) & (np.abs(c_[:, 0]) < .225) & ((c_[:, 1] > -.045) | (z0 < 1.09))][:, 0]).max(); print('[newdriver] fuller: waist %.3f to %.3f wide, hips %.3f to %.3f, mid thighs %.3f to %.3f, bust %.2f to %.2f litres, shoulders %.0f mm narrower' % (min(wd(before, q) for q in np.arange(1.06, 1.2, .01)), min(wd(co, q) for q in np.arange(1.06, 1.2, .01)), max(wd(before, q) for q in np.arange(.74, .96, .02)), max(wd(co, q) for q in np.arange(.74, .96, .02)), wd(before, .62), wd(co, .62), volume(before, CHEST), volume(co, CHEST), IN * 2000))
 
 # Her head goes where the sculpted one was: the same crown, the same height of face.
@@ -203,7 +214,8 @@ def uvs(o): active(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select
 uvs(body); nr = np.empty(len(co) * 3); body.data.vertices.foreach_get('normal', nr); at = look.Atlas(body.data, np.concatenate([co, nr.reshape(-1, 3)], 1).astype(np.float32), np.ones(len(body.data.polygons), bool), 2048); V = at.v; X, Y, Z = V[:, :3].T; tone = look.srgb('#b98261'); n1, n2, n3, fine = look.noise3(V, 26), look.noise3(V, 80), look.noise3(V, 260), look.noise3(V, 900)
 c = tone * (1 + .04 * n1 + .03 * n2 + .025 * n3 + .02 * fine)[:, None]; red = tone * np.array([1.06, .74, .68]); mix = lambda c, q, a: c * (1 - np.clip(a, 0, 1)[:, None]) + q * np.clip(a, 0, 1)[:, None]; hz = 1.567 - down; face = look.step(-.02, -.05, Y)
 c = mix(c, red, .30 * look.step(.60, .66, np.abs(X)) * look.step(1.2, 1.3, Z))
-low = (Z < .97) | (np.abs(X) < .24) & (Z < 1.385 - down); cloth = look.step(.0, .01, np.minimum(Z - (.70), np.where(np.abs(X) < .215, 1.272 - down - Z, -1.))) # a plain sports layer is part of the skin's own picture, so no set of clothes can leave her undressed
+low = (Z < .97) | (np.abs(X) < .24) & (Z < 1.385 - down); fold = look.step(1.13, 1.18, Z + down) * look.step(1.352, 1.268, Z + down) * look.step(-.03, -.06, Y); c = c * (1 - fold * (.40 * np.exp(-(X / .0026) ** 2) + .20 * np.exp(-(X / .0095) ** 2) + .07 * np.exp(-(X / .030) ** 2)))[:, None] * np.array([1., 1., 1.]) + fold[:, None] * np.exp(-(X / .012) ** 2)[:, None] * np.array([.020, .0, .0]) # its shade, a little warm
+cloth = look.step(.0, .01, np.minimum(Z - (.70), np.where(np.abs(X) < .215, 1.272 - down - Z, -1.))) # a plain sports layer is part of the skin's own picture, so no set of clothes can leave her undressed
 c = mix(c, look.srgb('#a57a5d') * (1 + .06 * fine)[:, None], cloth); relief = .00004 * fine + .00003 * n3; os.makedirs(PIC, exist_ok=True)
 pictures = {}
 def keepsake(m, name):
@@ -268,9 +280,9 @@ her = garments.Body(co, [[q.vertices[0], q.vertices[i], q.vertices[i + 1]] for q
 for n_, made_, rough_ in wardrobe.ALL:
     tint_ = wardrobe.TINT.get(made_.__name__)
     for o in made_(her):
-        slot = 'HighTop' if n_ == 5 and o.name.startswith('Top') else 'Top' if n_ == 3 and o.name.startswith('LongTop') else o.name.split('.')[0]; name = 'Set%d_%s' % (n_, slot)
+        own_ = garments.WORN.pop(o.name, None); slot = 'HighTop' if n_ == 5 and o.name.startswith('Top') else 'Top' if n_ == 3 and o.name.startswith('LongTop') else o.name.split('.')[0]; name = 'Set%d_%s' % (n_, slot)
         for m in garments.pictures(o, name, None, tint_, .86 if slot == 'Legs' else rough_): keepsake(m, m.name)
-        o.name = o.data.name = name; shade(o); follow(o, 6, 60 if slot in ('Skirt', 'Dress', 'Gown') else 22)
+        o.name = o.data.name = name; shade(o); weights(o, own_) if own_ is not None else follow(o, 6, 60 if slot in ('Skirt', 'Dress', 'Gown') else 22)
     shoes('Set%d_Shoes' % n_, dict(c='#1f1b1b', sole='#171514', laces=False, th=.01, rough=.5))
 
 # ------------------------------------------------------------------------------------------------ the head joined on
@@ -285,12 +297,12 @@ for o in dst.objects:
         pts = L_.data if o.data.shape_keys else L_.vertices; a = np.empty(len(pts) * 3); pts.foreach_get('co', a); a = a.reshape(-1, 3); a = np.stack([a[:, 0] * fit, (a[:, 1] - HEAD['mid'].y) * fit + .008, (a[:, 2] - HEAD['top']) * fit + H - down], 1)
         if onskin: # below the jaw the new neck narrows onto hers, and lies just over it at the seam
             if base_ is None:
-                base_ = a.copy(); shift = np.zeros_like(a)
+                base_ = a.copy(); shift = np.zeros_like(a); low_ = max(a[:, 2].min(), NECK_Z - .02); print('[newdriver] her neck ends at %.4f, the seam is at %.4f' % (a[:, 2].min(), seam)) # its very hem dips under her skin, so no edge catches the light
                 for i, q in enumerate(a):
                     turn_ = abs(math.atan2(q[0], -(q[1] - axis(q[2]).y))); hi_ = float(np.interp(turn_, [1.2, 2.3], [.015, .050])); w_ = float(look.step(seam + hi_, seam + .004, np.array(q[2]))) # in front only up to the jaw, which stays her new one
                     if w_ <= 0: continue
                     c0 = axis(q[2]); d = Vector((q[0], q[1] - c0.y, 0)); r_ = d.length; d.normalize(); hit = skin_tree.ray_cast(c0, d, .15)[0]; c1 = axis(NECK_Z); below = skin_tree.ray_cast(c1, d, .15)[0]
-                    if hit is not None and r_ > 1e-4: reach_ = (hit - c0).length; reach_ = min(reach_, (below - c1).length + .10 * max(0., q[2] - NECK_Z)) if below is not None and turn_ < 1.5 else reach_; shift[i] = np.array(d * ((reach_ + .0006 - r_) * w_)) # in front it goes to her neck, not to the chin the old head had there
+                    if hit is not None and r_ > 1e-4: reach_ = (hit - c0).length; reach_ = min(reach_, (below - c1).length + .10 * max(0., q[2] - NECK_Z)) if below is not None and turn_ < 1.5 else reach_; shift[i] = np.array(d * ((reach_ + .0006 - .0030 * float(look.step(low_ + .009, low_ + .002, np.array(q[2]))) - r_) * w_)) # in front it goes to her neck, not to the chin the old head had there
             a = a + shift
         pts.foreach_set('co', a.ravel())
         if o.data.shape_keys and L_ == layers[0]: o.data.vertices.foreach_set('co', a.ravel())

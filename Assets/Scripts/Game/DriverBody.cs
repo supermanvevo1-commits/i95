@@ -274,7 +274,7 @@ namespace SurviveI95.Game
         void Props(string right)
         {
             Show(ref phone, "phone", right); Show(ref cup, "cup", right); Show(ref smoke, "smoke", right); if (right != "phone" && right != "cup" && right != "smoke") return;
-            var h = shown[1]; var hold = h.Wrist + h.Fingers * person.PalmLength * (right == "smoke" ? 1.72f : right == "phone" ? 1.12f : .85f) + h.Palm * (right == "cup" ? .045f : right == "phone" ? .024f : .006f); 
+            var h = shown[1]; var hold = h.Wrist + h.Fingers * person.PalmLength * (right == "smoke" ? 1.72f : right == "phone" ? 1.12f : .85f) + h.Palm * (right == "cup" ? .045f : right == "phone" ? .029f : .006f); 
             if (right == "phone") { if (car.Phone != null) car.Phone.View.Wear(phone); phone.transform.localPosition = hold; phone.transform.localPosition += Vector3.Cross(h.Fingers, h.Palm) * -.022f; phone.transform.localRotation = Quaternion.LookRotation(-h.Palm, Vector3.Cross(h.Palm, h.Fingers) * -1f); }
             else if (right == "cup") { cup.transform.localPosition = hold; float k = Sip(); cup.transform.localRotation = Quaternion.Euler(-34f * k, 0f, 0f); }
             else { smoke.transform.localPosition = hold; smoke.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (-h.Palm * -1f + Vector3.forward * .4f).normalized); }

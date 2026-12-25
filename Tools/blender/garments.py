@@ -16,7 +16,7 @@ def ring_smooth(a, n=1):
 class Body:
     """Who it is fitted to: her points, triangles, weights and joints in the pose she is built in."""
     def __init__(s, co, tri, W, names, J):
-        s.co, s.J, s.tri = np.asarray(co), J, np.asarray(tri); P_ = [Vector(c) for c in co]; s.tree = BVHTree.FromPolygons(P_, [tuple(int(i) for i in t) for t in tri]); arms = [i for i, n in enumerate(names) if any(n.startswith(k) for k in ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]; s.trunk = s.co[(W[:, arms].sum(1) < .35) & ~((np.abs(s.co[:, 0]) > np.interp(s.co[:, 2], [1.20, 1.26], [.30, .150])) & (s.co[:, 2] > 1.20))] # her arms are built raised: what of them starts at the shoulder is not her width
+        s.co, s.J, s.tri = np.asarray(co), J, np.asarray(tri); s.W, s.names = W, names; P_ = [Vector(c) for c in co]; s.tree = BVHTree.FromPolygons(P_, [tuple(int(i) for i in t) for t in tri]); arms = [i for i, n in enumerate(names) if any(n.startswith(k) for k in ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]; s.trunk = s.co[(W[:, arms].sum(1) < .35) & ~((np.abs(s.co[:, 0]) > np.interp(s.co[:, 2], [1.20, 1.26], [.30, .150])) & (s.co[:, 2] > 1.20))] # her arms are built raised: what of them starts at the shoulder is not her width
         of_arm = W[:, arms].sum(1)[s.tri].min(1) > .5; s.arms, s.rest = [BVHTree.FromPolygons(P_, [tuple(int(i) for i in t) for t in s.tri[m]]) for m in (of_arm, ~of_arm)]
         s.sh, s.wr = np.array(J['upperarm_l'][0]), np.array(J['hand_l'][0]); s.neck = J['neck_01'][0][2]; s.mid = np.array([0., .012]); q = s.co[(np.abs(s.co[:, 0]) < .012) & (s.co[:, 2] > .5) & (s.co[:, 2] < J['pelvis'][0][2])]; s.crotch = q[:, 2].min(); s.waist = J['spine_02'][0][2]; q = s.co[(s.co[:, 2] > s.waist) & (s.co[:, 2] < s.sh[2]) & (np.abs(s.co[:, 0]) < .16)]; s.bust = q[q[:, 1].argmin(), 2]
     def reach(s, Z, A, cling):
@@ -326,10 +326,10 @@ def arms_as(co, W, names, J, upper, lower):
             elif n.startswith(('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): M[i, :3, :3], M[i, :3, 3] = R2, E2 - R2 @ E
         J2['lowerarm' + q] = (tuple(E2), J['lowerarm' + q][1]); J2['hand' + q] = (tuple(E2 + R2 @ (H - E)), J['hand' + q][1])
     B = np.einsum('ij,jkl->ikl', W, M); return np.einsum('ikl,il->ik', B[:, :3, :3], co) + B[:, :3, 3], J2, M
-def back(o, w, M):
+def back(o, w, M, most=.035):
     """A garment fitted in that pose, returned to the way the body is built, by its own weights."""
     at = np.array([v.co[:] for v in o.data.vertices]); B = np.linalg.inv(np.einsum('ij,jkl->ikl', w, M)); at = np.einsum('ikl,il->ik', B[:, :3, :3], at) + B[:, :3, 3]; was = np.array([(o.data.vertices[a].co - o.data.vertices[b].co).length for a, b in (e.vertices[:] for e in o.data.edges)]); o.data.vertices.foreach_set('co', at.ravel()); o.data.update()
-    bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table(); torn = [e for e in bm.edges if e.calc_length() > max(.035, was[e.index] * 2.2)]; bmesh.ops.delete(bm, geom=list({f for e in torn for f in e.link_faces}), context='FACES_ONLY'); bm.to_mesh(o.data); bm.free(); print('[garments] threads between sleeve and side cut', len(torn))
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table(); torn = [e for e in bm.edges if e.calc_length() > max(most, was[e.index] * 2.2)]; bmesh.ops.delete(bm, geom=list({f for e in torn for f in e.link_faces}), context='FACES_ONLY'); bm.to_mesh(o.data); bm.free(); print('[garments] threads between sleeve and side cut', len(torn))
 def drape(o, her, zmap, y=0., wide=1., gap=.006, hem=None, arm=None, soft=6, twin=True, snug=0., legs=None, straps=None):
     """A garment worn the way it was cut: heights brought to hers, sleeves to her arms' length, and let out only where she touches it."""
     me = o.data; co = np.array([v.co[:] for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges]); zs, zt = np.array(sorted(zmap)).T; new = co.copy(); new[:, 0] *= wide; new[:, 1] = her.mid[1] + (co[:, 1] + y) * wide; new[:, 2] = np.interp(co[:, 2], zs, zt) + np.minimum(0, co[:, 2] - zs[0]) + np.maximum(0, co[:, 2] - zs[-1])
@@ -376,6 +376,12 @@ def drape(o, her, zmap, y=0., wide=1., gap=.006, hem=None, arm=None, soft=6, twi
     for i, q in fixed.items(): new[i] = q
     me.vertices.foreach_set('co', new.ravel()); me.update(); me['right_side'] = len(me.polygons)
     if twin: bm = bmesh.new(); bm.from_mesh(me); g = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])['geom']; bmesh.ops.reverse_faces(bm, faces=[f for f in g if isinstance(f, bmesh.types.BMFace)]); bm.to_mesh(me); bm.free()
+
+WORN = {}
+def hung(o, her, at, zmap, **kw):
+    """A jacket cut to hang, for a body built with its arms out: she lowers them to the way its sleeves hang, puts it on, and raises them again. at: its shoulder point (left)."""
+    c = np.array([v.co[:] for v in o.data.vertices]); s = (SLEEVES[o.name][0] | SLEEVES[o.name][1]) & (c[:, 0] > 0); low = c[s][:, 2].min(); q = c[s & (c[:, 2] < low + .02)]; wrist = (q.min(0) + q.max(0)) / 2; way = wrist - np.array(at); way /= np.linalg.norm(way)
+    co, J, M = arms_as(her.co, her.W, her.names, her.J, way, way); body = Body(co, her.tri, her.W, her.names, J); body.mid = her.mid; n = len(c); drape(o, body, zmap, arm=dict(at=at, wrist=tuple(wrist), long=kw.pop('long', 1.)), **kw); w = carry(o, co, her.W, her.names, 26, body.sh[2] - .15, o.name); back(o, w, M, .12); WORN[o.name] = w
 
 def pictures(o, stem, folder, tint=None, rough=.86, keep=None):
     """Its materials under our names, with their pictures saved for the game. tint: a function on the color picture."""

@@ -264,7 +264,7 @@ namespace SurviveI95.Game
         {
             if (Sim == null) return "no radio"; var sb = new System.Text.StringBuilder(FormattableString.Invariant($"{(On ? "on" : "off")} volume {Volume * 30f:0} gain {gain:F2} station {Station + 1} of {StationCount} hand={car.HandBy} eyes={car.EyesOff:F1} list={ListOpen} ducked={Ducked}"));
             for (int i = 0; i < Sim.Stations.Count; i++) { var s = Sim.Stations[i]; sb.Append(FormattableString.Invariant($"\n{(i == Station ? ">" : " ")} {s.Def.Label} {s.Def.name}: {(s.Now.Song != null ? s.Now.Song.title + (s.Now.Song.placeholder ? " (made up)" : "") : s.Now.Kind + " " + s.Now.Id)} {s.At:0}/{s.Now.Length:0} s{(s.Line != null ? "  " + s.Line.Who + ": " + s.Line.Text : "")}")); }
-            sb.Append(FormattableString.Invariant($"\nroad: s={Road.S:F0} jam={Road.Jam:F2} zones={Road.Zones.Count} fires={Road.Fires.Count} wrecks={Road.Crashes.Count} | sounds kept {sounds.Count}, playing {(deckSong == "" ? "-" : deckSong)} at {decks[deck].time:F1} s, voice {(voice.isPlaying ? voiceLine : "-")} | my songs {MineCount}")); return sb.ToString();
+            sb.Append(FormattableString.Invariant($"\nroad: s={Road.S:F0} jam={Road.Jam:F2} zones={Road.Zones.Count} fires={Road.Fires.Count} wrecks={Road.Crashes.Count} | sounds kept {sounds.Count}, playing {(deckSong == "" ? "-" : deckSong)} at {decks[deck].time:F1} s, voice {(voice.isPlaying ? voiceLine : "-")} | my songs {MineCount}{(own != null && own.isPlaying ? $", playing {mineTitle} at {own.time:F1} s" : "")}")); return sb.ToString();
         }
 
         /// <summary>For tests: the traffic report as it would be read now.</summary>

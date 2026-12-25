@@ -76,7 +76,7 @@ namespace SurviveI95.Game
             redLamp.SetActive(Mathf.Repeat(Time.time, 1.1f) < .12f); whiteLamp.SetActive(Mathf.Repeat(Time.time + .55f, 1.1f) < .06f);
             var you = player.transform.position + Vector3.up * .6f;
             bool tracks = sim.HeliTracks; float night = dayNight != null ? dayNight.Night : 0f;
-            beam.enabled = tracks && night > .25f && h.Sight > .25f; beam.intensity = 9000f * night;
+            beam.enabled = tracks && night > .25f && h.Sight > .25f; beam.intensity = 95000f * night; // from 150 m up, about as bright on the road as the headlights
             // The beam wanders off you as it loses you.
             float miss = (1f - h.Sight) * 14f; var aim = you + new Vector3(Mathf.Sin(Time.time * .9f), 0f, Mathf.Cos(Time.time * .7f)) * miss;
             beam.transform.rotation = Quaternion.LookRotation(aim - beam.transform.position);
