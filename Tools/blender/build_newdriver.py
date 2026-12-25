@@ -101,8 +101,9 @@ if LEGS:
 
 # ------------------------------------------------------------------------------------------------ a soft, full figure
 FULL = True # the creator's wish (2026-12-24): narrower, sloping shoulders, no muscle in the hips and legs, weight carried naturally. False gives the one before.
-LESS = .30
-IN, FALL = (.021, .015) if FULL else (0., 0.) # how far each shoulder comes in and down
+LESS = .62 # her bust: 30% off, then again (the creator, twice on 2026-12-24)
+LONG = .15 # measured against real women at the wheel, her arms were a sixth too short
+IN, FALL = (.007, .012) if FULL else (0., 0.) # how far each shoulder comes in and down
 if FULL:
     before = co.copy(); bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); ring_ = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]; bm.free(); x, y, z = co.T; ax = np.abs(x)
     soft_ = look.step(.42, .54, z) * look.step(1.12, 1.04, z) * (ax < .30) + look.step(1.30, 1.36, z) * look.step(.05, .10, ax) * look.step(.42, .34, ax) * .7; act = np.nonzero(soft_ > .02)[0]; co = co.copy() # first the cut of the muscles goes out of thighs, hips and shoulders
@@ -115,11 +116,11 @@ if FULL:
     x, y, z = co.T; ax = np.abs(x); trunk_ = look.step(.48, .54, z) * look.step(1.33, 1.27, z) * look.step(.245, .215, ax * (z > 1.2) + .1 * (z <= 1.2)); breast = look.step(-.050, -.090, y) * look.step(1.085, 1.12, z); m_ = trunk_ * (1 - breast * .9)
     co[:, 0] = x * (1 + (np.interp(z, Zf, want_w / hw) - 1) * m_); mid_f = look.step(1.10, 1.05, z); gy = np.where(y < 0, 1 + (np.interp(z, Zf, want_f / fr) - 1) * mid_f, np.interp(z, Zf, want_b / bk)); co[:, 1] = y * (1 + (gy - 1) * m_)
     # shoulders: in, and sloping down from the neck; the upper arm a little rounder
-    x, y, z = co.T; ax = np.abs(x); high = look.step(1.20, 1.30, z) * (1 - look.step(-.06, -.10, y)); arm_ = look.step(.075, .165, ax) * np.where(ax > .215, 1., high); r_ = look.step(.17, .22, ax) * look.step(.40, .31, ax) * (z > 1.3); c_z, c_y = 1.390, .012; r_ = np.interp(ax, [.165, .215, .30, .36, .42, .50, .545, .585], [0., .27, .29, .23, .20, .16, .09, 0.]) * (z > 1.3); co[:, 2] = np.where(r_ > 0, c_z + (z - c_z) * (1 + r_), z); co[:, 1] = np.where(r_ > 0, c_y + (y - c_y) * (1 + r_), y); # arms that belong to the rest of her
-    co[:, 0] -= np.sign(x) * IN * arm_; co[:, 2] -= FALL * arm_
+    x, y, z = co.T; ax = np.abs(x); high = look.step(1.20, 1.30, z) * (1 - look.step(-.06, -.10, y)); arm_ = look.step(.075, .165, ax) * np.where(ax > .215, 1., high); r_ = look.step(.17, .22, ax) * look.step(.40, .31, ax) * (z > 1.3); c_z, c_y = 1.390, .012; r_ = np.interp(ax, [.165, .215, .30, .36, .42, .50, .545, .585], [0., .27, .27, .17, .12, .09, .06, 0.]) * (z > 1.3); co[:, 2] = np.where(r_ > 0, c_z + (z - c_z) * (1 + r_), z); co[:, 1] = np.where(r_ > 0, c_y + (y - c_y) * (1 + r_), y); # arms that belong to the rest of her
+    co[:, 0] = np.sign(x) * (ax + np.clip(ax - .175, 0, .391) * LONG) - np.sign(x) * IN * arm_; co[:, 2] -= FALL * arm_
     seam_ = look.step(1.04, 1.10, co[:, 2]) * look.step(1.40, 1.33, co[:, 2]) * look.step(.10, .13, np.abs(co[:, 0])) * look.step(.235, .20, np.abs(co[:, 0])) + .6 * look.step(.80, .86, co[:, 2]) * look.step(1.16, 1.10, co[:, 2]) * (np.abs(co[:, 0]) < .3); act = np.nonzero(seam_ > .02)[0]
     for _ in range(16): to = np.array([co[ring_[i]].mean(0) for i in act]); co[act] += (to - co[act]) * (.5 * np.clip(seam_[act], 0, 1))[:, None]
-    put(body, co); vb = volume(co, CHEST); a_, b_ = 0., .6 # and her bust 30% smaller again (the creator, 2026-12-24)
+    put(body, co); vb = volume(co, CHEST); a_, b_ = 0., .6 # and her bust smaller again (LESS)
     for _ in range(14): m_ = (a_ + b_) / 2; a_, b_ = (m_, b_) if volume(smaller_chest(m_), CHEST) > vb * (1 - LESS) else (a_, m_)
     co = smaller_chest((a_ + b_) / 2); near_ = look.step(1.06, 1.10, co[:, 2]) * look.step(1.40, 1.34, co[:, 2]) * look.step(-.03, -.06, co[:, 1]) * (np.abs(co[:, 0]) < .21) * .35; act = np.nonzero(near_ > .02)[0]
     for _ in range(10): to = np.array([co[ring_[i]].mean(0) for i in act]); co[act] += (to - co[act]) * (.5 * near_[act])[:, None]
@@ -131,8 +132,10 @@ fit = (H - 1.478) / (HEAD['top'] - HEAD['chin']); seat = lambda q: Vector((q[0] 
 def middle(x, y, r=.008): m = np.hypot(np.abs(co[:, 0]) - x, co[:, 1] - y) < r; m &= co[:, 2] > 1.2; q = co[m][:, 2]; return (q.min() + q.max()) / 2
 J = dict(pelvis=(0, .020, .960), spine_01=(0, .018, 1.045), spine_02=(0, .010, 1.140), spine_03=(0, .012, 1.250), neck_01=(0, .024, 1.425), head=(0, .016, 1.500), top=(0, .010, 1.690))
 S = dict(clavicle=(.022, .010, 1.405), upperarm=(.165, .014, 1.393), lowerarm=(.362, .014, 1.387), hand=(.566, .010, 1.390), thigh=(.104, .022, .945), calf=(.109, .016, .515), foot=(.126, .028, .135), ball=(.132, -.066, .024), toe=(.136, -.115, .014), eye=tuple(seat(HEAD['eye'][0])))
+reach_out = lambda q: q + min(max(q - .175, 0.), .391) * (LONG if FULL else 0.)
+for k_ in ('lowerarm', 'hand'): S[k_] = (reach_out(S[k_][0]), *S[k_][1:])
 for f, a, b in (('index', (.628, -.014), (.712, -.0225)), ('middle', (.632, .004), (.7234, .0016)), ('ring', (.632, .023), (.721, .022)), ('pinky', (.630, .040), (.696, .040)), ('thumb', (.585, -.0195), (.641, -.0567))):
-    for i, t in enumerate((0, .45, .74, .985) if f != 'thumb' else (0, .40, .70, .985)): q = [a[k] + (b[k] - a[k]) * t for k in (0, 1)]; S['%s_%s' % (f, i + 1 if i < 3 else 'tip')] = (*q, middle(q[0] - IN, q[1], .008 if i else .012))
+    for i, t in enumerate((0, .45, .74, .985) if f != 'thumb' else (0, .40, .70, .985)): q = [a[k] + (b[k] - a[k]) * t for k in (0, 1)]; q[0] = reach_out(q[0]); S['%s_%s' % (f, i + 1 if i < 3 else 'tip')] = (*q, middle(q[0] - IN, q[1], .008 if i else .012))
 
 if FULL:
     for k_ in [k for k in S if k not in ('clavicle', 'thigh', 'calf', 'foot', 'ball', 'toe', 'eye')]: S[k_] = (S[k_][0] - IN, S[k_][1], S[k_][2] - (FALL if k_ in ('upperarm', 'lowerarm', 'hand') else 0.))
@@ -266,7 +269,7 @@ for n_, made_, rough_ in wardrobe.ALL:
     tint_ = wardrobe.TINT.get(made_.__name__)
     for o in made_(her):
         slot = 'HighTop' if n_ == 5 and o.name.startswith('Top') else 'Top' if n_ == 3 and o.name.startswith('LongTop') else o.name.split('.')[0]; name = 'Set%d_%s' % (n_, slot)
-        for m in garments.pictures(o, name, None, tint_, rough_): keepsake(m, m.name)
+        for m in garments.pictures(o, name, None, tint_, .86 if slot == 'Legs' else rough_): keepsake(m, m.name)
         o.name = o.data.name = name; shade(o); follow(o, 6, 60 if slot in ('Skirt', 'Dress', 'Gown') else 22)
     shoes('Set%d_Shoes' % n_, dict(c='#1f1b1b', sole='#171514', laces=False, th=.01, rough=.5))
 

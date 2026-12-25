@@ -32,7 +32,7 @@ namespace SurviveI95.Game
         static readonly Dictionary<string, string[]> Habits = new Dictionary<string, string[]>
         {
             ["ray"] = new[] { "over the top", "two under", "left at ten", "eight-four" }, ["tee"] = new[] { "ten-two", "left at ten", "eight-four" }, ["nico"] = new[] { "over the top", "right on top", "under", "left at ten" },
-            ["walt"] = new[] { "ten-two" }, ["carla"] = new[] { "nine-three", "left at ten", "ten-two" }, ["newdriver"] = new[] { "left at ten", "over the top", "nine-three", "right at two" }, ["eddie"] = new[] { "two under", "eight-four", "right on top" }, ["roxy"] = new[] { "left at ten", "right at two", "over the top", "nine-three" },
+            ["walt"] = new[] { "ten-two" }, ["carla"] = new[] { "nine-three", "left at ten", "ten-two" }, ["newdriver"] = new[] { "left at ten", "over the top", "nine-three", "right at two" }, ["newdriver2"] = new[] { "right on top", "left at ten", "ten-two", "over the top" }, ["eddie"] = new[] { "two under", "eight-four", "right on top" }, ["roxy"] = new[] { "left at ten", "right at two", "over the top", "nine-three" },
         };
 
         PlayerCar car; Person person; Hold hold = Holds["ten-two"]; float holdUntil, scale = 1f; string made = "";

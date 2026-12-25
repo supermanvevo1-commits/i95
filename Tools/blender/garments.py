@@ -16,8 +16,9 @@ def ring_smooth(a, n=1):
 class Body:
     """Who it is fitted to: her points, triangles, weights and joints in the pose she is built in."""
     def __init__(s, co, tri, W, names, J):
-        s.co, s.J, s.tri = np.asarray(co), J, np.asarray(tri); s.tree = BVHTree.FromPolygons([Vector(c) for c in co], [tuple(int(i) for i in t) for t in tri]); arms = [i for i, n in enumerate(names) if any(n.startswith(k) for k in ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]; s.trunk = s.co[(W[:, arms].sum(1) < .35) & ~((np.abs(s.co[:, 0]) > np.interp(s.co[:, 2], [1.20, 1.26], [.30, .150])) & (s.co[:, 2] > 1.20))] # her arms are built raised: what of them starts at the shoulder is not her width
-        s.sh, s.wr = np.array(J['upperarm_l'][0]), np.array(J['hand_l'][0]); s.neck = J['neck_01'][0][2]; s.mid = np.array([0., .012])
+        s.co, s.J, s.tri = np.asarray(co), J, np.asarray(tri); P_ = [Vector(c) for c in co]; s.tree = BVHTree.FromPolygons(P_, [tuple(int(i) for i in t) for t in tri]); arms = [i for i, n in enumerate(names) if any(n.startswith(k) for k in ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]; s.trunk = s.co[(W[:, arms].sum(1) < .35) & ~((np.abs(s.co[:, 0]) > np.interp(s.co[:, 2], [1.20, 1.26], [.30, .150])) & (s.co[:, 2] > 1.20))] # her arms are built raised: what of them starts at the shoulder is not her width
+        of_arm = W[:, arms].sum(1)[s.tri].min(1) > .5; s.arms, s.rest = [BVHTree.FromPolygons(P_, [tuple(int(i) for i in t) for t in s.tri[m]]) for m in (of_arm, ~of_arm)]
+        s.sh, s.wr = np.array(J['upperarm_l'][0]), np.array(J['hand_l'][0]); s.neck = J['neck_01'][0][2]; s.mid = np.array([0., .012]); q = s.co[(np.abs(s.co[:, 0]) < .012) & (s.co[:, 2] > .5) & (s.co[:, 2] < J['pelvis'][0][2])]; s.crotch = q[:, 2].min(); s.waist = J['spine_02'][0][2]; q = s.co[(s.co[:, 2] > s.waist) & (s.co[:, 2] < s.sh[2]) & (np.abs(s.co[:, 0]) < .16)]; s.bust = q[q[:, 1].argmin(), 2]
     def reach(s, Z, A, cling):
         """How far she comes out at each height and angle: the skin itself, or what cloth spanning her hollows would lie on."""
         R = np.zeros((len(Z), len(A)))
@@ -201,7 +202,7 @@ def fit(o, her, zmap, y=0., arm=None, ease=.006, cling=.5, hug=(), gap=.004, ove
     if arm:
         for sg in (1, -1):
             m = slv & (co[:, 0] * sg > 0); S, H = her.sh * [sg, 1, 1], her.wr * [sg, 1, 1]; L = np.linalg.norm(H - S); v = (H - S) / L; e1 = np.array([0, -1., 0]); e2 = np.cross(v, e1); e2 /= np.linalg.norm(e2); e1 = np.cross(e2, v); flat = lambda c: (lambda q: (q @ v, np.arctan2(q @ e2, q @ e1), np.hypot(q @ e2, q @ e1)))(c - S)
-            al, an, ra = flat(her.co[(her.co[:, 0] * sg > S[0] * sg - .02) & (np.abs(her.co[:, 2] - S[2]) < .10)]); Zs = np.arange(-.03, L + .05, .012); Ra = np.array([[ra[(np.abs(al - z) < .012) & (np.abs((an - b + np.pi) % (2 * np.pi) - np.pi) < .22)].max(initial=0) for b in A] for z in Zs]); Ra = np.where(Ra > 0, Ra, np.maximum(Ra.max(1, keepdims=True) * .8, .02)); Ra = np.where(Zs[:, None] < .03, np.minimum(Ra, .075), Ra); 
+            al, an, ra = flat(her.co[(her.co[:, 0] * sg > S[0] * sg - .02) & (np.abs(her.co[:, 2] - S[2]) < .10)] if abs(v[2]) < .2 else (lambda q: q[(np.linalg.norm(np.cross(q - S, v), axis=1) < .085) & ((q - S) @ v > -.02)])(her.co)); Zs = np.arange(-.03, L + .05, .012); Ra = np.array([[ra[(np.abs(al - z) < .012) & (np.abs((an - b + np.pi) % (2 * np.pi) - np.pi) < .22)].max(initial=0) for b in A] for z in Zs]); Ra = np.where(Ra > 0, Ra, np.maximum(Ra.max(1, keepdims=True) * .8, .02)); Ra = np.where(Zs[:, None] < .03, np.minimum(Ra, .075), Ra); 
             for _ in range(2): t, n_, r_ = flat(new[m]); Fs = ease_out(t, n_, r_, Zs, Ra + .008, np.zeros(len(Zs)), 1., True); p = new[m] - S; ax = (p @ v)[:, None] * v; new[m] = S + ax + (p - ax) * (1 + (Fs - 1) * step(-.01, .04, t) / np.maximum(r_, .012))[:, None]
         t = np.zeros_like(new)
         for _ in range(8): t[:] = 0; n_ = np.zeros(len(new)); np.add.at(t, E[:, 0], new[E[:, 1]]); np.add.at(t, E[:, 1], new[E[:, 0]]); np.add.at(n_, E.ravel(), 1); new = new + (t / np.maximum(n_, 1)[:, None] - new) * (.5 * step(near * .6, 0, ds))[:, None]
@@ -292,6 +293,89 @@ def liner(name, her, where, like, by=.0020):
     for p in me.polygons: p.material_index = big.material_index; p.use_smooth = True
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
 def join(into, other): bpy.ops.object.select_all(action='DESELECT'); into.select_set(True); other.select_set(True); bpy.context.view_layer.objects.active = into; bpy.ops.object.join(); return into
+
+def carry(o, co, W, names, even, low=None, sleeve=None):
+    """The garment moves with the body under it: weights from the nearest skin, evened out along the cloth."""
+    k = tree_of(co); w = np.array([(lambda n: sum(W[j] / (d + .004) for _, j, d in n))(k.find_n(v.co, 6)) for v in o.data.vertices]); n0 = len(o.data.vertices); side = np.zeros(n0, int) # 1 a sleeve, 2 the side it hangs against: below the armpit neither may borrow from the other
+    if low is not None:
+        z_ = np.array([v.co.z for v in o.data.vertices]); on = np.resize(SLEEVES[sleeve][0] | SLEEVES[sleeve][1], n0) if sleeve else np.zeros(n0, bool); side = np.where(z_ < low, np.where(on, 1, 2), 0); arms = W[:, [i for i, n in enumerate(names) if n.startswith(('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]].sum(1)
+        for mark, who in ((1, arms > .6), (2, arms < .1)):
+            ix = np.nonzero(who)[0]; kk = tree_of(co[ix])
+            for i in np.nonzero(side == mark)[0]: w[i] = sum(W[ix[j]] / (d + .004) for _, j, d in kk.find_n(o.data.vertices[int(i)].co, 6))
+    w /= np.maximum(w.sum(1, keepdims=True), 1e-9); E = np.array([e.vertices[:] for e in o.data.edges]); n_ = np.maximum(np.bincount(E.ravel(), minlength=len(w)), 1)[:, None]; at = np.array([v.co[:] for v in o.data.vertices]); J_ = np.tile(np.arange(len(at))[:, None], (1, 16))
+    for mark in (0, 1, 2):
+        mine = np.nonzero(side == mark)[0]; pool = np.nonzero((side == mark) | (side == 0))[0]
+        if len(mine): ka = tree_of(at[pool]); J_[mine] = [[pool[j] for _, j, _ in ka.find_n(at[i], 16)] for i in mine]
+    for _ in range(3): w = w[J_].mean(1) # what only lies edge to edge follows the same bones
+    for _ in range(even): t = np.zeros_like(w); np.add.at(t, E[:, 0], w[E[:, 1]]); np.add.at(t, E[:, 1], w[E[:, 0]]); w = w * .4 + t / n_ * .6
+    top = np.sort(w, 1)[:, -4][:, None]; w = np.where(w >= top, w, 0); w /= w.sum(1, keepdims=True); o.vertex_groups.clear(); G = [o.vertex_groups.new(name=n) for n in names]
+    for i, j in zip(*np.nonzero(w > .004)): G[j].add([int(i)], float(w[i, j]), 'REPLACE')
+    return w
+
+def turn_to(a, b):
+    """The rotation that takes one direction to another."""
+    return np.array(Vector(a).rotation_difference(Vector(b)).to_matrix())
+def arms_as(co, W, names, J, upper, lower):
+    """A body with its arms brought to the way a garment hangs (directions of the left arm's two halves). Returns its points, its joints and each bone's move, to go back by."""
+    M = np.tile(np.eye(4), (len(names), 1, 1)); J2 = dict(J)
+    for q, sg in (('_l', 1), ('_r', -1)):
+        S, E, H = [np.array(J[n + q][0]) for n in ('upperarm', 'lowerarm', 'hand')]; f = np.array([sg, 1, 1]); R1, R2 = turn_to(E - S, np.array(upper) * f), turn_to(H - E, np.array(lower) * f); E2 = S + R1 @ (E - S)
+        for i, n in enumerate(names):
+            if not n.endswith(q): continue
+            if n.startswith('upperarm'): M[i, :3, :3], M[i, :3, 3] = R1, S - R1 @ S
+            elif n.startswith(('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): M[i, :3, :3], M[i, :3, 3] = R2, E2 - R2 @ E
+        J2['lowerarm' + q] = (tuple(E2), J['lowerarm' + q][1]); J2['hand' + q] = (tuple(E2 + R2 @ (H - E)), J['hand' + q][1])
+    B = np.einsum('ij,jkl->ikl', W, M); return np.einsum('ikl,il->ik', B[:, :3, :3], co) + B[:, :3, 3], J2, M
+def back(o, w, M):
+    """A garment fitted in that pose, returned to the way the body is built, by its own weights."""
+    at = np.array([v.co[:] for v in o.data.vertices]); B = np.linalg.inv(np.einsum('ij,jkl->ikl', w, M)); at = np.einsum('ikl,il->ik', B[:, :3, :3], at) + B[:, :3, 3]; was = np.array([(o.data.vertices[a].co - o.data.vertices[b].co).length for a, b in (e.vertices[:] for e in o.data.edges)]); o.data.vertices.foreach_set('co', at.ravel()); o.data.update()
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table(); torn = [e for e in bm.edges if e.calc_length() > max(.035, was[e.index] * 2.2)]; bmesh.ops.delete(bm, geom=list({f for e in torn for f in e.link_faces}), context='FACES_ONLY'); bm.to_mesh(o.data); bm.free(); print('[garments] threads between sleeve and side cut', len(torn))
+def drape(o, her, zmap, y=0., wide=1., gap=.006, hem=None, arm=None, soft=6, twin=True, snug=0., legs=None, straps=None):
+    """A garment worn the way it was cut: heights brought to hers, sleeves to her arms' length, and let out only where she touches it."""
+    me = o.data; co = np.array([v.co[:] for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges]); zs, zt = np.array(sorted(zmap)).T; new = co.copy(); new[:, 0] *= wide; new[:, 1] = her.mid[1] + (co[:, 1] + y) * wide; new[:, 2] = np.interp(co[:, 2], zs, zt) + np.minimum(0, co[:, 2] - zs[0]) + np.maximum(0, co[:, 2] - zs[-1])
+    if arm: # arm: the sleeve's own shoulder and wrist points (left), each sleeve laid along hers
+        slv = SLEEVES[o.name][0] | SLEEVES[o.name][1]; G, C = np.array(arm['at']), np.array(arm['wrist']); L = np.linalg.norm(C - G); u = (C - G) / L
+        for sg in (1, -1):
+            m = slv & (co[:, 0] * sg > 0); f = np.array([sg, 1, 1]); S, H = her.sh * f, np.array(her.J['hand_l' if sg > 0 else 'hand_r'][0]); q = co[m] * f; t = (q - G) @ u; perp = q - G - t[:, None] * u; v = (H - S) / np.linalg.norm(H - S) * f; to = S * f + perp @ turn_to(u, v).T * wide + (t * np.linalg.norm(H - S) * arm.get('long', 1.) / L)[:, None] * v; k = step(.0, .16, t)[:, None]; new[m] = new[m] * (1 - k) + to * f * k
+    low = her.sh[2] - .10; slv = (SLEEVES[o.name][0] | SLEEVES[o.name][1]) if arm else np.zeros(len(co), bool); trees = [(her.tree, gap, new[:, 2] >= low), (her.arms, gap, slv & (new[:, 2] < low)), (her.rest, gap, ~slv & (new[:, 2] < low))] + ([(her.rest, hem[1], ~slv & (new[:, 2] < hem[0]))] if hem else []) # a sleeve is only ever pushed by the arm in it
+    if legs: # each trouser leg is set on the middle of hers
+        Zl = np.arange(max(.02, new[:, 2].min()), legs + .12, .012); even_ = lambda a_: np.convolve(np.pad(a_, 3, 'edge'), np.ones(7) / 7, 'valid')
+        for sg in (1, -1):
+            def middle(pts): c_ = np.array([(lambda q: (q.min(0) + q.max(0)) / 2 if len(q) > 4 else [np.nan] * 2)(pts[np.abs(pts[:, 2] - z) < .014][:, :2]) for z in Zl]); return np.stack([even_(np.interp(Zl, Zl[~np.isnan(c_[:, i])], c_[:, i][~np.isnan(c_[:, i])])) for i in (0, 1)], 1)
+            side_ = her.co[(her.co[:, 0] * sg > .001) & (np.abs(her.co[:, 0]) < .27) & (her.co[:, 2] > .09) & (her.co[:, 2] < legs + .14)]; m = new[:, 0] * sg >= 0; by = middle(side_) - middle(new[m]); w_ = step(legs + .07, legs - .07, new[m][:, 2])[:, None]; new[m, :2] += np.stack([np.interp(new[m][:, 2], Zl, by[:, i]) for i in (0, 1)], 1) * w_
+    # around the bust and the hips it spans from high point to high point, as cloth does, before it is laid on her more closely
+    lo_, hi_ = her.crotch + .03, her.sh[2] - .07; Z = np.arange(lo_ - .06, hi_ + .06, .012); A = np.linspace(-np.pi, np.pi, 73)[:-1]; room = ring_smooth(her.reach(Z, A, .0), 2) + gap; q = new[:, :2] - her.mid; r_ = np.hypot(*q.T); an = (np.arctan2(q[:, 0], -q[:, 1]) + np.pi) / (2 * np.pi) * 72; fz = np.clip((new[:, 2] - Z[0]) / .012, 0, len(Z) - 1.001); i0, j0 = fz.astype(int), an.astype(int) % 72; u_, v_ = fz - i0, an - an.astype(int); j1 = (j0 + 1) % 72; want = (room[i0, j0] * (1 - u_) + room[i0 + 1, j0] * u_) * (1 - v_) + (room[i0, j1] * (1 - u_) + room[i0 + 1, j1] * u_) * v_
+    out = np.maximum(0, want - r_) * step(lo_ - .05, lo_, new[:, 2]) * step(hi_ + .05, hi_, new[:, 2]) * ~slv * (r_ > .03)
+    for _ in range(10): t = np.zeros(len(new)); n_ = np.zeros(len(new)); np.add.at(t, E[:, 0], out[E[:, 1]]); np.add.at(t, E[:, 1], out[E[:, 0]]); np.add.at(n_, E.ravel(), 1); out = np.maximum(out, t / np.maximum(n_, 1))
+    new[:, :2] += q / np.maximum(r_, 1e-4)[:, None] * out[:, None]
+    if snug: # what stands far off her is drawn in a little, so a dress cut for a slimmer or fuller figure still follows this one
+        for i, c in enumerate(new):
+            tr = her.arms if slv[i] else her.rest; h, n, _, d = tr.find_nearest(c, .12)
+            if h is not None and (Vector(c) - h).dot(n) > gap + .012 and (slv[i] or legs or new[i, 2] > her.co[:, 2].max() * .46): new[i] -= np.array(n) * ((Vector(c) - h).dot(n) - gap - .012) * snug
+            if h is not None and straps and new[i, 2] > straps and (Vector(c) - h).dot(n) > gap: new[i] = np.array(h) + np.array(n) * gap # narrow straps lie on the skin
+        for _ in range(4): t = np.zeros_like(new); n_ = np.zeros(len(new)); np.add.at(t, E[:, 0], new[E[:, 1]] - new[E[:, 0]]); np.add.at(t, E[:, 1], new[E[:, 0]] - new[E[:, 1]]); np.add.at(n_, E.ravel(), 1); new = new + t / np.maximum(n_, 1)[:, None] * .3
+    for _ in range(14):
+        push = np.zeros_like(new); need = np.zeros(len(new))
+        for tr, gp, who in trees:
+            for i in np.nonzero(who)[0]:
+                c = new[i]; h, n, _, d = tr.find_nearest(c, .09)
+                if h is None: continue
+                away = (Vector(c) - h).dot(n)
+                if away < gp and gp - away > need[i]: need[i] = gp - away; push[i] = np.array(n) * need[i]
+        if need.max() < .0008: break
+        move = push.copy(); has = need > 0
+        for _ in range(soft): # the neighbours come along, so it is let out in a curve
+            t = np.zeros_like(move); n_ = np.zeros(len(new)); np.add.at(t, E[:, 0], move[E[:, 1]]); np.add.at(t, E[:, 1], move[E[:, 0]]); np.add.at(n_, E.ravel(), 1); t /= np.maximum(n_, 1)[:, None]; move = np.where((np.linalg.norm(t, axis=1) > need)[:, None], t, np.where(has[:, None], push, t))
+        k = tree_of(co); new = new + move
+    print('[garments]', o.name, 'worn as cut; still nearer than %.0f mm: %d of %d' % (gap * 1000, (need > .002).sum(), len(new)))
+    cu = tree_of(co); done = np.zeros(len(co), bool); edge = {}
+    for p in me.polygons:
+        for e in p.edge_keys: edge[e] = edge.get(e, 0) + 1
+    B_ = np.array(sorted({v for e, n in edge.items() if n == 1 for v in e}), int); kb = tree_of(co[B_]) # what lay edge to edge still does
+    fixed = {i: np.mean([new[B_[j]] for _, j, _ in kb.find_range(co[i], .003)], 0) for i in B_}
+    for i, q in fixed.items(): new[i] = q
+    me.vertices.foreach_set('co', new.ravel()); me.update(); me['right_side'] = len(me.polygons)
+    if twin: bm = bmesh.new(); bm.from_mesh(me); g = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])['geom']; bmesh.ops.reverse_faces(bm, faces=[f for f in g if isinstance(f, bmesh.types.BMFace)]); bm.to_mesh(me); bm.free()
 
 def pictures(o, stem, folder, tint=None, rough=.86, keep=None):
     """Its materials under our names, with their pictures saved for the game. tint: a function on the color picture."""

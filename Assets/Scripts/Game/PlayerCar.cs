@@ -81,7 +81,7 @@ namespace SurviveI95.Game
             }
             if (Time.time > emoteUntil) emote = "";
             if (k != null && k.oKey.wasPressedThisFrame) { var who = Driver != null ? Driver.Who : null; string now = who != null && who.Clothes != null ? who.Clothes.Next() : ""; if (now != "") Flash(now); }
-            if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { DriverBody.TestBody = DriverBody.TestBody == "newdriver" ? "" : "newdriver"; Flash(DriverBody.TestBody != "" ? "New driver in the seat (O changes her outfit)" : "Back to your driver"); } // until she has a name and a place on the driver page
+            if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { string b = DriverBody.TestBody; DriverBody.TestBody = b == "newdriver" ? "newdriver2" : b == "newdriver2" ? "" : "newdriver"; Flash(b == "newdriver" ? "Second new driver in the seat" : b == "newdriver2" ? "Back to your driver" : "New driver in the seat (O changes her outfit)"); } // until they have names and places on the driver page
             if (k != null && k.qKey.isPressed) fingerUntil = Mathf.Max(fingerUntil, Time.time + (k.qKey.wasPressedThisFrame ? .9f : .1f)); string want = Saying == "umbrella" && SayingFor < 1.35f && TestSay == "" ? "umbrella" : k != null && k.bKey.wasPressedThisFrame && !(Haul != null && Haul.On) ? "umbrella" : Time.time < fingerUntil ? "finger" : TestSay != "" ? TestSay : emote;
             if (IsBike || InMenu || !Rude && (want == "finger" || want == "umbrella" || System.Array.Exists(Emotes, e => e.rude && e.name == want))) want = ""; SayingFor = want == Saying ? SayingFor + Time.deltaTime : 0f; Saying = want;
         }

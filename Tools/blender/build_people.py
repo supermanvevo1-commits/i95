@@ -60,6 +60,11 @@ PEOPLE['sam'] = dict(m=dict(gender=.12, age=.47, muscle=.45, weight=.5, height=.
                t={'head-round': .3, 'l-eye-scale-incr': .2, 'r-eye-scale-incr': .2}, cut='afro01', sheen=.9, hair='curls', hc='#2c1c16', lash=1, studs='#e3b94c', freckles=.5, face=dict(photo='callharvey3d_midtoned_female', age=.08, lid=.08, brow=dict(h=.0185, arch=.0055, thick=.0046, len=.039, dens=1.1)),
                top=dict(c='#d9a02e', kind='tee', sleeve=.5, th=.007, neck=-.008), over=dict(c='#4f6f96', kind='shirt', cloth='denim', sleeve=.95, th=.012, open=.06, close=.35, neck=.004), legs=dict(c='#3a3d45', kind='jeans', th=.010), shoe=dict(c='#c9483a', sole='#f1efe8'))
 
+# The second new driver (the creator, 2026-12-24): a grown woman in her mid-twenties with a face of her own (Rocketbox's Female_Party_02), in a fitted knit top and narrow jeans (wardrobe.py).
+PEOPLE['newdriver2'] = dict(wardrobe='casual', photo_head='rocketbox_newdriver2', photo_fit=dict(iris='#4a3019', grow=1.22), m=dict(gender=0, age=.53, muscle=.44, weight=.50, height=.56, proportions=.62, cupsize=.66, race=(.08, .62, .30)), skin='#b27c56', lips='#96534a', iris='#4a3019', brow='#231711',
+               t={}, face=dict(photo='callharvey3d_midtoned_female', age=.15, lid=.10, brow=dict(h=.0185, arch=.0055, thick=.0042, len=.039)), hair='own', hc='#2a1b14',
+               top=dict(c='#e9e6df', kind='tee', sleeve=.30, th=.004, neck=.030), legs=dict(c='#e6e6e2', kind='jeans', th=.006), shoe=dict(c='#eeede9', sole='#ffffff', lace='#dcdcd8'))
+
 # The highway trooper (8.2): a made-up patrol's tan uniform and dark tie. The hat, belt and badge are put on in the game (Game/Officer.cs).
 PEOPLE['trooper'] = dict(m=dict(gender=1, age=.62, muscle=.60, weight=.58, height=.60, proportions=.5, race=(.10, .06, .84)), skin='#6d4632', lips='#6b4038', iris='#2b1d14', brow='#17110f', browk=1.05,
                t={'head-square': .5, 'chin-width-incr': .4, 'nose-width3-incr': .4, 'x-cheek-bones-incr': .25}, cut='short01', hair='short', length=.012, sides=.4, hc='#17120f',
@@ -211,7 +216,7 @@ class Person:
 
     def covered(s):
         """Which skin is under the clothes: everything but the head, what the neckline shows, the hands and bare forearms."""
-        J, co = s.J, s.co; hide = np.zeros(len(co), bool); sl = max([s.p[k]['sleeve'] or 0 for k in ('top', 'over', 'under') if k in s.p]); neck = max(s.p[k]['neck'] for k in ('top', 'under') if k in s.p); v = s.p['top'].get('v', 0) if 'under' not in s.p else 0
+        J, co = s.J, s.co; hide = np.zeros(len(co), bool); sl = max([s.p[k]['sleeve'] or 0 for k in ('top', 'over', 'under') if k in s.p]); neck = max(s.p[k]['neck'] for k in ('top', 'under') if k in s.p); sl = .93 if 'wardrobe' in s.p else sl; v = s.p['top'].get('v', 0) if 'under' not in s.p else 0
         arm = np.zeros(len(co), bool)
         for q, sign in (('l', 1), ('r', -1)):
             sh, el, wr = J['upperarm_' + q][0], J['lowerarm_' + q][0], J['hand_' + q][0]; side = co[:, 0] * sign > sh.x * sign * 1.06 if sign > 0 else co[:, 0] < sh.x * 1.06; side &= co[:, 2] > J['pelvis'][0].z * .62 # not the shins of someone standing wide
@@ -341,8 +346,28 @@ class Person:
             wear = [BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get()) for o in s.out if o.name in ('Over', 'Top') or o.data.materials and o.data.materials[0].name.split('.')[0] in ('Hood', 'Lapel', 'Collar')]; nz = s.neck_z
             on = lambda o: weigh(o, s.rig, on_head); hang = lambda o: weigh(o, s.rig, lambda q: (lambda t: {'head': 1 - t, 'spine_03': t})(min(.85, max(0, (nz + .05 - q.z) / .13)) if q.z < nz + .05 else 0.))
             for o in (look.braids(s, tube, hang, wear) if s.p['hair'] == 'braids' else look.hair(s, wear, on, hang)): s.add(o)
+        if s.p['hair'] == 'own': s.own_hair()
         s.ears()
         if 'cap' in s.p: s.cap(None)
+
+    def own_hair(s):
+        """The hair the photographed head came with, made fuller: the scalp's picture gets a dull cloth of its own instead of the skin's, and its loose curls are laid around the head a few times more."""
+        h = s.photo; e = s.eye[0]; col = h.col; n = col.shape[0]; uv = h.skin.data.uv_layers[0].data; dark = np.zeros(len(h.skin.data.polygons), bool)
+        for p in h.skin.data.polygons:
+            c = p.center; u, v = np.mean([uv[i].uv[:] for i in p.loop_indices], 0); dark[p.index] = col[min(n - 1, int(v * n)), min(n - 1, int(u * n))].mean() < .30 and (c.z > e.z + .035 or c.y > e.y + .075) and c.z > s.neck_z + .02
+        def only(o, mask): bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not mask[f.index]], context='FACES'); bm.to_mesh(o.data); bm.free()
+        crown = copy_keys(h.skin, 'HairCrown'); only(crown, dark); only(h.skin, ~dark); dress(crown, look.material('HairCrown', look.picture('photo_crown', (col * .8).astype(np.float32), False), None, .97)); bind(crown, s.rig); s.add(crown)
+        def closer(o): # its volume is brought in, so the hair frames the face instead of swallowing it
+            for keys in ([k.data for k in o.data.shape_keys.key_blocks] if o.data.shape_keys else []) + [o.data.vertices]:
+                for v in keys:
+                    d = v.co - Vector((0, e.y + .085, e.z + .012)); r = d.length
+                    if r > .100 and (v.co.y > e.y + .012 or abs(v.co.x) > .070 or v.co.z > e.z + .060): v.co -= d / r * (r - .100) * .38
+        closer(crown); closer(h.soft); soft = h.soft; next(q for q in soft.data.materials[0].node_tree.nodes if q.type == 'BSDF_PRINCIPLED').inputs['Roughness'].default_value = .95; mid = Vector((0, s.mid.y, 0))
+        for turn, size, lift in ((.16, 1.0, .000), (-.16, 1.0, .000), (.34, .97, .002), (-.34, .97, .002)):
+            o = copy(soft, 'HairMore'); at = Matrix.Translation(mid) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Scale(size, 4, Vector((1, 0, 0))) @ Matrix.Translation(-mid); bm = bmesh.new(); bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < e.y + .035 and v.co.z < e.z + .045 or abs(v.co.x) > .05 and v.co.z < e.z - .03 and v.co.y < e.y + .06], context='VERTS')
+            for v in bm.verts: v.co = at @ v.co; v.co.z += lift
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < e.y + .040 and abs(v.co.x) < .075 and v.co.z < e.z + .062], context='VERTS'); bm.to_mesh(o.data); bm.free(); weigh(o, s.rig, on_head); s.add(o)
 
     # ------------------------------------------------------------------------------------------ clothes
     def cloth(s, name, spec, part):
@@ -423,8 +448,27 @@ class Person:
         for _ in range(rings): hid -= {f for f in hid if any(g not in hid for e in f.edges for g in e.link_faces)}
         bmesh.ops.delete(bm, geom=list(hid), context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(o.data); bm.free()
 
+    def bought(s):
+        """Ready-made clothes (wardrobe.py) fitted to this body as it stands, over a plain tee, with shoes of our own."""
+        import garments, wardrobe
+        g = s.groups['body']; ix = np.nonzero(g)[0]; to = np.full(len(g), -1); to[ix] = np.arange(len(ix)); names = [b.name for b in s.rig.data.bones]; at = {n: i for i, n in enumerate(names)}; gn = {q.index: at[q.name] for q in s.base.vertex_groups if q.name in at}; W = np.zeros((len(ix), len(names)))
+        for i, v in enumerate(ix):
+            for q in s.base.data.vertices[int(v)].groups:
+                if q.group in gn: W[i, gn[q.group]] = q.weight
+        W /= np.maximum(W.sum(1, keepdims=True), 1e-9); tri = [[to[p.vertices[0]], to[p.vertices[i]], to[p.vertices[i + 1]]] for p in s.base.data.polygons if all(g[v] for v in p.vertices) for i in range(1, len(p.vertices) - 1)]; J = {n: (tuple(a), tuple(b)) for n, (a, b) in s.J.items()}
+        # she stands as the clothes were cut to hang, is dressed, and goes back to the way she is built
+        hung, J2, M = garments.arms_as(s.co[ix], W, names, J, *wardrobe.HANG[s.p['wardrobe']]); her = garments.Body(hung, tri, W, names, J2); q = her.trunk[np.abs(her.trunk[:, 2] - J['spine_02'][0][2]) < .012]; her.mid = np.array([0., (q[:, 1].min() + q[:, 1].max()) / 2]); her.waist = J['spine_02'][0][2] + .02
+        q = s.co[ix]; q = q[(np.abs(q[:, 0]) < .012) & (q[:, 2] > .5) & (q[:, 2] < J['pelvis'][0][2])]; her.crotch = q[:, 2].min(); print('[people] crotch %.3f waist %.3f shoulder %s wrist %s middle %.3f' % (her.crotch, her.waist, np.round(her.sh, 3), np.round(her.wr, 3), her.mid[1]))
+        s.cloth('Top', s.p['top'], 'top')
+        for o in getattr(wardrobe, s.p['wardrobe'])(her):
+            stem = 'Wear_' + o.name.split('.')[0]; garments.pictures(o, stem, None, wardrobe.TINT.get(s.p['wardrobe']), .86); o.name = stem; w = garments.carry(o, hung, W, names, 22, J['upperarm_l'][0][2] - .15, next((k for k in ('Jacket', 'LongTop') if o.name.startswith('Wear_' + k)), None)); garments.back(o, w, M); bind(o, s.rig); s.add(o)
+        tee = next(o for o in s.out if o.name.startswith('Top')); z = J['upperarm_l'][0][2]; keep(tee, np.array([abs(v.co.x) < .085 and v.co.z > z - .06 and v.co.y < J['neck_01'][0][1] for v in tee.data.vertices])) # only what the collar shows of it
+        if s.p['wardrobe'] == 'casual': s.out.remove(tee); bpy.data.objects.remove(tee)
+        s.cloth('Shoes', dict(s.p['shoe'], th=.011, rough=.55), 'shoe')
+
     def clothes(s):
         p = s.p
+        if 'wardrobe' in p: return s.bought()
         if 'under' in p: s.cloth('Under', p['under'], 'top')
         s.cloth('Top', p['top'], 'top')
         if 'under' in p: s.tuck(s.out[-2], s.out[-1])
@@ -702,13 +746,14 @@ def blur_noise(rng, N, size):
     g = rng.standard_normal((N // size + 3, N // size + 3)); y = np.arange(N) / size; i = y.astype(int); f = y - i; f = f * f * (3 - 2 * f); a = g[i][:, i] * (1 - f)[None] + g[i][:, i + 1] * f[None]; b = g[i + 1][:, i] * (1 - f)[None] + g[i + 1][:, i + 1] * f[None]; return a * (1 - f)[:, None] + b * f[:, None]
 
 def preview(s, folder):
+    close = [('close', (.9, -1.5, 1.25), (0, 0, 1.12), 60, 620), ('back', (-.9, 1.5, 1.35), (0, 0, 1.12), 60, 620)] if 'wardrobe' in s.p else []
     sc = bpy.context.scene; w = bpy.data.worlds.new('w'); w.use_nodes = True; next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs[0].default_value = (.20, .22, .26, 1); sc.world = w; sc.view_settings.view_transform = 'Standard'
     for x, y, z, e, size in ((-1.6, -2.2, 2.6, 95, 1.2), (2.2, -1.6, 1.6, 34, 1.6), (.8, 2.0, 2.4, 80, 1)): L = bpy.data.lights.new('l', 'AREA'); L.energy = e; L.size = size; k = bpy.data.objects.new('l', L); k.location = (x, y, z); k.rotation_euler = (Vector((0, 0, 1.3)) - k.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(k)
     c = bpy.data.cameras.new('c'); k = bpy.data.objects.new('c', c); sc.collection.objects.link(k); sc.camera = k; sc.render.resolution_y = 720
     try: sc.eevee.taa_render_samples = 24
     except Exception: pass
     f = s.eye[0].z - .02
-    for n, at, to, lens, rx in (('body', (.9, -4.4, 1.25), (0, 0, s.top * .5), 72, 420), ('face', (.22, -1.0, f + .03), (0, -.02, f - .015), 78, 620), ('side', (1.0, .12, f + .02), (0, .0, f - .02), 70, 620)): k.location = at; k.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); c.lens = lens; sc.render.resolution_x = rx; sc.render.filepath = os.path.join(folder, f'{s.id}_{n}.png'); bpy.ops.render.render(write_still=True)
+    for n, at, to, lens, rx in (('body', (.9, -4.4, 1.25), (0, 0, s.top * .5), 72, 420), ('face', (.22, -1.0, f + .03), (0, -.02, f - .015), 78, 620), ('side', (1.0, .12, f + .02), (0, .0, f - .02), 70, 620), *close): k.location = at; k.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); c.lens = lens; sc.render.resolution_x = rx; sc.render.filepath = os.path.join(folder, f'{s.id}_{n}.png'); bpy.ops.render.render(write_still=True)
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['all']
 for pid, spec in PEOPLE.items():

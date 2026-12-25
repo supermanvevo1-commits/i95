@@ -44,18 +44,53 @@ def redcoat(her):
     G.fit(coat, her, [(.385, .36), (1.135, 1.050), (1.47, sh + .045), (1.572, nk + .078)], y=.022, arm=dict(low=1.28, at=(.165, 0, 1.43), cuff=lambda c, sg: c[:, 2] < .885, long=.97, fat=.060, full=.35, hole=(.066, .066, .010, -.002), iron=30, press=30), ease=.011, cling=.35, hang=2.2, hug=[(1.03, 1.07)], over=tree_of_many(top, legs)); return [top, legs, coat]
 
 def varsity(her):
-    """Style3D's navy varsity jacket and white jeans."""
-    bm, mats = G.load('varsity_style3d', .001); sh, nk = her.sh[2], her.neck
-    part = G.slots(bm, mats, lambda m, lo, hi: 'Legs' if lo[2] < .5 or lo[2] > 1.05 and hi[2] < 1.13 or 'Jeans' in m else 'Jacket')
-    legs = G.thin(part['Legs'], 'Legs', mats, 14000); G.fit(legs, her, [(.0, .035), (.80, .72), (1.10, 1.045)], y=-.012, ease=.008, cling=.35, legs=.72, hug=[(1.01, 1.05)])
+    """Style3D's navy varsity jacket and white jeans, worn as they were cut (the second new driver's). The black band under the jacket and the loose back pockets are left out."""
+    bm, mats = G.load('varsity_style3d', .001); sh, nk, c = her.sh[2], her.neck, her.crotch
+    part = G.slots(bm, mats, lambda m, lo, hi: 'Legs' if lo[2] < .5 or lo[2] > 1.05 and hi[2] < 1.13 or 'Jeans' in m else None if lo[2] > 1.2 and hi[2] < 1.41 and hi[0] - lo[0] > .2 or lo[1] > .045 and .78 < lo[2] < .86 and hi[2] < 1.0 else 'Jacket')
+    legs = G.thin(part['Legs'], 'Legs', mats, 14000); G.drape(legs, her, [(.0, .012), (.845, c - .012), (1.068, her.waist - .02)], y=-.028, gap=.005)
     coat = G.thin(part['Jacket'], 'Jacket', mats, 20000, lambda n, lo, hi, m: abs(m[0]) > .19 and lo[2] < 1.0 and hi[2] < 1.42)
-    G.fit(coat, her, [(.96, .955), (1.45, sh + .045), (1.552, nk + .078)], y=-.012, arm=dict(low=1.22, touch=.007, at=(.165, 0, 1.42), cuff=lambda c, sg: (c[:, 0] * sg > .27) & (c[:, 2] < .96), long=.97, fat=.070, full=.7, hole=(.070, .069, .013, .0), iron=14), ease=.012, cling=.10, hang=.55, over=tree_of_many(legs)); return [legs, coat]
+    G.drape(coat, her, [(.96, her.waist - .125), (1.45, sh + .048), (1.552, nk + .070)], y=-.030, gap=.010, hem=(her.waist - .03, .024), arm=dict(at=(.165, .03, 1.42), wrist=(.318, .035, .945), long=1.03)); return [legs, coat]
 
 def sundress(her):
     """Style3D's red sundress, off the figure it came on."""
     bm, mats = G.load('sundress_style3d', 1., drop=('falema', 'gaishou', 'lambert')); nk, sh = her.neck, her.sh[2]
     part = G.slots(bm, mats, lambda m, lo, hi: None if m.startswith('toufa') or hi[2] > 1.49 else 'Gown'); v = np.array([q.co[:] for q in part['Gown'].verts]); print('[garments] SEE sundress', v.min(0).round(3), v.max(0).round(3)); top = v[:, 2].max()
     o = G.thin(part['Gown'], 'Gown', mats, 22000); G.fit(o, her, [(v[:, 2].min(), .10), (1.05, 1.0), (1.18, 1.075), (1.32, 1.245), (top, sh + .050)], y=.0, ease=.007, cling=.45, hang=1.2, gap=.006, even=True, together=.010); return [o]
+
+def mark_sleeves(o, x):
+    """For a garment made in one piece with its arms out: what is a sleeve is told by how far out it lies."""
+    c = np.array([v.co[:] for v in o.data.vertices]); s = np.abs(c[:, 0]) > x; G.SLEEVES[o.name] = (s, s & False)
+
+def LOOSE(bm, belt):
+    """The belt and its buckles: every part near the top but the trousers themselves."""
+    by = {}; tag = bm.verts.layers.int['part']
+    for v in bm.verts: by.setdefault(v[tag], []).append(v.co.z)
+    return set() if belt else {i for i, z in by.items() if min(z) > .95}
+def trousers(her, faces, belt=True):
+    """aymanalkady's narrow trousers with a belt, each leg set around her own."""
+    bm, mats = G.load('tightpants_aymanalkady', .0405, drop=()); bare = [v for v in bm.verts if v[bm.verts.layers.int['part']] in LOOSE(bm, belt)]; G.bmesh.ops.delete(bm, geom=bare, context='VERTS'); o = G.thin(G.slots(bm, mats, lambda m, lo, hi: 'Legs')['Legs'], 'Legs', mats, faces); v = np.array([q.co[:] for q in o.data.vertices]); mid = v[np.abs(v[:, 0]) < .006]; low = mid[mid[:, 2] > .4][:, 2].min(); up = v[v[:, 2] > low]; print('[garments] SEE trousers', v.min(0).round(3), v.max(0).round(3), 'crotch', low.round(3), 'hers', her.crotch, her.waist)
+    G.drape(o, her, [(v[:, 2].min(), .070), (low, her.crotch - .008), (v[:, 2].max(), her.waist - .005)], y=-(up[:, 1].min() + up[:, 1].max()) / 2, gap=.005, snug=.4, legs=her.crotch); return o
+
+def casual(her):
+    """The second new driver's: Style3D's fitted knit top over aymanalkady's narrow trousers dyed denim."""
+    sh, nk = her.sh[2], her.neck; legs = trousers(her, 15000)
+    bm, mats = G.load('knittop_style3d', .001); shirt = G.thin(G.slots(bm, mats, lambda m, lo, hi: 'LongTop')['LongTop'], 'LongTop', mats, 18000, lambda n, lo, hi, m: abs(m[0]) > .15 and lo[2] < 1.0); G.drape(shirt, her, [(1.131, her.waist - .035), (1.46, sh + .040), (1.532, nk + .045)], y=.045, gap=.004, hem=(her.waist + .01, .013), arm=dict(at=(.160, -.02, 1.44), wrist=(.205, -.10, .915), long=1.04), snug=.5); return [legs, shirt]
+
+def corset(her):
+    """Style3D's satin dress with a gathered hip and narrow straps, dyed emerald."""
+    bm, mats = G.load('corsetdress_style3d', .001, seam=.0015); nk, sh = her.neck, her.sh[2]; o = G.thin(G.slots(bm, mats, lambda m, lo, hi: 'Gown')['Gown'], 'Gown', mats, 24000); c = her.crotch
+    G.drape(o, her, [(.288, .27), (.84, c + .02), (1.160, her.waist), (1.365, her.bust + .075), (1.487, sh + .052)], y=.020, gap=.005, snug=.25, straps=her.bust + .095); return [G.join(o, G.slip('Slip', her, .92, .29, .0040, .012, o))]
+
+def halter(her):
+    """Style3D's black satin evening dress."""
+    bm, mats = G.load('halterdress_style3d', .001, seam=.0015); nk, sh = her.neck, her.sh[2]; o = G.thin(G.slots(bm, mats, lambda m, lo, hi: 'Gown')['Gown'], 'Gown', mats, 24000); c = her.crotch
+    G.drape(o, her, [(.177, .16), (.84, c + .02), (1.168, her.waist), (1.335, her.bust + .055), (1.553, nk + .070)], y=.018, gap=.005, snug=.25); return [o]
+
+def leather(her):
+    """CG StudioX's fitted leather jacket, dyed oxblood, over narrow black trousers."""
+    sh, nk, c = her.sh[2], her.neck, her.crotch
+    legs = trousers(her, 14000, False)
+    bm, mats = G.load('leatherjacket_cgstudiox', 1.); coat = G.thin(G.slots(bm, mats, lambda m, lo, hi: 'Jacket')['Jacket'], 'Jacket', mats, 16000); mark_sleeves(coat, .19); G.drape(coat, her, [(1.005, her.waist - .10), (1.13, her.waist + .015), (1.465, sh + .010), (1.593, nk + .062)], y=-.030, gap=.006, hem=(her.waist - .01, .016), arm=dict(at=(.165, .085, 1.468), wrist=(.585, .084, 1.482), long=.99), snug=.3); return [legs, coat]
 
 def _champagne(name, a):
     """The gown's bare white parts get its own champagne, with a fine glitter over everything."""
@@ -67,5 +102,18 @@ def _emerald(name, a):
 def _red(name, a):
     """The coat's white lining is dyed to match, so nothing pale can flash at a seam."""
     pale = (a.min(-1) > .55)[..., None]; return np.where(pale, np.array([.42, .03, .04]) * a, a)
-TINT = dict(satin=_emerald, gown=_champagne, redcoat=_red)
-ALL = [(1, blouse, .82), (2, satin, .60), (3, suit, .88), (4, gown, .50), (5, redcoat, .48), (6, sundress, .80)] # set number, garment, how rough its cloth is
+def _dye(color, lift=1.):
+    """One plain color, keeping the cloth's own light and dark."""
+    c = np.array(G.look.srgb(color))
+    def dye(name, a): l = a.mean(-1, keepdims=True); return np.clip(c * np.clip((l / max(.02, float(np.median(l)))) ** .6, .70, 1.35) * lift, 0, 1)
+    return dye
+def _denim(plain, belt):
+    """The trousers' checks go and the cloth becomes a plain one; the belt keeps its leather."""
+    d, b = np.array(G.look.srgb(plain)), np.array(G.look.srgb(belt)); g = np.random.default_rng(5)
+    def dye(name, a):
+        warm = np.clip((a[..., 0] - a[..., 2]) / .12, 0, 1)[..., None]; n = g.random(a.shape[:2]); n = (n + np.roll(n, 1, 0) + np.roll(n, 2, 0))[..., None] / 3; l = a.mean(-1, keepdims=True); return np.clip(d * (.86 + .28 * n) * (1 - warm) + b * np.clip(l / .45, .5, 1.5) * warm, 0, 1)
+    return dye
+def _by_piece(legs, other): return lambda name, a: (legs if name.startswith('blinn') else other)(name, a)
+HANG = dict(varsity=((.30, .02, -.95), (.30, -.02, -.95)), casual=((.10, -.02, -.99), (.10, -.25, -.96))) # how each garment's arms hang, for a body built with its own out to the sides
+TINT = dict(satin=_emerald, gown=_champagne, redcoat=_red, corset=_dye("#0b4b38"), halter=_dye('#17171b'), casual=_by_piece(_denim('#33496b', '#5a3524'), lambda name, a: np.ones_like(a) * G.look.srgb('#7a2a35')), leather=_by_piece(_denim('#1d1d22', '#2a1c17'), _dye('#5a1519')))
+ALL = [(1, blouse, .82), (2, corset, .62), (3, suit, .88), (4, halter, .80), (5, leather, .50), (6, sundress, .80)] # set number, garment, how rough its cloth is
