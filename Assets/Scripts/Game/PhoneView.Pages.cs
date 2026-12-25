@@ -59,7 +59,7 @@ namespace SurviveI95.Game
             if (Sim.MessagesQuiet || Sim.CallsQuiet) Moon(p, new Vector2(144f, 31f), 9f, c, Sim.On == Phone.Page.Home || Sim.On == Phone.Page.Stuck ? new Color(.2f, .28f, .5f) : page);
             float x = W - 142f; for (int i = 0; i < 4; i++) p.Fill(new Rect(x + i * 7f, 37f - i * 4f, 5f, 5f + i * 4f), i < 3 ? c : Clear(c, .35f), 1.5f); p.Label(new Rect(x + 34f, 14f, 30f, 34f), "5G", 18, c);
             p.Fill(new Rect(W - 76f, 21f, 36f, 19f), Clear(c, .4f), 6f); p.Fill(new Rect(W - 74f, 23f, 25f, 15f), c, 4f); p.Fill(new Rect(W - 38f, 27f, 3f, 7f), Clear(c, .4f), 1.5f);
-            p.Fill(new Rect(W / 2f - 92f, H - 14f, 184f, 6f), c, 3f);
+            p.Fill(new Rect(W / 2f - 92f, H - 14f, 184f, 6f), Sim.On == Phone.Page.Map ? ink : c, 3f);
         }
         static void Moon(DashPaint p, Vector2 at, float r, Color c, Color behind) { p.Fill(new Rect(at.x - r, at.y - r, r * 2f, r * 2f), c, r); p.Fill(new Rect(at.x - r * .35f, at.y - r * 1.3f, r * 1.8f, r * 1.8f), behind, r); }
 
