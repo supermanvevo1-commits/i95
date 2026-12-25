@@ -31,6 +31,7 @@ float4 _I95PlanarPlane; // the mirror's plane: xyz normal, w offset
 float4 _I95PlanarOn;    // x 1 while this camera has the mirror picture
 float4x4 _I95RoofFrom;  // world to roof picture
 float4 _I95RoofRange;   // x lowest height, y height span, z 1 when there is a picture, w 1 when depth runs backward
+float _I95Night;        // 0 day, 1 after dark
 float4 _I95Gfx;         // x noise, y rim, z skin scattering, w car paint: 1 on, 0 off (for comparing)
 
 #define NOISE_WRAP 32.0 // meters; every noise size used divides this, so nothing jumps as the camera moves
@@ -139,12 +140,14 @@ struct Wet { half film; half puddle; };
 Wet WetSurface(inout SurfaceData s, inout float3 normalWS, float3 geoNormal, float3 positionWS, float3 np, float2 uv)
 {
     Wet w; w.film = 0; w.puddle = 0;
-    UNITY_BRANCH if (_I95Weather.x > .003 && _WetTakes > .001)
+    // Over 1: ground that's hosed down every evening, damp after dark even without rain.
+    half damp = saturate(_WetTakes - 1.0) * _I95Night, wetNow = max(_I95Weather.x, damp), fullNow = max(_I95Weather.y, damp * .72);
+    UNITY_BRANCH if (wetNow > .003 && _WetTakes > .001)
     {
     half open = OpenSky(positionWS);
     half up = saturate(geoNormal.y);
     half reach = min(1.0, _WetTakes * 2.0) * open;
-    w.film = _I95Weather.x * reach * lerp(.45, 1.0, up * up); // walls get less than the ground
+    w.film = wetNow * reach * lerp(.45, 1.0, up * up); // walls get less than the ground
     #if defined(_KIND_PAINT)
         // Beads on waxed paint: rounded bumps, more of them on top.
         half4 bead = NoiseAt(np * 8.0);
@@ -159,7 +162,7 @@ Wet WetSurface(inout SurfaceData s, inout float3 normalWS, float3 geoNormal, flo
                 float across = frac(uv.x * (7.0 / 3.66)) - .5; // the lane pictures run one per 7 m from the lanes' left edge
                 half2 rut = half2(across - .246, across + .246) / .1; low += .3 * (exp(-rut.x * rut.x) + exp(-rut.y * rut.y)) - .06;
             #endif
-            half level = lerp(1.25, .24, _I95Weather.y);
+            half level = lerp(1.25, .24, fullNow);
             w.puddle = smoothstep(level, level + .16, low) * open * saturate((up - .97) * 60.0 + .5);
         }
         half porous = saturate(1.0 - s.metallic * 1.5) * saturate((.75 - s.smoothness) * 2.0);
@@ -252,6 +255,9 @@ half4 SurfaceFragment(Varyings input, bool front : SV_IsFrontFace) : SV_Target
     // glTF keeps roughness in green and metal in blue.
     half4 mr = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv);
     s.metallic = mr.b * _Metallic; s.smoothness = 1.0 - saturate(mr.g * (1.0 - _Smoothness));
+    #if !defined(_OCCLUSIONMAP)
+    s.occlusion = lerp(1.0, mr.r, _OcclusionStrength); // and, in our own pictures, how open to the sky a spot is in red
+    #endif
 #endif
 
     // ---- normal

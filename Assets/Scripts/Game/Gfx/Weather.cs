@@ -16,6 +16,8 @@ namespace SurviveI95.Game
         public static float Rain { get; private set; }
         public static float Wet { get; private set; }
         public static float Puddles { get; private set; }
+        /// <summary>A gas station close by whose lot is damp after dark (SiteView sets it), so its lights mirror in the ground without rain.</summary>
+        public static float Damp;
         /// <summary>For tests and F9: how hard it rains, or null for the day's own weather. Setting the ground wet at once skips the wait.</summary>
         public static float? TestRain;
         public static bool SoakNow;
@@ -31,7 +33,7 @@ namespace SurviveI95.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            Rain = Wet = Puddles = 0f; TestRain = null; SoakNow = false; Shader.SetGlobalVector(WeatherId, Vector4.zero);
+            Rain = Wet = Puddles = Damp = 0f; TestRain = null; SoakNow = false; Shader.SetGlobalVector(WeatherId, Vector4.zero);
             if (FindAnyObjectByType<PlayerCar>() == null || FindAnyObjectByType<Weather>() != null) return;
             new GameObject("Weather").AddComponent<Weather>();
         }

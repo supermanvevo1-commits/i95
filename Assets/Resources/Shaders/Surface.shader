@@ -14,7 +14,7 @@ Shader "SurviveI95/Surface"
         _SpecColor("Noise: bump, tiles per meter, shine, color", Vector) = (0, 1, 0, 0)
         _BumpScale("Bump scale", Float) = 1.0
         [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
-        _Parallax("Takes water (above .55 holds puddles)", Range(0, 1)) = 0
+        _Parallax("Takes water (above .55 holds puddles)", Range(0, 2)) = 0
         _OcclusionStrength("Occlusion strength", Range(0.0, 1.0)) = 1.0
         _OcclusionMap("Occlusion", 2D) = "white" {}
         [HDR] _EmissionColor("Emission", Color) = (0,0,0)

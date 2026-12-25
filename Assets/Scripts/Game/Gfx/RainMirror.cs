@@ -39,7 +39,7 @@ namespace SurviveI95.Game
         // After the player's camera has been placed for this frame.
         void LateUpdate()
         {
-            var main = Camera.main; bool wet = Weather.Wet > .02f && main != null && car != null && !car.InMenu;
+            var main = Camera.main; bool wet = Mathf.Max(Weather.Wet, Weather.Damp) > .02f && main != null && car != null && !car.InMenu;
             Roof(wet); cam.enabled = wet && Size > .01f; if (!cam.enabled) return;
             int w = Mathf.Max(64, Mathf.RoundToInt(Screen.width * Size)), h = Mathf.Max(64, Mathf.RoundToInt(Screen.height * Size));
             if (rt == null || rt.width != w || rt.height != h)

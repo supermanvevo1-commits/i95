@@ -145,9 +145,10 @@ namespace SurviveI95.EditorTools
             foreach (var file in Directory.GetFiles(Dir, "*.mat"))
             {
                 string name = Path.GetFileNameWithoutExtension(file); var m = AssetDatabase.LoadAssetAtPath<Material>(Dir + name + ".mat"); if (m == null) continue;
-                if ((name == "PoolWater" || name == "Water") && Resources.Load<Shader>("Shaders/Water") is Shader water)
+                if (name.StartsWith("Pool")) { left.Append(name).Append(' '); continue; } // PoolDress sees to those
+                if (name == "Water" && Resources.Load<Shader>("Shaders/Water") is Shader water)
                 {
-                    bool pool = name == "PoolWater"; m.shader = water; m.SetColor("_BaseColor", pool ? new Color(.18f, .62f, .78f) : new Color(.1f, .22f, .22f)); m.SetFloat("_Clear", pool ? 1f : 0f); m.SetFloat("_Wave", pool ? .35f : 1f);
+                    m.shader = water; m.SetColor("_BaseColor", new Color(.1f, .22f, .22f)); m.SetFloat("_Clear", 0f); m.SetFloat("_Wave", 1f);
                     EditorUtility.SetDirty(m); n++; continue;
                 }
                 var c = For(name); if (c == null || m.shader.name != "Universal Render Pipeline/Lit" && m.shader != shader || m.IsKeywordEnabled("_ALPHATEST_ON") || m.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")) { left.Append(name).Append(' '); continue; }
@@ -165,7 +166,7 @@ namespace SurviveI95.EditorTools
                 if (c.road) m.EnableKeyword("_KIND_ROAD");
                 EditorUtility.SetDirty(m); n++;
             }
-            AssetDatabase.SaveAssets(); return $"dressed {n} materials, {mapped} with roughness maps; left as they were: {left}";
+            string pools = PoolDress.Run(); AssetDatabase.SaveAssets(); var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene(); if (scene.isDirty && !string.IsNullOrEmpty(scene.path)) UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); return $"{pools}; dressed {n} materials, {mapped} with roughness maps; left as they were: {left}";
         }
     }
 }

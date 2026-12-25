@@ -19,6 +19,8 @@ namespace SurviveI95.Game
         public static float? Test;
         /// <summary>How many steps each ray takes: the quality settings' choice.</summary>
         public static int Steps = 24;
+        /// <summary>Mist hanging around one place, a lit gas station at night: set by SiteView, 0-1.</summary>
+        public static float Here;
         /// <summary>A foggy morning, 0-1, on top of the everyday air: set by the weather.</summary>
         public static float Bank;
 
@@ -29,7 +31,7 @@ namespace SurviveI95.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            Test = null; Bank = 0f; if (FindAnyObjectByType<PlayerCar>() == null || FindAnyObjectByType<VolumetricFog>() != null) return;
+            Test = null; Bank = Here = 0f; if (FindAnyObjectByType<PlayerCar>() == null || FindAnyObjectByType<VolumetricFog>() != null) return;
             new GameObject("VolumetricFog").AddComponent<VolumetricFog>();
         }
 
@@ -47,7 +49,7 @@ namespace SurviveI95.Game
         {
             if (day == null) day = FindAnyObjectByType<DayNight>(); if (car == null) car = FindAnyObjectByType<PlayerCar>();
             drift += new Vector3(CloudShadows.Wind.x, .15f, CloudShadows.Wind.y) * (.22f * Time.deltaTime);
-            float el = day != null ? day.SunElevation : 40f, wet = Weather.Rain, bank = Test ?? Bank;
+            float el = day != null ? day.SunElevation : 40f, wet = Weather.Rain, bank = Test ?? Mathf.Max(Bank, Here);
             // Low sun: more air to shine through, and beams. Night: damp ground gives off a thin mist about shoulder high.
             float low = Mathf.InverseLerp(22f, 4f, el), night = Mathf.InverseLerp(3f, -8f, el);
             float all = Mathf.Lerp(.00035f, .0009f, Mathf.Max(low, night)) + wet * .0018f + bank * .004f;

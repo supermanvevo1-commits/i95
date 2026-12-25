@@ -58,20 +58,18 @@ namespace SurviveI95.EditorTools
             return made.Count + " materials back to the standard surface until stop";
         }
 
-        /// <summary>A picture looking down into the pool nearest the camera: name, height (m).</summary>
-        static string Pool(string name, float height)
+        /// <summary>A picture of a pool: name, camera height, which one (0 the nearest to the camera), how far back to stand.</summary>
+        static string Pool(string name, float height, int which, float back)
         {
-            var cam = Camera.main; var best = Vector3.zero; float near = float.MaxValue;
+            var cam = Camera.main; var all = new System.Collections.Generic.List<Vector3>();
             foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
             {
-                var r = f.GetComponent<MeshRenderer>(); if (r == null || f.sharedMesh == null || !f.transform.parent || f.transform.parent.name != "Pools" && f.name != "Pools") continue;
-                int slot = Array.FindIndex(r.sharedMaterials, m => m != null && m.name == "PoolWater"); if (slot < 0 || slot >= f.sharedMesh.subMeshCount) continue;
-                var v = f.sharedMesh.vertices; var t = f.sharedMesh.GetTriangles(slot);
-                for (int i = 0; i + 5 < t.Length; i += 6) { var c = Vector3.zero; for (int q = 0; q < 6; q++) c += f.transform.TransformPoint(v[t[i + q]]) / 6f; float d = (c - cam.transform.position).sqrMagnitude; if (d < near) { near = d; best = c; } }
+                var r = f.GetComponent<MeshRenderer>(); if (r == null || f.sharedMesh == null) continue; int slot = Array.FindIndex(r.sharedMaterials, m => m != null && m.name == "PoolWater"); if (slot < 0 || slot >= f.sharedMesh.subMeshCount) continue;
+                var v = f.sharedMesh.vertices; var t = f.sharedMesh.GetTriangles(slot); for (int i = 0; i + 11 < t.Length; i += 12) all.Add(f.transform.TransformPoint(v[t[i]]));
             }
-            if (near == float.MaxValue) return "ERROR no pool";
-            var p = cam.transform.position; var turn = cam.transform.rotation; cam.transform.position = best + new Vector3(3.5f, height, -5f); cam.transform.rotation = Quaternion.LookRotation(best - cam.transform.position);
-            var shot = LiveBridge.Shot(name); cam.transform.SetPositionAndRotation(p, turn); return $"{shot} pool {Mathf.Sqrt(near):F0} m away";
+            if (all.Count <= which) return "ERROR no such pool"; var from = cam.transform.position; var at = all.OrderBy(p => (p - from).sqrMagnitude).ElementAt(which);
+            var turn = cam.transform.rotation; cam.transform.position = at + new Vector3(back * .8f, height, -back * .6f); cam.transform.rotation = Quaternion.LookRotation(at - Vector3.up * .3f - cam.transform.position);
+            var shot = LiveBridge.Shot(name); cam.transform.SetPositionAndRotation(from, turn); return $"{shot} pool {which} of {all.Count}, {Vector3.Distance(from, at):F0} m away";
         }
 
         public static string Run(string[] a, PlayerCar car)
@@ -79,7 +77,7 @@ namespace SurviveI95.EditorTools
             if (a.Length > 2 && a[2] == "time") return Time(a.Length > 3 ? a[3] : "");
             if (a.Length > 3 && a[2] == "view") return View(a);
             if (a.Length > 3 && a[2] == "plain") return Plain(a[3]);
-            if (a.Length > 3 && a[2] == "pool") return Pool(a[3], a.Length > 4 ? float.Parse(a[4], CultureInfo.InvariantCulture) : 5f);
+            if (a.Length > 3 && a[2] == "pool") return Pool(a[3], a.Length > 4 ? float.Parse(a[4], CultureInfo.InvariantCulture) : 5f, a.Length > 5 ? int.Parse(a[5]) : 0, a.Length > 6 ? float.Parse(a[6], CultureInfo.InvariantCulture) : 6f);
             if (a.Length > 3)
             {
                 int i = Array.IndexOf(Parts, a[2]); bool on = a[3] == "on";

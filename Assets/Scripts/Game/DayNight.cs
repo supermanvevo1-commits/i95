@@ -78,7 +78,7 @@ namespace SurviveI95.Game
             Minutes = TestMinutes ?? (trip != null && trip.Plan != null ? trip.LeaveMinutes + StartShift + trip.Elapsed / 60f : 15f * 60f + 40f + StartShift);
             Solar(Minutes, out float el, out float az);
             SunElevation = el; SunAzimuth = az;
-            Night = Mathf.InverseLerp(2f, -10f, el);
+            Night = Mathf.InverseLerp(2f, -10f, el); Shader.SetGlobalFloat("_I95Night", Mathf.InverseLerp(3f, -4f, el));
             ApplySky(el, az);
             ApplyLight(el, az);
             // Reflections and the light in shade come from a copy of the sky Unity keeps; refresh it as the light changes.
