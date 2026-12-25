@@ -58,6 +58,16 @@ namespace SurviveI95.EditorTools
             return made.Count + " materials back to the standard surface until stop";
         }
 
+        /// <summary>A close look at a traffic vehicle: car name [kind|any] [which] [meters] [angle: 90 its right side, 0 behind] [height]. Says what its body is doing.</summary>
+        static string Car(string[] a, PlayerCar car)
+        {
+            float N(int i, float or) => a.Length > i ? float.Parse(a[i], CultureInfo.InvariantCulture) : or; string kind = a.Length > 4 ? a[4] : "any";
+            var all = car.GetComponent<TrafficManager>().Sim.Cars.Where(c => c.View != null && (kind == "any" || c.Def.id == kind) && c.Def.category != "motorcycle").OrderBy(c => Mathf.Abs(c.S - car.Sim.S)).ToList(); int k = (int)N(5, 0f); if (all.Count <= k) return "ERROR no such vehicle near";
+            var it = all[k]; var root = ((GameObject)it.View.GetType().GetField("Root").GetValue(it.View)).transform; var body = it.View.GetType().GetField("Body")?.GetValue(it.View); var cam = Camera.main; var at = cam.transform.position; var turn = cam.transform.rotation; float ang = N(7, 90f) * Mathf.Deg2Rad;
+            var flat = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, Vector3.up), Vector3.up); var mid = root.position + Vector3.up * .7f; cam.transform.position = mid + flat * new Vector3(Mathf.Sin(ang), 0f, -Mathf.Cos(ang)) * N(6, 6f) + Vector3.up * N(8, .3f); cam.transform.rotation = Quaternion.LookRotation(mid - cam.transform.position);
+            var shot = LiveBridge.Shot(a[3]); cam.transform.SetPositionAndRotation(at, turn); string says = body == null ? "" : string.Join(" ", new[] { "Roll", "Pitch", "Heave" }.Select(p => FormattableString.Invariant($"{p}={body.GetType().GetProperty(p).GetValue(body):F3}"))); return FormattableString.Invariant($"{it.Def.id}#{it.Id} {it.Speed * 2.237f:F0} mph accel={it.Accel:F1} {says}");
+        }
+
         /// <summary>A picture of a pool: name, camera height, which one (0 the nearest to the camera), how far back to stand.</summary>
         static string Pool(string name, float height, int which, float back)
         {
@@ -76,6 +86,7 @@ namespace SurviveI95.EditorTools
         {
             if (a.Length > 2 && a[2] == "time") return Time(a.Length > 3 ? a[3] : "");
             if (a.Length > 3 && a[2] == "view") return View(a);
+            if (a.Length > 3 && a[2] == "car") return Car(a, car);
             if (a.Length > 3 && a[2] == "plain") return Plain(a[3]);
             if (a.Length > 3 && a[2] == "pool") return Pool(a[3], a.Length > 4 ? float.Parse(a[4], CultureInfo.InvariantCulture) : 5f, a.Length > 5 ? int.Parse(a[5]) : 0, a.Length > 6 ? float.Parse(a[6], CultureInfo.InvariantCulture) : 6f);
             if (a.Length > 3)
