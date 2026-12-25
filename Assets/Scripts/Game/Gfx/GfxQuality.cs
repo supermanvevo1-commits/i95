@@ -21,7 +21,7 @@ namespace SurviveI95.Game
         public static void Use()
         {
             VolumetricFog.On = Level > 0; VolumetricFog.Steps = Level == 2 ? 24 : 14;
-            RainMirror.Size = Level == 2 ? .5f : Level == 1 ? .3f : 0f; RainMirror.Far = Level == 2 ? 450f : 220f;
+            RainMirror.Size = Level == 2 ? .5f : Level == 1 ? .3f : 0f; RainMirror.Far = Level == 2 ? 280f : 130f; // the mirror costs mostly by how far it sees
             RainFall.Most = Level == 2 ? 9000 : Level == 1 ? 6000 : 3500;
         }
     }
