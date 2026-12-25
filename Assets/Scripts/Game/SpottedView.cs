@@ -12,6 +12,8 @@ namespace SurviveI95.Game
     public class SpottedView : MonoBehaviour
     {
         PlayerCar player; TrafficManager traffic; Transform root, plane, prop; GameObject[] beacons; GameObject lamp; AudioSource engine; Font font;
+        /// <summary>Where the aircraft signs were put, for the tests.</summary>
+        public string AircraftSigns { get; private set; } = "";
         Material white, black, steel, yellow, glass, paint, amber, flash;
 
         void Start() { player = GetComponent<PlayerCar>(); traffic = GetComponent<TrafficManager>(); }
@@ -92,7 +94,8 @@ namespace SurviveI95.Game
                     var line = new GameObject("AirLine").transform; line.SetParent(root, false); line.SetPositionAndRotation(road.Point(s, 0f), Quaternion.LookRotation(road.Tangent(s), Vector3.up));
                     Part(PrimitiveType.Cube, line, new Vector3(.6f, .072f, 0f), new Vector3(hw * 2f + 3.4f, .012f, .6f), paint);
                 }
-                float at = a - 450f; while (at < a - 150f && (road.IsBridge(at) || road.InGate(at) || road.HasBarrier(at) || Ramp(road, at))) at += 25f;
+                float at = a - 150f, most = -1f; for (float s = a - 450f; s <= a - 150f; s += 10f) { if (road.IsBridge(s) || road.InGate(s) || road.HasBarrier(s) || Ramp(road, s)) continue; float room = Room(road, s); if (room > most + .5f) { most = room; at = s; } }
+                AircraftSigns += (AircraftSigns == "" ? "" : " ") + at.ToString("F0");
                 Sign(road, at, road.HalfWidth(at) + 5.4f, 1.9f, 2.4f, white, "SPEED LIMIT\nENFORCED\nBY AIRCRAFT", .05f, Color.black);
             }
             foreach (var r in sim.CityReaders) Camera(road.Junctions[r.Exit].road, r.S, true);
@@ -114,6 +117,12 @@ namespace SurviveI95.Game
             }
         }
 
+        // How far it is to the nearest post beside the road, up to 60 m: a mile marker just ahead of the sign would hide a corner
+        // of it, and the sign would hide the next one.
+        static float Room(RoutePath road, float s)
+        {
+            float room = 60f, edge = road.HalfWidth(s); foreach (var o in road.Obstacles) if (o.s > s - room && o.s < s + room && o.lat > edge && o.lat < edge + 14f && o.kind == "post") room = Mathf.Abs(o.s - s); return room;
+        }
         static bool Ramp(RoutePath road, float s) { foreach (var j in road.Junctions) if (s > j.divergeS - 60f && s < j.mergeS + 60f) return true; return false; }
         /// <summary>Just outside an exit road's low wall.</summary>
         static float Edge(RoutePath street, float s) => street.HalfWidth(s) + RoutePath.ExitWallGap + 1.3f;

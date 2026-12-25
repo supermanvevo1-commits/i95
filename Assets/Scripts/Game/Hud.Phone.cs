@@ -48,6 +48,18 @@ namespace SurviveI95.Game
             DrawSay(life, phone, s, W, H);
         }
 
+        // With the phone up, words at the bottom go beside it: from the corner map, or whatever is in that corner, to the phone's edge.
+        bool PhoneUp => car.Phone != null && car.Phone.Up > .3f && PhoneView.Flat && car.Phone.View.Screen != null;
+        (float from, float to) Beside { get { float s = scale, W = Screen.width; bool corner = Corner == 1 ? !CabView : Corner == 0 && CornerMapShown; return ((corner ? (Corner == 1 ? 334f : 304f) : 48f) * s, W * .5f + 41f * s); } }
+        float lineRise; // how far a line that wrapped has grown, for the radio's words above it
+
+        // A subtitle in that narrower space: on as many lines as it takes, growing upward.
+        void DrawBeside(string who, string line)
+        {
+            float s = scale; var (from, to) = Beside; var st = new GUIStyle(label) { wordWrap = true, alignment = TextAnchor.UpperLeft }; float ww = st.CalcSize(new GUIContent(who)).x, room = to - from - ww, one = st.CalcSize(new GUIContent(line)).x + 2f, lw = Mathf.Min(one, room), h = st.CalcHeight(new GUIContent(line), lw), x = from + (to - from - ww - lw) / 2f, y = Screen.height - 84f * s - h;
+            Panel(new Rect(x - 14f * s, y - 8f * s, ww + lw + 28f * s, h + 16f * s), new Color(0f, 0f, 0f, .5f), 10f * s); Text(new Rect(x, y, ww, h), who, st, SubtitleName); Text(new Rect(x + ww, y, lw, h), line, st, Ink); lineRise = h - 34f * s;
+        }
+
         void Banner(string text, string key, float y, Color c, bool sign)
         {
             float s = scale, h = (sign ? 46f : 36f) * s; var st = sign ? label : small; float tw = st.CalcSize(new GUIContent(text)).x, kw = key == "" ? 0f : tiny.CalcSize(new GUIContent(key)).x + 18f * s; var r = new Rect((Screen.width - tw - kw - 36f * s) / 2f, y, tw + kw + 36f * s, h); Panel(r, c, 9f * s);

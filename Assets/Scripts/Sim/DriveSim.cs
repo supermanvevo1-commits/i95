@@ -284,13 +284,16 @@ namespace SurviveI95.Sim
             Current = null; CurrentJunction = null;
             Theta = Speed = SideSpeed = YawRate = Steer = LateralAccel = LongAccel = LoadShift = 0;
             brakeNow = rollTimer = RollRisk = 0f; RolledOver = Jackknifed = false; Rig?.Reset();
-            throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
+            HeldStill = false; throttleNow = kickWait = WheelSpin = TractionCut = WheelAngle = FrontSlip = RearSlip = escNow = escLast = 0f; driveLatF = driveLatR = 1f;
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
             ResetRoad(); ResetBike(); ResetLoad();
             ResetTires(); Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
         }
+
+        /// <summary>The brake that brought you to a stop is still down.</summary>
+        public bool HeldStill { get; private set; }
 
         void TakeDamage(float amount, float impact, float pull)
         {
@@ -589,7 +592,10 @@ namespace SurviveI95.Sim
             float wantBrake = Mathf.Clamp01(input.Brake);
             brakeNow = Car.brakeLag > 0f ? Mathf.MoveTowards(brakeNow, wantBrake, dt / (wantBrake > brakeNow ? Car.brakeLag : .3f)) : wantBrake;
             WheelSpin = TractionCut = 0f; driveLatF = driveLatR = 1f;
+            // The press that stopped you keeps you stopped, as it does in a real car: let go and press again to back up.
+            if (!brake) HeldStill = false; else if (Speed > .25f) HeldStill = true;
             if (Mathf.Abs(Speed) < 0.08f && !throttle && !brake) { Speed = 0; return; }
+            if (HeldStill && Mathf.Abs(Speed) <= .25f) { Speed = 0f; return; }
 
             // Off the gas in gear, the engine holds the car back a little too.
             float coast = drag + (powered && Gear == 'D' ? EngineBraking : 0f);
@@ -598,8 +604,9 @@ namespace SurviveI95.Sim
             // A rig crawling with no pedal down stops: in its low gears the diesel holds it, forward or back (10.5d).
             if (Articulated && !throttle && !brake && Mathf.Abs(Speed) < RigReverseTop) a -= Mathf.Sign(Speed) * .9f;
             if (brake && Speed > 0.25f) a = -Mathf.Min(Car.brake, grip * BrakeGrip) * brakeNow - coast;
+            else if (HeldStill) a = Mathf.Min(Car.brake, grip * BrakeGrip) * brakeNow + coast; // knocked backward with the brake still down
             else if (brake && Articulated) a = Speed > -RigReverseTop * input.Brake ? -RigReversePull : 0f; // a truck backs up at a walk
-            else if (brake) a = Speed > -11f ? -4.5f * input.Brake : 0f; // reverse once stopped
+            else if (brake) a = Speed > -11f ? -4.5f * input.Brake : 0f; // reverse, on a press that starts from a stop
             else if (throttle && Speed < -0.25f) a = Mathf.Min(Car.brake, grip * BrakeGrip) * input.Throttle;
             else if (throttle && Speed < top && powered)
             {

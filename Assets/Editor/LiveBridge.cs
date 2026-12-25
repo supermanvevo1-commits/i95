@@ -179,7 +179,7 @@ namespace SurviveI95.EditorTools
                     else if (how == "wanted") eyes.MarkWanted();
                     else if (how == "plane") { foreach (float at in eyes.AirSections) if (at > here) { eyes.LaunchPlane(at); break; } }
                     else if (how == "hide") { foreach (float at in eyes.HidingPlaces) if (at > here) return eyes.BringTrooper(PoliceState.Hiding, at, true) + $" at s {at:F0}"; }
-                    return eyes.SpottedSpread();
+                    var signs = car.GetComponent<SpottedView>(); return eyes.SpottedSpread() + (signs != null ? "\n  aircraft signs at s " + signs.AircraftSigns : "");
                 }
                 case "police": // [hiding|patrol|stopped [m ahead] | pullme | answer 1-4 | rate <per hour> | clear]: troopers and your stop
                 {
@@ -304,7 +304,7 @@ namespace SurviveI95.EditorTools
                     float hs = F(a, 2), hm = F(a, 3);
                     PlayerCar.AutoDriver = (p, c) => new DriveInput { Steer = hs, Throttle = c.Speed * DriveSim.MetersPerSecondToMph < hm ? 1f : 0f };
                     return "holding steering";
-                case "reverse": PlayerCar.AutoDriver = (p, c) => new DriveInput { Brake = 1f }; return "reversing";
+                case "reverse": PlayerCar.AutoDriver = (p, c) => new DriveInput { Brake = c.HeldStill ? 0f : 1f }; return "reversing"; // stops first, lets go, presses again
                 case "park": PlayerCar.AutoDriver = (p, c) => new DriveInput(); return "no input";
                 case "lever": car.LeverOverride = a[2][0]; return "lever to " + a[2];
                 case "teleport": car.Place(F(a, 2)); car.Sim.Lateral = car.Path.HalfWidth(F(a, 2)) + F(a, 3); return "teleported";

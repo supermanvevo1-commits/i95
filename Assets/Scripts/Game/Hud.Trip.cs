@@ -37,7 +37,9 @@ namespace SurviveI95.Game
             }
 
             // The partner's line, as a subtitle above the bottom messages.
-            if (trip.Line != null && Time.time < trip.LineUntil)
+            lineRise = 0f;
+            if (trip.Line != null && Time.time < trip.LineUntil && PhoneUp && !trip.Arrived) DrawBeside(trip.Speaker.ToUpper() + ":  ", trip.Line);
+            else if (trip.Line != null && Time.time < trip.LineUntil)
             {
                 string who = trip.Speaker.ToUpper() + ":  ";
                 var st = new GUIStyle(label) { wordWrap = false };
