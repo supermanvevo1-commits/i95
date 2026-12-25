@@ -239,7 +239,7 @@ half3 PaintCoat(Light light, BRDFData coat, float3 n, half3 v, half mask)
     return light.color * (light.distanceAttenuation * light.shadowAttenuation * saturate(dot(n, light.direction)) * kDielectricSpec.r * mask) * DirectBRDFSpecular(coat, n, light.direction, v);
 }
 
-half4 SurfaceFragment(Varyings input) : SV_Target
+half4 SurfaceFragment(Varyings input, bool front : SV_IsFrontFace) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -255,7 +255,7 @@ half4 SurfaceFragment(Varyings input) : SV_Target
 #endif
 
     // ---- normal
-    float3 geo = normalize(input.normalWS);
+    float3 geo = normalize(input.normalWS) * (front ? 1.0 : -1.0); // the inside of a collar or a hood is lit from its own side
     float3 tangent = input.tangentWS.xyz, bitangent = input.tangentWS.w * cross(geo, tangent);
     float3 n = geo;
     // Glass set into a wall is flat: neither the wall's plaster nor the noise's bumps carry over onto it.
