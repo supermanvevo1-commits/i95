@@ -84,16 +84,17 @@ namespace SurviveI95.EditorTools
             // On the open shoulder, slowing 250 m out saves you. Here you can't see them by then, but if you guessed, it still does.
             foreach (float at in spots) { var h = new Scene(at - 900f, mph: 85f); h.Sim.BringTrooper(PoliceState.Hiding, at, true); h.Drive(60f, 85f, () => h.Car.S > at - 250f); h.Drive(30f, 60f, () => h.Car.S > at + 200f); if (h.Sim.Stop != StopPhase.None) braked++; }
             Check("already slow when you go by, nothing happens", braked == 0, braked + " stopped");
+            string left = "";
             int Slowed(bool tuck)
             {
-                int n = 0; for (int seed = 1; seed <= 4; seed++)
+                int n = 0; for (int seed = 1; seed <= 12; seed++)
                 {
                     var t = new Scene(spots[0] - 1200f, 70, seed, 58f); t.Sim.BringTrooper(PoliceState.Hiding, spots[0], tuck); if (t.Sim.Police.Count == 0) continue; var u = t.Sim.Police[0];
-                    for (int k = 0; k < 40 * 60; k++) { t.Drive(Dt, 58f, null, 0); foreach (var c in t.Sim.Cars) if (c.Police == null && c.S < u.Car.S - 70f && c.S > u.Car.S - 75f && t.Sim.SawPolice(c)) n++; }
+                    for (int k = 0; k < 40 * 60; k++) { t.Drive(Dt, 58f, null, 0); if (u.State != PoliceState.Hiding || tuck && !u.Tucked) { left += $" seed {seed} {(tuck ? "hidden" : "open")}: {u.State} at {k / 60} s"; break; } /* gone after somebody, lights on: everyone sees that */ foreach (var c in t.Sim.Cars) if (c.Police == null && c.S < u.Car.S - 70f && c.S > u.Car.S - 75f && t.Sim.SawPolice(c)) n++; }
                 }
                 return n;
             }
-            int openly = Slowed(false), hidden = Slowed(true); Check("drivers don't see it until they're there", hidden == 0 && openly > 5, $"open shoulder {openly}, hidden {hidden}");
+            int openly = Slowed(false), hidden = Slowed(true); Check("drivers don't see it until they're there", hidden == 0 && openly > 5, $"open shoulder {openly}, hidden {hidden}, left its spot:{(left == "" ? " never" : left)}");
         }
 
         // ---------------------------------------------------------------- plate readers
@@ -138,6 +139,7 @@ namespace SurviveI95.EditorTools
             var slow = new Scene(at[0] - 900f, mph: 62f); slow.Sim.LaunchPlane(at[0]); slow.Drive(60f, slow.Path.LimitMph(at[0]) + 3f, () => slow.Car.S > at[0] + 1800f); Check("3 over gets nothing", slow.Sim.Stop == StopPhase.None && slow.Sim.LookingFrom == Tip.None, slow.Got());
             var dab = new Scene(at[0] - 900f, mph: 88f); dab.Sim.LaunchPlane(at[0]); dab.Drive(60f, 88f, () => dab.Car.S > at[0] - 170f); dab.Drive(60f, 56f, () => dab.Car.S > at[0] + TrafficSim.AirLength + 5f); dab.Drive(20f, 85f); Check("only the marked stretch counts", dab.Sim.Stop == StopPhase.None, dab.Got());
             int Up(float minutes) { int n = 0; for (int seed = 1; seed <= 60; seed++) { var s = new Scene(at[0] - 2000f, 0, seed, 60f, minutes); s.Sim.PolicePerHour = .001f; s.Drive(20f, 60f, () => s.Sim.Plane != null); if (s.Sim.Plane != null) n++; } return n; }
+            var over_ = SpeedPlane.Offset(0f, out _); Check("low and close enough to see", over_.y >= 304f && over_.y <= 320f && over_.magnitude < 520f, over_.magnitude.ToString("F0") + " m off");
             int rush = Up(16.5f * 60f), noon = Up(12f * 60f), night = Up(23f * 60f); Check("mostly in the rush, never at night", rush > noon && rush >= 9 && rush <= 30 && night == 0, $"of 60: rush {rush}, noon {noon}, night {night}");
         }
 

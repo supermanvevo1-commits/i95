@@ -39,7 +39,7 @@ namespace SurviveI95.Game
             var along = Quaternion.LookRotation(road.Tangent(middle), Vector3.up);
             float age = sim.Clock - p.Since + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
             var at = SpeedPlane.Offset(age, out var going);
-            plane.SetPositionAndRotation(road.Center(middle) + along * at, along * Quaternion.LookRotation(going, Vector3.up) * Quaternion.Euler(0f, 0f, 14f)); // banked left, into the turn
+            plane.SetPositionAndRotation(road.Center(middle) + along * at, along * Quaternion.LookRotation(going, Vector3.up) * Quaternion.Euler(0f, 0f, 27f)); // banked left, into the turn
             prop.Rotate(0f, 0f, 2400f * Time.deltaTime, Space.Self);
             lamp.SetActive(Mathf.Repeat(Time.time, 1.3f) < .1f);
             if (!engine.isPlaying) engine.Play();

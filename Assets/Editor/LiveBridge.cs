@@ -166,7 +166,7 @@ namespace SurviveI95.EditorTools
                     if (act == "flee") return road.FleeNow();
                     if (act == "heli") return road.BringHelicopter(true);
                     if (act == "view") { car.GetComponent<ChaseView>().ForceView = a.Length > 3 && a[3] == "on"; return "helicopter view " + (a.Length > 3 ? a[3] : "off"); }
-                    if (act == "roadblock") return road.PlaceRoadblock(car.Sim.S + (a.Length > 3 ? F(a, 3) : 800f)) ? "roadblock up" : "no room there (outside 95 Express, off the bridges and ramps)";
+                    if (act == "roadblock") { float from = car.Sim.S + (a.Length > 3 ? F(a, 3) : 800f); for (float at = from; at < from + 800f; at += 25f) if (road.PlaceRoadblock(at)) return $"roadblock up at s {at:F0}"; return "no room in the 800 m from there (not at ramps, bridges or road work)"; }
                     if (act == "spike") { car.Sim.Puncture(); return "tires going down"; }
                     return road.ChaseSpread();
                 }
