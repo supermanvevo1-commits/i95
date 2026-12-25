@@ -119,7 +119,7 @@ namespace SurviveI95.Game
             if (red != null) return;
             Material Lit(Color c, float smooth) { var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); return m; }
             Material Glow(Color c) { var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", c); return m; }
-            red = Glow(new Color(1f, .05f, .03f) * 4f); blue = Glow(new Color(.1f, .25f, 1f) * 4f); dark = Lit(new Color(.03f, .03f, .035f), .6f);
+            red = Glow(new Color(1f, .04f, .025f) * 11f); blue = Glow(new Color(.07f, .2f, 1f) * 14f); dark = Lit(new Color(.03f, .03f, .035f), .6f);
         }
 
         AudioClip Wail => wail != null ? wail : wail = MakeSiren("siren_wail", 4.4f, 650f, 1450f);

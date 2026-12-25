@@ -159,6 +159,7 @@ namespace SurviveI95.Game
                     mat.name = "TrafficPalette" + p; mat.enableInstancing = true;
                     mat.SetTexture("_BaseMap", tex); mat.SetColor("_BaseColor", Color.white);
                     mat.SetTexture("_MetallicGlossMap", glossMap); mat.EnableKeyword("_METALLICSPECGLOSSMAP"); mat.SetFloat("_Smoothness", 1f);
+                    if (SurfaceKit.Surface != null) { mat.shader = SurfaceKit.Surface; SurfaceKit.Style(mat, SurfaceKit.Kind.Plain); }
                     people[p] = mat;
                 }
             }

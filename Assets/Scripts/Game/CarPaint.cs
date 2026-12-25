@@ -17,7 +17,7 @@ namespace SurviveI95.Game
         class Was { public Color color; public Texture tex; public string prop, texProp; }
         static readonly Dictionary<Material, Was> was = new Dictionary<Material, Was>();
 
-        static bool Painted(Renderer r, Material m)
+        internal static bool Painted(Renderer r, Material m)
         {
             if (m == null) return false;
             string n = m.name.ToLowerInvariant();

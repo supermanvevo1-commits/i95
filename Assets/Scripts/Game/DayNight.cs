@@ -47,9 +47,9 @@ namespace SurviveI95.Game
         public float SunAzimuth { get; private set; }
         public float Night { get; private set; } // 0 day, 1 full night
 
-        Light sun; Material sky; ColorAdjustments grade; PlayerCar car;
+        Light sun; Material sky; ColorAdjustments grade; Bloom bloom; float bloomDay; PlayerCar car;
         static readonly float[] Starts = { 0f, 190f, 225f, 380f }; // F7: 3:40 PM, 6:50 PM, 7:25 PM, 10:00 PM
-        int startPick; float refreshedAt = 999f, refreshTime = -99f;
+        int startPick; float refreshedAt = 999f, refreshTime = -99f, rainAt;
 
         void Start()
         {
@@ -60,7 +60,7 @@ namespace SurviveI95.Game
             sky = new Material(skyShader);
             RenderSettings.skybox = sky;
             var vol = FindAnyObjectByType<Volume>();
-            if (vol != null && vol.profile != null) vol.profile.TryGet(out grade); // the runtime copy, so the saved look isn't touched
+            if (vol != null && vol.profile != null) { vol.profile.TryGet(out grade); if (vol.profile.TryGet(out bloom)) bloomDay = bloom.intensity.value; } // the runtime copy, so the saved look isn't touched
             BuildLampGlow();
             BuildLampLights();
             FindWindows();
@@ -82,7 +82,7 @@ namespace SurviveI95.Game
             ApplySky(el, az);
             ApplyLight(el, az);
             // Reflections and the light in shade come from a copy of the sky Unity keeps; refresh it as the light changes.
-            if (Mathf.Abs(el - refreshedAt) > .7f || Time.time - refreshTime > 20f) { DynamicGI.UpdateEnvironment(); refreshedAt = el; refreshTime = Time.time; }
+            if (Mathf.Abs(el - refreshedAt) > .7f || Time.time - refreshTime > 20f || Mathf.Abs(Weather.Rain - rainAt) > .12f) { DynamicGI.UpdateEnvironment(); refreshedAt = el; refreshTime = Time.time; rainAt = Weather.Rain; }
             RenderSettings.reflectionIntensity = Mathf.Lerp(1f, .35f, Night);
             UpdateLamps();
             UpdateWindows();
@@ -90,7 +90,7 @@ namespace SurviveI95.Game
 
         // ---------------------------------------------------------------- lit windows
 
-        readonly System.Collections.Generic.List<Material> windows = new System.Collections.Generic.List<Material>();
+        readonly System.Collections.Generic.List<(Material m, float gain, bool sleeps)> windows = new System.Collections.Generic.List<(Material, float, bool)>();
         float windowsShown = -1f;
 
         // Every wall with a night picture (rooms lit behind about 4 in 10 windows) gets a copy of its material to brighten.
@@ -104,8 +104,8 @@ namespace SurviveI95.Game
                 {
                     var m = mats[i];
                     if (m == null || !m.IsKeywordEnabled("_EMISSION") || !m.HasProperty("_EmissionMap") || m.GetTexture("_EmissionMap") == null) continue;
-                    var tex = m.GetTexture("_EmissionMap"); if (!tex.name.EndsWith("Glow")) continue;
-                    if (!copies.TryGetValue(m, out var copy)) { copy = new Material(m); copies[m] = copy; windows.Add(copy); }
+                    var tex = m.GetTexture("_EmissionMap"); bool ad = m.name.StartsWith("AdFace"), shop = tex.name.StartsWith("Shop"); if (!ad && !tex.name.EndsWith("Glow")) continue;
+                    if (!copies.TryGetValue(m, out var copy)) { copy = new Material(m); copies[m] = copy; windows.Add((copy, shop ? 6f : ad ? 1.1f : 1f, !shop && !ad)); } // neon and lit billboards are far brighter than a room, and stay on
                     mats[i] = copy; changed = true;
                 }
                 if (changed) r.sharedMaterials = mats;
@@ -117,11 +117,11 @@ namespace SurviveI95.Game
             // People come home at dusk; by late night most have gone to bed (fewer lit, and dimmer, after about 11 PM).
             float hour = Mathf.Repeat(Minutes / 60f, 24f);
             float late = hour >= 23f ? Mathf.InverseLerp(23f, 26f, hour) : hour < 5f ? Mathf.InverseLerp(-1f, 2f, hour) : 0f;
-            float k = Mathf.InverseLerp(3f, -6f, SunElevation) * Mathf.Lerp(.5f, .22f, late);
+            // Rain clouds bring the lights on early.
+            float dark = Mathf.Max(Mathf.InverseLerp(3f, -6f, SunElevation), Weather.Rain * .55f), k = dark * Mathf.Lerp(.5f, .22f, late);
             if (Mathf.Abs(k - windowsShown) < .01f) return;
             windowsShown = k;
-            var c = new Color(k, k, k, 1f);
-            foreach (var m in windows) m.SetColor("_EmissionColor", c);
+            foreach (var (m, gain, sleeps) in windows) { float g = (sleeps ? k : dark * .5f) * gain; m.SetColor("_EmissionColor", new Color(g, g, g, 1f)); }
         }
 
         public static string Clock(float m)
@@ -168,6 +168,10 @@ namespace SurviveI95.Game
             // Light in shade and the haze: the photos' own measured colors, as for the day look.
             var horizon = Color.Lerp(a.horizon * a.exposure, b.horizon * b.exposure, t);
             var overhead = Color.Lerp(a.overhead * a.exposure, b.overhead * b.exposure, t);
+            // Under a rain cloud everything goes gray and about half as bright, and the sky is one soft lamp.
+            float cover = Mathf.SmoothStep(0f, 1f, Weather.Rain * 1.7f); float dull = (horizon.r + horizon.g + horizon.b + overhead.r + overhead.g + overhead.b) / 6f;
+            var gray = new Color(.93f, .98f, 1.06f) * (dull * .62f); sky.SetFloat("_Cover", cover * .96f); sky.SetVector("_Gray", gray);
+            horizon = Color.Lerp(horizon, gray, cover); overhead = Color.Lerp(overhead, gray * 1.1f, cover);
             // A city's night sky glows from its own lights, warm near the horizon: Miami's is orange-pink, never green.
             float glowAmount = Mathf.InverseLerp(-2f, -12f, el);
             horizon = Color.Lerp(horizon, CityGlow, glowAmount * .85f);
@@ -205,9 +209,11 @@ namespace SurviveI95.Game
                 sun.intensity = .08f * moon;
                 sun.color = new Color(.62f, .72f, 1f);
             }
+            sun.intensity *= Mathf.Lerp(1f, .07f, Mathf.Clamp01(Weather.Rain * 1.7f)); // behind the cloud
             sun.transform.rotation = Quaternion.LookRotation(-dir.normalized);
             // The eye adapts: night is brighter to the eye than to a camera.
             if (grade != null) grade.postExposure.value = postExposure + Night * 1.1f;
+            if (bloom != null) bloom.intensity.value = bloomDay * Mathf.Lerp(1f, 1.5f, Mathf.Max(Night, Weather.Rain * .5f)); // lights spill more in the dark and in wet air
         }
 
         // ---------------------------------------------------------------- the median lamps
@@ -258,7 +264,7 @@ namespace SurviveI95.Game
         void UpdateLamps()
         {
             // Photocells switch the lamps on a little before sunset and off after sunrise.
-            float on = Mathf.InverseLerp(4f, 0f, SunElevation);
+            float on = Mathf.Max(Mathf.InverseLerp(4f, 0f, SunElevation), Mathf.InverseLerp(.45f, .8f, Weather.Rain) * Mathf.InverseLerp(30f, 12f, SunElevation)); // and in a dark storm late in the day
             LampsOn = on;
             if (glow != null)
             {

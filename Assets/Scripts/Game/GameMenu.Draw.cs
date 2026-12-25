@@ -327,10 +327,10 @@ namespace SurviveI95.Game
                 bool on = i == pauseItem; float y = 400f + i * 104f, w = Wide(names[i], 72f) + 90f; int me = i; Spot(960f - w / 2f, y, w, 92f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
                 if (on) Box(960f - w / 2f, y, w, 92f, Orange, 5f); Say(names[i], 0f, y + 2f, 1920f, 72f, on ? Ink : White, 0, false, false, on ? 0f : 3f);
             }
-            string[] set = { "RADIO WORDS ON SCREEN:  " + new[] { "OFF", "TRAFFIC NEWS", "EVERYTHING" }[CarRadio.Captions], "MY MUSIC:  " + (CarRadio.StreamSafe ? "HIDDEN, SAFE FOR STREAMING" : "ON THE DIAL") };
-            for (int i = 0; i < 2; i++)
+            string[] set = { "RADIO WORDS ON SCREEN:  " + new[] { "OFF", "TRAFFIC NEWS", "EVERYTHING" }[CarRadio.Captions], "MY MUSIC:  " + (CarRadio.StreamSafe ? "HIDDEN, SAFE FOR STREAMING" : "ON THE DIAL"), "GRAPHICS:  " + GfxQuality.Names[GfxQuality.Level] };
+            for (int i = 0; i < 3; i++)
             {
-                bool on = pauseItem == i + 4; float y = 826f + i * 62f, w = Wide(set[i], 36f) + 60f; int me = i + 4; Spot(960f - w / 2f, y, w, 54f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
+                bool on = pauseItem == i + 4; float y = 812f + i * 58f, w = Wide(set[i], 36f) + 60f; int me = i + 4; Spot(960f - w / 2f, y, w, 54f, click => { if (pauseItem != me) { pauseItem = me; Moved(); } if (click) Pick(); });
                 if (on) Box(960f - w / 2f, y, w, 54f, Orange, 4f); Say(set[i], 0f, y + 4f, 1920f, 36f, on ? Ink : White, 0, false, false, on ? 0f : 2f);
             }
             Help("UP / DOWN  CHOOSE        ENTER  SELECT        ESC  KEEP DRIVING");

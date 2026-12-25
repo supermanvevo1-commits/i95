@@ -49,8 +49,37 @@ namespace SurviveI95.EditorTools
                 int ya = Mathf.Max(0, Mathf.RoundToInt(y0)), yb = Mathf.Min(H, Mathf.RoundToInt(y1));
                 for (int y = ya; y < yb; y++) for (int x = Mathf.RoundToInt(x0); x < Mathf.RoundToInt(x1); x++) glow[y * W + ((x % W) + W) % W] = c;
             }
+            /// <summary>Lights what is painted here in its own color, leaving anything the color of the wall dark: signs and neon letters.</summary>
+            public void Neon(float x0, float y0, float x1, float y1, Color wall, float k)
+            {
+                if (glow == null) Glow(0, 0, 0, 0, Color.black);
+                int ya = Mathf.Max(0, Mathf.RoundToInt(y0)), yb = Mathf.Min(H, Mathf.RoundToInt(y1));
+                for (int y = ya; y < yb; y++) for (int x = Mathf.RoundToInt(x0); x < Mathf.RoundToInt(x1); x++)
+                {
+                    int i = y * W + ((x % W) + W) % W; var c = px[i]; if (Mathf.Abs(c.r - wall.r) + Mathf.Abs(c.g - wall.g) + Mathf.Abs(c.b - wall.b) < .45f) continue;
+                    float top = Mathf.Max(.02f, c.maxColorComponent); c = c / top; c *= c; glow[i] = c * (k * Mathf.Lerp(.55f, 1f, top)); // purer than paint, as a lit tube is
+                }
+            }
+            /// <summary>How far each spot stands out from the wall (m, in is negative) and how smooth it is (0-1): the bumps and the shine
+            /// that go with the picture. Made only if something sets them.</summary>
+            public float[] high, shine;
+            /// <summary>Pixels per meter, for the slopes of the bumps.</summary>
+            public float PerMeter = 80f;
+            public void Relief(float x0, float y0, float x1, float y1, float h, float s)
+            {
+                if (high == null) { high = new float[W * H]; shine = new float[W * H]; for (int i = 0; i < shine.Length; i++) shine[i] = .12f; }
+                int ya = Mathf.Max(0, Mathf.RoundToInt(y0)), yb = Mathf.Min(H, Mathf.RoundToInt(y1));
+                for (int y = ya; y < yb; y++) for (int x = Mathf.RoundToInt(x0); x < Mathf.RoundToInt(x1); x++) { int i = y * W + ((x % W) + W) % W; high[i] = h; shine[i] = s; }
+            }
+            /// <summary>Tips a pane of glass a few thousandths, by its place, so its reflection differs from its neighbor's.</summary>
+            public void Lean(float x0, float y0, float x1, float y1, int seed)
+            {
+                int xa = Mathf.RoundToInt(x0), ya = Mathf.RoundToInt(y0); float ax = (Hash(xa, ya, seed + 61) - .5f) * .02f, ay = (Hash(xa, ya, seed + 62) - .5f) * .02f;
+                for (int y = Mathf.Max(0, ya); y < Mathf.Min(H, y1); y++) for (int x = xa; x < x1; x++) high[y * W + ((x % W) + W) % W] += ((x - xa) * ax + (y - ya) * ay) / PerMeter;
+            }
             public Texture2D Save(string name)
             {
+                if (high != null) SurfaceMaps.Bake(name, W, H, high, shine, PerMeter);
                 var tex = new Texture2D(W, H, TextureFormat.RGBA32, true);
                 for (int i = 0; i < px.Length; i++) px[i].a = 1f;
                 tex.SetPixels(px); tex.Apply();
@@ -154,11 +183,12 @@ namespace SurviveI95.EditorTools
         {
             cv.Mul(x - m * .06f, y - m * .9f, x + w + m * .06f, y, .93f); // stain under the sill
             cv.Rect(x - m * .07f, y - m * .07f, x + w + m * .07f, y + h + m * .07f, frame);
+            cv.PerMeter = m; cv.Relief(x - m * .07f, y - m * .07f, x + w + m * .07f, y + h + m * .07f, .03f, .4f); cv.Relief(x, y, x + w, y + h, shutter ? .02f : -.05f, shutter ? .35f : .92f);
             if (shutter)
             {
                 // Accordion hurricane shutters, closed.
                 var sc = new Color(.82f, .8f, .74f);
-                for (float sx = x; sx < x + w; sx += m * .1f) { cv.Rect(sx, y, sx + m * .05f, y + h, sc); cv.Rect(sx + m * .05f, y, sx + m * .1f, y + h, sc * .86f); }
+                for (float sx = x; sx < x + w; sx += m * .1f) { cv.Rect(sx, y, sx + m * .05f, y + h, sc); cv.Rect(sx + m * .05f, y, sx + m * .1f, y + h, sc * .86f); cv.Relief(sx, y, sx + m * .05f, y + h, .05f, .35f); }
                 return;
             }
             for (int yy = Mathf.RoundToInt(y); yy < Mathf.RoundToInt(y + h); yy++)
@@ -169,7 +199,8 @@ namespace SurviveI95.EditorTools
             }
             RoomLight(cv, x, y, w, h, 4242);
             cv.Rect(x, y + h * .48f, x + w, y + h * .48f + m * .05f, frame); // the meeting rail
-            if (bars) for (float bx = x + m * .08f; bx < x + w; bx += m * .13f) cv.Rect(bx, y, bx + m * .025f, y + h, new Color(.08f, .08f, .08f));
+            cv.Relief(x, y + h * .48f, x + w, y + h * .48f + m * .05f, .01f, .4f);
+            if (bars) for (float bx = x + m * .08f; bx < x + w; bx += m * .13f) { cv.Rect(bx, y, bx + m * .025f, y + h, new Color(.08f, .08f, .08f)); cv.Relief(bx, y, bx + m * .025f, y + h, .06f, .4f); }
             if (bars) { cv.Rect(x, y + m * .1f, x + w, y + m * .13f, new Color(.08f, .08f, .08f)); cv.Rect(x, y + h - m * .13f, x + w, y + h - m * .1f, new Color(.08f, .08f, .08f)); }
         }
 
@@ -205,15 +236,15 @@ namespace SurviveI95.EditorTools
                     else if (pick < .74)
                     {
                         w = m * 1f; var door = new[] { new Color(.45f, .3f, .2f), new Color(.15f, .4f, .42f), new Color(.6f, .15f, .12f), new Color(.92f, .92f, .9f) }[r.Next(4)];
-                        cv.Rect(x - m * .08f, y0, x + w + m * .08f, y0 + m * 2.2f, frame); cv.Rect(x, y0, x + w, y0 + m * 2.12f, door);
+                        cv.Rect(x - m * .08f, y0, x + w + m * .08f, y0 + m * 2.2f, frame); cv.Rect(x, y0, x + w, y0 + m * 2.12f, door); cv.PerMeter = m; cv.Relief(x - m * .08f, y0, x + w + m * .08f, y0 + m * 2.2f, .03f, .35f); cv.Relief(x, y0, x + w, y0 + m * 2.12f, -.05f, .42f);
                         cv.Rect(x + w * .15f, y0 + m * 1.6f, x + w * .85f, y0 + m * 1.95f, new Color(.2f, .25f, .3f));
                         cv.Rect(x + w + m * .25f, y0 + m * 1.7f, x + w + m * .4f, y0 + m * 1.95f, new Color(.2f, .2f, .18f));
                     }
                     else if (pick < .86)
                     {
                         w = m * 2.75f; var gd = new Color(.93f, .92f, .88f);
-                        cv.Rect(x, y0, x + w, y0 + m * 2.25f, gd);
-                        for (float gy = y0 + m * .53f; gy < y0 + m * 2.2f; gy += m * .54f) cv.Rect(x, gy, x + w, gy + m * .05f, gd * .78f);
+                        cv.Rect(x, y0, x + w, y0 + m * 2.25f, gd); cv.PerMeter = m; cv.Relief(x, y0, x + w, y0 + m * 2.25f, -.08f, .38f);
+                        for (float gy = y0 + m * .53f; gy < y0 + m * 2.2f; gy += m * .54f) { cv.Rect(x, gy, x + w, gy + m * .05f, gd * .78f); cv.Relief(x, gy, x + w, gy + m * .05f, -.11f, .2f); }
                         cv.Mul(x, y0 + m * 2.05f, x + w, y0 + m * 2.25f, .8f);
                     }
                     else
@@ -240,7 +271,7 @@ namespace SurviveI95.EditorTools
                 var wall = StuccoColors[(row + 3) % StuccoColors.Length];
                 Stucco(cv, y0, y0 + RH, wall, row + 60);
                 var trim = row % 2 == 0 ? new Color(.95f, .95f, .93f) : wall * .82f;
-                cv.Rect(0, y0, W, y0 + m * .18f, trim);
+                cv.Rect(0, y0, W, y0 + m * .18f, trim); cv.PerMeter = m; cv.Relief(0, y0, W, y0 + m * .18f, .05f, .16f);
                 bool balconies = row % 4 >= 2;
                 float bay = m * 3.2f;
                 for (float x = m * .5f; x + bay <= W; x += bay)
@@ -251,8 +282,8 @@ namespace SurviveI95.EditorTools
                         cv.Rect(bx, y0 + m * .18f, bx + bw, y0 + m * 2.4f, new Color(.2f, .23f, .26f));
                         Window(cv, bx + m * .15f, y0 + m * .2f, bw - m * .3f, m * 2.1f, m, r, false, false, new Color(.8f, .8f, .78f));
                         cv.Mul(bx, y0 + m * .18f, bx + bw, y0 + m * 1.2f, .75f);
-                        for (float rx = bx; rx < bx + bw; rx += m * .12f) cv.Rect(rx, y0 + m * .2f, rx + m * .03f, y0 + m * 1.15f, new Color(.93f, .93f, .9f));
-                        cv.Rect(bx, y0 + m * 1.1f, bx + bw, y0 + m * 1.18f, new Color(.95f, .95f, .93f));
+                        for (float rx = bx; rx < bx + bw; rx += m * .12f) { cv.Rect(rx, y0 + m * .2f, rx + m * .03f, y0 + m * 1.15f, new Color(.93f, .93f, .9f)); cv.Relief(rx, y0 + m * .2f, rx + m * .03f, y0 + m * 1.15f, .06f, .35f); }
+                        cv.Rect(bx, y0 + m * 1.1f, bx + bw, y0 + m * 1.18f, new Color(.95f, .95f, .93f)); cv.Relief(bx, y0 + m * 1.1f, bx + bw, y0 + m * 1.18f, .08f, .35f);
                         continue;
                     }
                     bool shut = r.NextDouble() < .08;
@@ -261,7 +292,7 @@ namespace SurviveI95.EditorTools
                     if (r.NextDouble() < .45)
                     {
                         float ax = x + (r.NextDouble() < .5 ? m * .55f : m * 1.85f);
-                        cv.Rect(ax, y0 + m * .45f, ax + m * .7f, y0 + m * .85f, new Color(.78f, .78f, .74f));
+                        cv.Rect(ax, y0 + m * .45f, ax + m * .7f, y0 + m * .85f, new Color(.78f, .78f, .74f)); cv.Relief(ax, y0 + m * .45f, ax + m * .7f, y0 + m * .85f, .14f, .3f);
                         for (float gx = ax + m * .05f; gx < ax + m * .65f; gx += m * .07f) cv.Rect(gx, y0 + m * .5f, gx + m * .03f, y0 + m * .8f, new Color(.5f, .5f, .48f));
                         cv.Mul(ax + m * .3f, y0 + m * .1f, ax + m * .38f, y0 + m * .45f, .82f); // drip stain
                     }
@@ -296,13 +327,14 @@ namespace SurviveI95.EditorTools
                 int y0 = set * RH;
                 Stucco(cv, y0, y0 + RH, wall, set + 80);
                 var trim = new[] { new Color(.32f, .45f, .5f), new Color(.55f, .25f, .2f), new Color(.25f, .3f, .4f), new Color(.85f, .85f, .82f) }[set];
-                cv.Rect(0, y0 + m * 5.25f, W, y0 + m * 5.6f, trim); // the cornice
+                cv.Rect(0, y0 + m * 5.25f, W, y0 + m * 5.6f, trim); cv.PerMeter = m; cv.Relief(0, y0 + m * 5.25f, W, y0 + m * 5.6f, .12f, .25f); // the cornice
                 cv.Mul(0, y0 + m * 3.05f, W, y0 + m * 3.4f, .7f); // the canopy's shadow line
                 var mull = set % 2 == 0 ? new Color(.72f, .73f, .72f) : new Color(.3f, .24f, .18f);
                 for (int u = 0; u < 7; u++)
                 {
                     float x0 = u * m * ShopUnit, x1 = x0 + m * ShopUnit;
                     cv.Rect(x0, y0, x0 + m * .35f, y0 + m * 5.25f, wall * .93f); // pilaster between shops
+                    cv.PerMeter = m; cv.Relief(x0, y0, x0 + m * .35f, y0 + m * 5.25f, .08f, .14f);
                     float gx0 = x0 + m * .5f, gx1 = x1 - m * .15f;
                     // Storefront glass with posters and a door.
                     for (int yy = Mathf.RoundToInt(y0 + m * .45f); yy < y0 + m * 3f; yy++)
@@ -311,7 +343,8 @@ namespace SurviveI95.EditorTools
                         cv.Rect(gx0, yy, gx1, yy + 1, Color.Lerp(new Color(.1f, .12f, .14f), new Color(.38f, .44f, .5f), k * k));
                     }
                     cv.Rect(gx0, y0, gx1, y0 + m * .45f, mull * .9f); // kick plate
-                    for (float mx = gx0; mx <= gx1; mx += (gx1 - gx0) / 4f) cv.Rect(mx - m * .04f, y0, mx + m * .04f, y0 + m * 3f, mull);
+                    cv.Relief(gx0, y0, gx1, y0 + m * 3f, -.08f, .94f); cv.Relief(gx0, y0, gx1, y0 + m * .45f, -.02f, .5f);
+                    for (float mx = gx0; mx <= gx1; mx += (gx1 - gx0) / 4f) { cv.Rect(mx - m * .04f, y0, mx + m * .04f, y0 + m * 3f, mull); cv.Relief(mx - m * .04f, y0, mx + m * .04f, y0 + m * 3f, .02f, .55f); }
                     cv.Rect(gx0, y0 + m * 2.95f, gx1, y0 + m * 3.05f, mull);
                     float door = gx0 + (gx1 - gx0) * (r.NextDouble() < .5 ? .25f : .5f);
                     cv.Rect(door + m * .05f, y0 + m * .05f, door + (gx1 - gx0) / 4f - m * .05f, y0 + m * 2.2f, new Color(.08f, .09f, .1f));
@@ -341,9 +374,10 @@ namespace SurviveI95.EditorTools
                         var back = signBacks[(set * 2 + u) % signBacks.Length];
                         var ink = back.grayscale > .6f ? new Color(.7f, .08f, .08f) : Color.white;
                         if (back.r > .9f && back.g > .8f && back.b < .4f) ink = new Color(.1f, .1f, .12f);
-                        cv.Rect(sx0, sy0, sx1, sy1, back);
+                        cv.Rect(sx0, sy0, sx1, sy1, back); cv.Relief(sx0, sy0, sx1, sy1, .12f, .6f);
                         cv.Frame(sx0, sy0, sx1, sy1, m * .05f, back * .7f);
                         Letter(cv, g, word, (sx0 + sx1) / 2f, (sy0 + sy1) / 2f, m * .6f, sx1 - sx0 - m * .5f, ink);
+                        cv.Neon(sx0, sy0, sx1, sy1, new Color(9f, 9f, 9f), .5f); // a box lit from inside
                     }
                     else
                     {
@@ -351,6 +385,14 @@ namespace SurviveI95.EditorTools
                         var ink = new[] { new Color(.75f, .08f, .08f), new Color(.08f, .2f, .55f), new Color(.1f, .1f, .1f), new Color(.05f, .45f, .35f) }[(set + u) % 4];
                         Letter(cv, g, word, (sx0 + sx1) / 2f + m * .05f, (sy0 + sy1) / 2f - m * .06f, m * .7f, sx1 - sx0, wall * .65f);
                         Letter(cv, g, word, (sx0 + sx1) / 2f, (sy0 + sy1) / 2f, m * .7f, sx1 - sx0, ink);
+                        cv.Neon(sx0 - m * .2f, sy0, sx1 + m * .2f, sy1, wall, 1f); // lit letters
+                    }
+                    // The shop's own lights through the glass, and a neon OPEN-red strip along the top of some windows.
+                    if (Hash(set, u, 77) < .8f)
+                    {
+                        var room = Hash(set, u, 78) < .5f ? new Color(1f, .84f, .62f) : new Color(.86f, .94f, 1f);
+                        for (int q = 0; q < 4; q++) cv.Glow(gx0 + (gx1 - gx0) * q / 4f + m * .05f, y0 + m * .47f, gx0 + (gx1 - gx0) * (q + 1) / 4f - m * .05f, y0 + m * 2.9f, room * .15f);
+                        if (Hash(set, u, 79) < .5f) cv.Glow(gx0 + m * .1f, y0 + m * 2.78f, gx1 - m * .1f, y0 + m * 2.84f, Color.HSVToRGB(new[] { .98f, .52f, .85f, .33f }[(set + u) % 4], .92f, 1f));
                     }
                 }
                 // Back: same stucco, steel service doors, meters and a few stains.
@@ -381,15 +423,15 @@ namespace SurviveI95.EditorTools
                 var r = new System.Random(1100 + row); int y0 = row * RH; int c = row % 4; bool docks = row >= 4;
                 Stucco(cv, y0, y0 + RH, paints[c], row + 120);
                 if (row % 2 == 0) cv.Rect(0, y0 + m * 6.9f, W, y0 + m * 7.3f, stripes[c]);
-                for (float x = 0; x < W; x += m * 7.6f) { cv.Rect(x, y0, x + m * .05f, y0 + RH, paints[c] * .7f); cv.Mul(x + m * .05f, y0, x + m * .12f, y0 + RH, 1.06f); }
+                for (float x = 0; x < W; x += m * 7.6f) { cv.PerMeter = m; cv.Relief(x, y0, x + m * .08f, y0 + RH, -.04f, .1f); cv.Rect(x, y0, x + m * .05f, y0 + RH, paints[c] * .7f); cv.Mul(x + m * .05f, y0, x + m * .12f, y0 + RH, 1.06f); }
                 cv.Mul(0, y0, W, y0 + m * .3f, .82f);
                 for (float x = 0; x < W; x += m * 7.6f)
                 {
                     if (docks)
                     {
                         float dx = x + m * 1.9f;
-                        cv.Rect(dx, y0 + m * 1.2f, dx + m * 3.7f, y0 + m * 5.5f, new Color(.72f, .73f, .72f));
-                        for (float gy = y0 + m * 1.2f; gy < y0 + m * 5.5f; gy += m * .12f) cv.Rect(dx, gy, dx + m * 3.7f, gy + m * .03f, new Color(.6f, .61f, .6f));
+                        cv.Rect(dx, y0 + m * 1.2f, dx + m * 3.7f, y0 + m * 5.5f, new Color(.72f, .73f, .72f)); cv.Relief(dx, y0 + m * 1.2f, dx + m * 3.7f, y0 + m * 5.5f, -.1f, .45f);
+                        for (float gy = y0 + m * 1.2f; gy < y0 + m * 5.5f; gy += m * .12f) { cv.Rect(dx, gy, dx + m * 3.7f, gy + m * .03f, new Color(.6f, .61f, .6f)); cv.Relief(dx, gy, dx + m * 3.7f, gy + m * .04f, -.115f, .3f); }
                         cv.Rect(dx - m * .3f, y0 + m * .9f, dx, y0 + m * 1.6f, new Color(.08f, .08f, .08f));
                         cv.Rect(dx + m * 3.7f, y0 + m * .9f, dx + m * 4f, y0 + m * 1.6f, new Color(.08f, .08f, .08f));
                         cv.Mul(dx - m * .5f, y0, dx + m * 4.2f, y0 + m * 1.2f, .78f);
@@ -462,6 +504,7 @@ namespace SurviveI95.EditorTools
                 var baseC = new Color(.36f, .33f, .3f) * (.85f + Hash(t, course, 17) * .3f);
                 float shade = fy < .12f ? .55f : 1f;
                 if (((x + off) % tab) < 2f) shade *= .7f;
+                cv.PerMeter = S / 2f; cv.Relief(x, y, x + 1, y + 1, (1f - fy) * .008f + (((x + off) % tab) < 2f ? -.004f : 0f) + Hash(x, y, 18) * .001f, .06f);
                 cv.px[y * S + x] = Grain(baseC * shade, x, y, 15, .2f);
             }
             Mildew(cv, 19, .5f);

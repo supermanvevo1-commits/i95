@@ -113,7 +113,7 @@ namespace SurviveI95.Game
             var root = new GameObject("CarBody").transform;
             root.SetParent(transform, false);
             bodyParts.Add(root.gameObject);
-            var inst = Instantiate(prefab, root); inst.name = "Model_" + bodyFor;
+            var inst = Instantiate(prefab, root); inst.name = "Model_" + bodyFor; SurfaceKit.DressCar(inst.transform);
             inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
             model = root;
 

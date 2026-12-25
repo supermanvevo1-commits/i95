@@ -354,8 +354,27 @@ namespace SurviveI95.EditorTools
             return mt;
         }
 
+        // The towers: name, wall, glass, which kind of front, seed, shine.
+        static readonly (string name, Color wall, Color glass, int kind, int seed, float smooth)[] Towers =
+        {
+            ("FacadeGlassBlue", new Color(.3f, .37f, .44f), new Color(.16f, .28f, .4f), 0, 1, .8f),
+            ("FacadeGlassGreen", new Color(.32f, .4f, .4f), new Color(.17f, .33f, .35f), 0, 2, .8f),
+            ("FacadeGlassDark", new Color(.2f, .22f, .26f), new Color(.1f, .13f, .18f), 0, 3, .85f),
+            ("FacadeBandWhite", new Color(.84f, .84f, .8f), new Color(.2f, .3f, .4f), 2, 4, .45f),
+            ("FacadeBandTan", new Color(.72f, .66f, .56f), new Color(.17f, .23f, .3f), 2, 5, .35f),
+            ("FacadeCondo", new Color(.88f, .86f, .79f), new Color(.2f, .27f, .35f), 1, 6, .3f),
+        };
+
+        /// <summary>Repaints the walls' pictures (they come out the same) for the bumps and shine recorded along the way.</summary>
+        internal static void PaintWalls()
+        {
+            MakeHouseAtlas(); MakeAptAtlas(); MakeShopAtlas(); MakeWareAtlas(); MakeShingle();
+            foreach (var t in Towers) PaintFacade(t.name, t.wall, t.glass, t.kind, t.seed);
+        }
+
         static Material[] CityMaterials()
         {
+            Material Tower(int i) => Facade(Towers[i].name, Towers[i].wall, Towers[i].glass, Towers[i].kind, Towers[i].seed, Towers[i].smooth);
             var plaster = DetailFromPhoto("grey_plaster", "PlasterDetail", .9f);
             var concrete = DetailFromPhoto("concrete_wall_004", "ConcreteDetail", 1.2f);
             // Each atlas is laid out so one texture repeat is the same size across and up, so the detail stays square.
@@ -373,12 +392,7 @@ namespace SurviveI95.EditorTools
             {
                 Atlas("HouseWalls", MakeHouseAtlas(), HouseTexW, plaster, "grey_plaster", 2.5f), Atlas("AptWalls", MakeAptAtlas(), AptTexW, plaster, "grey_plaster", 2.5f),
                 Atlas("ShopWalls", MakeShopAtlas(), ShopTexW, plaster, "grey_plaster", 2.5f), Atlas("WareWalls", MakeWareAtlas(), WareTexW, concrete, "concrete_wall_004", 3.5f),
-                Facade("FacadeGlassBlue", new Color(.3f, .37f, .44f), new Color(.16f, .28f, .4f), 0, 1, .8f),
-                Facade("FacadeGlassGreen", new Color(.32f, .4f, .4f), new Color(.17f, .33f, .35f), 0, 2, .8f),
-                Facade("FacadeGlassDark", new Color(.2f, .22f, .26f), new Color(.1f, .13f, .18f), 0, 3, .85f),
-                Facade("FacadeBandWhite", new Color(.84f, .84f, .8f), new Color(.2f, .3f, .4f), 2, 4, .45f),
-                Facade("FacadeBandTan", new Color(.72f, .66f, .56f), new Color(.17f, .23f, .3f), 2, 5, .35f),
-                Facade("FacadeCondo", new Color(.88f, .86f, .79f), new Color(.2f, .27f, .35f), 1, 6, .3f),
+                Tower(0), Tower(1), Tower(2), Tower(3), Tower(4), Tower(5),
                 // Clay barrel tile, the old-Florida Spanish roof; flat concrete tile, toned grey-brown and darker for Florida's mildew.
                 PhotoRoof("RoofBarrel", "clay_roof_tiles_02", 4.4f, new Color(.8f, .72f, .68f), null, 2.2f) ?? Roof("RoofBarrel", MakeBarrelTile(), .15f),
                 PhotoRoof("RoofFlat", "grey_roof_tiles", 4.8f, new Color(.92f, .9f, .88f), null) ?? Roof("RoofFlat", MakeFlatTile(), .1f), Roof("RoofShingle", MakeShingle(), .08f), Roof("RoofWhite", MakeMembrane(), .12f),

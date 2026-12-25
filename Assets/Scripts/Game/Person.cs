@@ -52,7 +52,7 @@ namespace SurviveI95.Game
         {
             var prefab = Resources.Load<GameObject>("People/" + id); if (prefab == null) return null;
             var root = new GameObject("Person_" + id); root.transform.SetParent(parent, false);
-            var g = Instantiate(prefab, root.transform); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.identity;
+            var g = Instantiate(prefab, root.transform); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.identity; SurfaceKit.DressPerson(g.transform);
             var p = root.AddComponent<Person>(); p.Id = id; p.Bind(); p.Clothes = Outfit.On(p); return p;
         }
 

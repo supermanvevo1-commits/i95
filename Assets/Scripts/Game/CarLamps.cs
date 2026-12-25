@@ -13,8 +13,8 @@ namespace SurviveI95.Game
     public class CarLamps
     {
         // Lamp colors in HDR: above 1 they catch the bloom, so a lit lamp reads as a light in daylight, not paint.
-        public static readonly Color Red = new Color(1f, .01f, .015f) * 1.1f, DimRed = new Color(1f, .05f, .04f) * .7f;
-        public static readonly Color Amber = new Color(1f, .3f, 0f) * 1.8f, White = new Color(.92f, .96f, 1f) * 2.4f, Headlight = new Color(.92f, .96f, 1f) * 8f; // LED white; a headlight is far brighter than a marker
+        public static readonly Color Red = new Color(1f, .008f, .012f) * 2.1f, DimRed = new Color(1f, .04f, .035f) * .9f;
+        public static readonly Color Amber = new Color(1f, .3f, 0f) * 3.4f, White = new Color(.92f, .96f, 1f) * 3f, Headlight = new Color(.92f, .96f, 1f) * 8f; // LED white; a headlight is far brighter than a marker
 
         class Half { public MeshRenderer r; public Material off, glow; public bool lit; public Color shown; }
         readonly List<Half> tailL = new List<Half>(), tailR = new List<Half>(), headL = new List<Half>(), headR = new List<Half>(), cornerL = new List<Half>(), cornerR = new List<Half>(), signalL = new List<Half>(), signalR = new List<Half>();

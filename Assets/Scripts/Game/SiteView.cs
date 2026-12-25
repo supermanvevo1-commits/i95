@@ -27,6 +27,12 @@ namespace SurviveI95.Game
             {
                 var m = new Material(lit) { name = "Site_" + name }; m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
                 if (glow > 0f) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * glow); }
+                // The game's own surface: a little unevenness, and rain wets what's outside (the canopy keeps its own ground dry).
+                if (SurfaceKit.Surface != null)
+                {
+                    bool ground = name == "asphalt" || name == "concrete" || name == "yellow" || name == "white", inside = name == "tile" || name == "ceiling" || name.StartsWith("goods");
+                    m.shader = SurfaceKit.Surface; SurfaceKit.Grain(m, ground ? .1f : .006f, ground ? .5f : 1f, ground ? .1f : .05f, ground ? .1f : .04f); m.SetFloat("_Parallax", inside ? 0f : ground ? 1f : .4f); m.SetFloat("_DetailAlbedoMapScale", 0f);
+                }
                 return mats[name] = m;
             }
             M("asphalt", new Color(.225f, .222f, .215f), .1f); M("concrete", new Color(.55f, .54f, .51f), .15f); M("white", new Color(.85f, .85f, .82f)); M("yellow", new Color(.9f, .68f, .1f)); M("red", new Color(.75f, .1f, .08f));
@@ -98,7 +104,7 @@ namespace SurviveI95.Game
             foreach (var at in geo.Lamps)
             {
                 var l = new GameObject("LotLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                l.type = LightType.Spot; l.spotAngle = 130f; l.innerSpotAngle = 60f; l.range = 34f; l.intensity = 260f; l.color = new Color(1f, .93f, .8f); l.shadows = LightShadows.None; l.enabled = false; b.Lights.Add(l);
+                l.type = LightType.Spot; l.spotAngle = 130f; l.innerSpotAngle = 60f; l.range = 34f; l.intensity = 85f; l.color = new Color(1f, .93f, .8f); l.shadows = LightShadows.None; l.enabled = false; b.Lights.Add(l);
             }
             foreach (var at in geo.Indoors)
             {

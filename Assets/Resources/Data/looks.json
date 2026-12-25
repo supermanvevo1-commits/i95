@@ -18,9 +18,9 @@
       "saturation": 4,
       "temperature": 6,
       "tint": 0,
-      "bloomThreshold": 1.0,
-      "bloomIntensity": 0.25,
-      "bloomScatter": 0.65,
+      "bloomThreshold": 0.95,
+      "bloomIntensity": 0.5,
+      "bloomScatter": 0.7,
       "vignette": 0.16,
       "nightSkies": [0.37, 0.05, 0.006],
       "lampKelvin": 3000

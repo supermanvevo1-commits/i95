@@ -61,6 +61,7 @@ namespace SurviveI95.EditorTools
             car.Place(3000f);
 
             WriteObstacles();
+            SurfaceMaps.Paint(); Debug.Log("[Surfaces] " + SurfaceMaps.Dress());
             EditorSceneManager.SaveScene(scene, Gen + "/FloridaSlice.unity");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Gen + "/FloridaSlice.unity", true) };
             AssetDatabase.SaveAssets();
@@ -180,6 +181,7 @@ namespace SurviveI95.EditorTools
             }
             else return "ERROR unknown part " + part;
             placed.Clear();
+            Debug.Log("[Surfaces] " + SurfaceMaps.Dress());
             var scene = EditorSceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             return "rebuilt " + part;
@@ -785,9 +787,18 @@ namespace SurviveI95.EditorTools
         /// </summary>
         static Material Facade(string name, Color wall, Color glass, int kind, int seed, float smooth)
         {
+            var tex = PaintFacade(name, wall, glass, kind, seed);
+            var mat = Lit(name, Color.white, smooth);
+            mat.SetTexture("_BaseMap", tex);
+            NightWindows(mat, name);
+            return mat;
+        }
+
+        static Texture2D PaintFacade(string name, Color wall, Color glass, int kind, int seed)
+        {
             const int size = 1024, cells = 8, cw = size / cells;
             var rnd = new System.Random(seed);
-            var cv = new Canvas(size, size, wall);
+            var cv = new Canvas(size, size, wall); cv.PerMeter = cw / 3.5f;
             for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) cv.px[y * size + x] = Grain(wall, x, y, seed + 900, .06f);
             // Glass tinted by what it reflects: brighter sky at the top of each pane, big soft clouds drifting across.
             Color Pane(int x, int y, float top)
@@ -819,6 +830,8 @@ namespace SurviveI95.EditorTools
                             float top = (y - y0 - 22) / (float)(cw - 22);
                             cv.px[y * size + x] = blind > 0 && top > 1f - blind * .6f ? Color.Lerp(Pane(x, y, top), blindC, .55f) : Pane(x, y, top);
                         }
+                        // Every pane leans a hair its own way, as real curtain walls do, so reflections break from pane to pane.
+                        cv.Relief(x0, y0 + 22, x0 + cw, y0 + cw, 0f, .95f); cv.Lean(x0 + 4, y0 + 24, x0 + cw / 2 - 1, y0 + cw, seed); cv.Lean(x0 + cw / 2 + 2, y0 + 24, x0 + cw, y0 + cw, seed); cv.Relief(x0, y0, x0 + cw, y0 + 22, .02f, .8f); cv.Relief(x0, y0 + 20, x0 + cw, y0 + 24, .08f, .6f); cv.Relief(x0, y0, x0 + 4, y0 + cw, .1f, .6f); cv.Relief(x0 + cw / 2 - 1, y0 + 22, x0 + cw / 2 + 2, y0 + cw, .08f, .6f);
                         cv.Rect(x0, y0, x0 + cw, y0 + 22, Color.Lerp(glass, wall, .5f) * .7f);   // spandrel
                         cv.Rect(x0, y0 + 20, x0 + cw, y0 + 24, new Color(.62f, .64f, .66f));     // transom
                         cv.Rect(x0, y0, x0 + 4, y0 + cw, new Color(.62f, .64f, .66f));            // mullion
@@ -826,6 +839,7 @@ namespace SurviveI95.EditorTools
                         break;
                     case 1:
                         cv.Rect(x0, y0, x0 + cw, y0 + 14, new Color(.95f, .95f, .93f));           // slab edge
+                        cv.Relief(x0, y0, x0 + cw, y0 + 14, .25f, .15f); cv.Relief(x0 + 6, y0 + 14, x0 + cw - 6, y0 + cw - 6, -.1f, .92f); cv.Lean(x0 + 8, y0 + 54, x0 + cw / 2 - 2, y0 + cw - 8, seed); cv.Relief(x0, y0 + 14, x0 + cw, y0 + 50, .15f, .9f); cv.Relief(x0, y0 + 50, x0 + cw, y0 + 53, .2f, .5f);
                         for (int y = y0 + 14; y < y0 + cw - 6; y++) for (int x = x0 + 6; x < x0 + cw - 6; x++)
                         {
                             float top = (y - y0 - 14) / (float)(cw - 20);
@@ -843,21 +857,19 @@ namespace SurviveI95.EditorTools
                             float top = (y - y0 - 44) / 56f;
                             cv.px[y * size + x] = blind > 0 && top > 1f - blind * .7f ? Color.Lerp(Pane(x, y, top), blindC, .6f) : Pane(x, y, top);
                         }
-                        for (int mx = x0; mx < x0 + cw; mx += cw / 3) cv.Rect(mx, y0 + 44, mx + 3, y0 + 100, new Color(.5f, .52f, .55f));
+                        cv.Relief(x0, y0 + 44, x0 + cw, y0 + 100, -.12f, .93f);
+                        for (int mx = x0; mx < x0 + cw; mx += cw / 3) { cv.Lean(mx + 3, y0 + 45, mx + cw / 3, y0 + 99, seed); cv.Rect(mx, y0 + 44, mx + 3, y0 + 100, new Color(.5f, .52f, .55f)); cv.Relief(mx, y0 + 44, mx + 3, y0 + 100, -.04f, .55f); }
                         cv.Mul(x0, y0 + 38, x0 + cw, y0 + 44, .85f);
                         break;
                     default:
                         if (rnd.NextDouble() < .2) break;
                         for (int y = y0 + 38; y < y0 + 100; y++) for (int x = x0 + 40; x < x0 + 88; x++) cv.px[y * size + x] = Pane(x, y, (y - y0 - 38) / 62f);
                         cv.Frame(x0 + 38, y0 + 36, x0 + 90, y0 + 102, 3, new Color(.93f, .93f, .9f));
+                        cv.Relief(x0 + 38, y0 + 36, x0 + 90, y0 + 102, .03f, .3f); cv.Relief(x0 + 41, y0 + 39, x0 + 87, y0 + 99, -.08f, .92f);
                         break;
                 }
             }
-            var tex = cv.Save(name);
-            var mat = Lit(name, Color.white, smooth);
-            mat.SetTexture("_BaseMap", tex);
-            NightWindows(mat, name);
-            return mat;
+            return cv.Save(name);
         }
 
         /// <summary>Gives a wall material its night picture: emission off by day (DayNight turns it up after dark).</summary>

@@ -90,6 +90,9 @@ namespace SurviveI95.Game
             return m;
         }
 
+        /// <summary>Car paint: metal flakes under a clear coat (SurfaceKit).</summary>
+        static Material Paint(Color c) { var m = Surface(SurfaceKit.Surface ?? Find("Universal Render Pipeline/Lit"), c, .62f, .1f); if (SurfaceKit.Surface != null) SurfaceKit.Style(m, SurfaceKit.Kind.Paint); return m; }
+
         static Material Glow(Color c) { var m = new Material(Find("Universal Render Pipeline/Unlit")) { enableInstancing = true }; m.SetColor("_BaseColor", c); return m; }
 
         void MakeMaterials()
@@ -108,11 +111,11 @@ namespace SurviveI95.Game
             paintMaterials = new Material[Paints.Length][]; phoneMaterials = new Material[Paints.Length][];
             for (int i = 0; i < Paints.Length; i++)
             {
-                var paint = Surface(lit, Paints[i], .62f, .1f);
+                var paint = Paint(Paints[i]);
                 paintMaterials[i] = Set(paint, glass); phoneMaterials[i] = Set(paint, phoneGlass);
             }
-            trooper = Set(Surface(lit, new Color(.022f, .022f, .025f), .7f, .1f), glass); // the highway patrol's black (8.2)
-            var taxiPaint = Surface(lit, new Color(.85f, .55f, .03f), .62f, .1f);
+            trooper = Set(Paint(new Color(.022f, .022f, .025f)), glass); // the highway patrol's black (8.2)
+            var taxiPaint = Paint(new Color(.85f, .55f, .03f));
             taxi = Set(taxiPaint, glass); taxiPhone = Set(taxiPaint, phoneGlass);
             amber = Glow(CarLamps.Amber); red = Glow(CarLamps.Red); white = Glow(CarLamps.White); // the same lit colors as the player car
             tailGlow = Glow(CarLamps.DimRed); lowGlow = Glow(CarLamps.White * .8f); // lights on at night: tail lamps dimmer than the brake
@@ -464,7 +467,7 @@ namespace SurviveI95.Game
                 respRed = Surface(lit, new Color(.6f, .03f, .03f), .55f, .1f); respWhite = Surface(lit, new Color(.9f, .9f, .88f), .5f);
                 respBlack = Surface(lit, new Color(.03f, .03f, .035f), .6f, .1f); respTan = Surface(lit, new Color(.62f, .53f, .38f), .5f);
                 respYellow = Surface(lit, new Color(.9f, .7f, .05f), .45f); respChrome = Surface(lit, new Color(.7f, .7f, .72f), .7f, .8f);
-                flashRed = Glow(new Color(1f, .05f, .03f) * 3f); flashBlue = Glow(new Color(.1f, .25f, 1f) * 3f); flashAmber = Glow(CarLamps.Amber * 2f);
+                flashRed = Glow(new Color(1f, .04f, .025f) * 9f); flashBlue = Glow(new Color(.07f, .2f, 1f) * 11f); flashAmber = Glow(CarLamps.Amber * 2f);
             }
             float L = 5f, W = 2f, H = 1.8f; Material body = respBlack, cab = respTan, a = flashRed, b = flashBlue;
             switch (o.Kind)

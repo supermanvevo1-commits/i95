@@ -12,6 +12,8 @@ Shader "SurviveI95/SkyBlend"
         _ExpB ("Exposure B", Float) = 1
         _Blend ("Blend", Range(0, 1)) = 0
         _Glow ("City glow", Color) = (0, 0, 0, 0)
+        _Cover ("Rain cloud", Range(0, 1)) = 0
+        _Gray ("Rain cloud color", Color) = (.4, .42, .45, 1)
     }
     SubShader
     {
@@ -25,7 +27,7 @@ Shader "SurviveI95/SkyBlend"
             #include "UnityCG.cginc"
 
             sampler2D _TexA, _TexB;
-            float _RotA, _RotB, _ExpA, _ExpB, _Blend; float4 _Glow;
+            float _RotA, _RotB, _ExpA, _ExpB, _Blend; float4 _Glow, _Gray; float _Cover; sampler3D _I95Noise;
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
 
@@ -59,7 +61,16 @@ Shader "SurviveI95/SkyBlend"
                 half3 glow = _Glow.rgb * (low + cloud * 0.9) * _Glow.a;
                 // Under the glow the night's cold blue-green cast warms over.
                 sky = lerp(sky, dot(sky, half3(0.3, 0.5, 0.2)) * half3(1.2, 0.9, 0.75), _Glow.a * low * 0.6);
-                return half4(sky + glow, 1);
+                sky += glow;
+                // A rain cloud's underside: layered gray, lighter toward the horizon, sliding over on the wind.
+                if (_Cover > .001)
+                {
+                    float2 p = d.xz / max(d.y + .12, .06) * .055 + _Time.y * float2(-.0016, .0003);
+                    float n = tex3Dlod(_I95Noise, float4(p, .3, 0)).a * .55 + tex3Dlod(_I95Noise, float4(p * 2.7, .7, 0)).a * .3 + tex3Dlod(_I95Noise, float4(p * 6.1, .1, 0)).a * .15;
+                    half3 gray = _Gray.rgb * (.62 + .55 * n * smoothstep(-.02, .25, d.y) + .30 * exp(-max(d.y, 0.0) * 5.0)) + glow * .6;
+                    sky = lerp(sky, gray, _Cover);
+                }
+                return half4(sky, 1);
             }
             ENDCG
         }

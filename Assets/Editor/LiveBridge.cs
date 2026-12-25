@@ -211,6 +211,8 @@ namespace SurviveI95.EditorTools
                     return SteerBench.Run(a.Length > 2 ? a[2] : "sedan", Path.Combine(Dir, "steerbench.txt"));
                 case "rebuildpart": if (EditorApplication.isPlaying) return "ERROR stop first"; return FloridaSliceBuilder.RebuildPart(a[2]); // signs | barriers: seconds, not minutes
                 case "signcheck": return FloridaSliceBuilder.CheckSigns(); // sign text that sticks out past its panel; must be 0
+                case "surfaces": if (EditorApplication.isPlaying) return "ERROR stop first"; return (a.Length > 2 && a[2] == "dress" ? "" : SurfaceMaps.Paint() + "; ") + SurfaceMaps.Dress(); // [dress]: draws the bump and roughness maps and puts the game's own surface on every scene material (no rebuild)
+                case "gfx": return GfxCommands.Run(a, car); // what is on, or: gfx <part> on|off, gfx quality <low|medium|high>, gfx rain <0-1>, gfx fog <0-1>
                 case "relight": return LookBuilder.Relight(a.Length > 2 ? a[2] : FloridaSliceBuilder.Look); // re-applies sky, sun, haze and grade from looks.json
                 case "ambient": // the light that reaches shade, as the renderer has it: facing up, sideways and down
                 {
@@ -1112,7 +1114,7 @@ namespace SurviveI95.EditorTools
             return "written";
         }
 
-        static string Shot(string name, bool atSun = false)
+        internal static string Shot(string name, bool atSun = false)
         {
             var cam = Camera.main; foreach (var other in Camera.allCameras) if (other.targetTexture == null && other.depth > cam.depth) cam = other; // what the player sees: the helicopter's own camera, when that's on
             if (atSun) cam.transform.rotation = Quaternion.LookRotation(-RenderSettings.sun.transform.forward);
