@@ -101,8 +101,8 @@ namespace SurviveI95.Sim
         }
 
         // What a vehicle covers on the road: a wreck that spun sideways blocks more lanes and less length.
-        static float Span(TrafficCar c) => c.Wrecked ? Mathf.Abs(Mathf.Cos(c.Yaw)) * c.Width + Mathf.Abs(Mathf.Sin(c.Yaw)) * c.Length : c.Width;
-        static float Extent(TrafficCar c) => c.Wrecked ? Mathf.Abs(Mathf.Cos(c.Yaw)) * c.Length + Mathf.Abs(Mathf.Sin(c.Yaw)) * c.Width : c.Length;
+        static float Span(TrafficCar c) => c.Wrecked || c.Police != null && c.Police.Across != 0f ? Mathf.Abs(Mathf.Cos(c.Yaw)) * c.Width + Mathf.Abs(Mathf.Sin(c.Yaw)) * c.Length : c.Width;
+        static float Extent(TrafficCar c) => c.Wrecked || c.Police != null && c.Police.Across != 0f ? Mathf.Abs(Mathf.Cos(c.Yaw)) * c.Length + Mathf.Abs(Mathf.Sin(c.Yaw)) * c.Width : c.Length;
 
         /// <summary>
         /// Brake lights or a stop ahead take a moment to register. Until they do, the driver keeps doing what they were doing.

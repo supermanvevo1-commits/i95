@@ -73,7 +73,12 @@ namespace SurviveI95.Game
             elapsed += Mathf.Max(0f, r.Minutes - 1f) * 60f; // a real stop takes 7 to 18 minutes; about one has gone by on screen
             if (r.Verdict == StopVerdict.Arrest) bustAt = Time.time + 5f; // time to read what they said
         }
-        float bustAt = -1f; bool pulledSaid;
+        /// <summary>Every chase this trip (8.8).</summary>
+        public readonly List<Pursuit> Chases = new List<Pursuit>();
+        public void Chased(Pursuit p) { Chases.Add(p); if (!p.Caught) Say("gotaway", 0f, true); }
+        /// <summary>The longest one, for the card.</summary>
+        public string ChaseLine { get { Pursuit best = null; foreach (var p in Chases) if (best == null || p.Seconds > best.Seconds) best = p; return best == null ? "" : best.Line + (Chases.Count > 1 ? $"  ·  {Chases.Count} chases" : ""); } }
+        float bustAt = -1f; bool pulledSaid, fleeSaid;
         /// <summary>The stop that cost the most, for the card.</summary>
         public string StopLine
         {
@@ -125,7 +130,7 @@ namespace SurviveI95.Game
         {
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
-            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; Stops.Clear(); Busted = false; bustAt = -1f; pulledSaid = false;
+            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; Stops.Clear(); Chases.Clear(); fleeSaid = false; Busted = false; bustAt = -1f; pulledSaid = false;
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
@@ -194,6 +199,8 @@ namespace SurviveI95.Game
             else if (s.LongAccel < -7f && v > 10f) Say("hardbrake", 40f);
             var law = Law; bool lit = law != null && law.Stop == StopPhase.PullOver && law.StopUnit != null && law.StopUnit.Lights;
             if (lit && !pulledSaid) { pulledSaid = true; Say("pulledover", 0f, true); } else if (!lit) pulledSaid = false;
+            bool running = law != null && law.Stop == StopPhase.Fleeing;
+            if (running && !fleeSaid) { fleeSaid = true; Say("fleeing", 0f, true); } else if (!running) fleeSaid = false;
             if (!countyDone && routeS > 25300f) { countyDone = true; Say("county", 0f, true); }
             if (dest != null && !exitSoonDone && s.Current == null && dest.divergeS - s.S < 3200f && dest.divergeS > s.S) { exitSoonDone = true; Say("exitsoon", 0f, true); }
             if (!lowFuelDone && FuelFraction < .125f) { lowFuelDone = true; Say("lowfuel", 0f, true); }
@@ -260,6 +267,6 @@ namespace SurviveI95.Game
         }
 
         public string Status() => Plan == null ? "no trip" :
-            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} fines={Fines:F0} stops={Stops.Count} busted={Busted} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
+            FormattableString.Invariant($"trip={Plan.id} now={Now} due={Due} elapsedMin={elapsed / 60f:F1} miles={Miles:F1} fuel={Gallons:F2}/{TankGal:F1}gal used={GallonsUsed:F3} money={Money:F2} top={TopMph:F0} crashes={Crashes} fines={Fines:F0} stops={Stops.Count} busted={Busted} chases={Chases.Count} ticket=\"{Ticket(out _)}\" arrived={Arrived} missed={missed} dest={(dest != null ? dest.divergeS : -1f):F0} line=\"{Line}\"");
     }
 }

@@ -64,10 +64,11 @@ namespace SurviveI95.Game
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
             // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
-            var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; }
+            var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; Sim.ChaseOver = trip.Chased; }
             if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
             if (GetComponent<FireView>() == null) gameObject.AddComponent<FireView>();
             if (GetComponent<PoliceView>() == null) gameObject.AddComponent<PoliceView>();
+            if (GetComponent<ChaseView>() == null) gameObject.AddComponent<ChaseView>();
             MakeMaterials();
             // Build every model up front: making one mid-drive would show up as a hitch.
             foreach (var row in chapter.mix)
@@ -122,6 +123,7 @@ namespace SurviveI95.Game
             Sim.PlayerSignal = player.Signal; Sim.PlayerHorn = player.Honking; Sim.PlayerFlash = player.HighBeams;
             Sim.PlayerPhone = player.Phone != null && player.Phone.Texting; // the law is watching (8.1)
             Sim.PlayerSheet = player.Life != null ? player.Life.Who : null; Sim.PlayerCash = player.Trip != null && player.Trip.Plan != null ? player.Trip.Money : 100f; // for the talk at a stop (8.5)
+            if (looksFor != player.Sim.Car.id || looksPaint != player.Paint) { looksFor = player.Sim.Car.id; looksPaint = player.Paint; Sim.PlayerLooks = LooksLike(player.Sim.Car, player.Paint); } // how the radio describes you (8.7b)
             // Rush hour follows the game clock (6.5).
             if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>();
             if (dayNight != null) Sim.DayMinutes = dayNight.Minutes;
@@ -130,6 +132,17 @@ namespace SurviveI95.Game
             Sim.HitPlayer(player.Sim);
             SyncRiders(); // thrown riders: the ragdolls and the simulation agree on where they lie (7.5)
             SimMs = Mathf.Lerp(SimMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
+        }
+
+        string looksFor; Color? looksPaint;
+        /// <summary>"White family sedan": the paint picked in the garage, in the words a dispatcher would use.</summary>
+        static string LooksLike(CarHandling c, Color? paint)
+        {
+            string what = string.IsNullOrEmpty(c.name) ? "car" : c.name.ToLowerInvariant();
+            if (paint == null) return char.ToUpperInvariant(what[0]) + what.Substring(1);
+            Color.RGBToHSV(paint.Value, out float h, out float s, out float v); h *= 360f;
+            string color = v < .16f ? "Black" : s < .16f ? v > .72f ? "White" : v > .42f ? "Silver" : "Gray" : h < 18f || h >= 335f ? "Red" : h < 42f ? v < .55f ? "Brown" : "Orange" : h < 70f ? "Yellow" : h < 170f ? "Green" : h < 262f ? "Blue" : "Purple";
+            return color + " " + what;
         }
 
         View Acquire(TrafficCar c)

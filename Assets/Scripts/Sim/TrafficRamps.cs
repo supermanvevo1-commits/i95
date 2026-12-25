@@ -44,7 +44,9 @@ namespace SurviveI95.Sim
                 if (topC >= groundNow) { groundNow = topC; riseNow = slope * Mathf.Max(0f, player.SpeedS - c.Speed); slopeNow = Mathf.Atan(slope) * Mathf.Rad2Deg; rideOn = c; }
                 return true;
             }
-            if (h >= topC - .05f) { if (topC > groundNow) { groundNow = topC; riseNow = 0f; slopeNow = 0f; } return true; } // over it, or on its roof
+            // Past either end of it there's nothing under the wheels, so on the ground that's a hit, not a flight over it: without
+            // this, anyone running into the back half of your car went straight through (found with the PIT, 8.7).
+            if (h >= topC - .05f && (topC > .05f || h > .3f)) { if (topC > groundNow) { groundNow = topC; riseNow = 0f; slopeNow = 0f; } return true; } // over it, or on its roof
             return false;
         }
 

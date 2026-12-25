@@ -11,17 +11,19 @@ namespace SurviveI95.Game
         void DrawStop()
         {
             var traffic = car.Traffic; var sim = traffic != null ? traffic.Sim : null;
-            if (sim == null || sim.Stop == StopPhase.None || sim.StopUnit == null || car.Trip != null && car.Trip.Arrived) return;
+            if (sim == null || sim.Stop == StopPhase.None || car.Trip != null && car.Trip.Arrived) return;
+            if (sim.Stop == StopPhase.Fleeing) { DrawChase(sim); return; } // 8.7
+            if (sim.StopUnit == null && sim.Talk == null) return;
             float s = scale, W = Screen.width, H = Screen.height;
 
-            if (sim.Stop == StopPhase.PullOver || sim.Stop == StopPhase.Fleeing)
+            if (sim.Stop == StopPhase.PullOver)
             {
                 if (!sim.StopUnit.Lights) return; // you don't know yet
                 // The mirrors flash: red on one side of the screen, blue on the other, soft.
                 bool left = Mathf.Repeat(Time.time * 1.7f, 1f) < .5f; float pulse = .1f + .1f * Mathf.Abs(Mathf.Sin(Time.time * 21f));
                 var keep = GUI.color; GUI.color = left ? new Color(PoliceRed.r, PoliceRed.g, PoliceRed.b, pulse) : new Color(PoliceBlue.r, PoliceBlue.g, PoliceBlue.b, pulse);
                 GUI.DrawTexture(new Rect(left ? -W * .2f : W * .8f, 0f, W * .4f, H), soft); GUI.color = keep;
-                string say = sim.Stop == StopPhase.Fleeing ? "LOSE THEM, OR STOP AND GIVE UP" : "PULL OVER  ·  RIGHT SHOULDER, THEN STOP";
+                string say = "PULL OVER  ·  RIGHT SHOULDER, THEN STOP";
                 float w = label.CalcSize(new GUIContent(say)).x + 56f * s; var r = new Rect((W - w) / 2f, H * .235f, w, 46f * s);
                 Panel(r, ChipColor, 10f * s);
                 Fill(new Rect(r.x + 10f * s, r.y + 9f * s, 5f * s, r.height - 18f * s), left ? PoliceRed : PoliceBlue);

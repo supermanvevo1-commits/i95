@@ -17,9 +17,11 @@ namespace SurviveI95.Sim
         public TrafficCar Target;
         public bool AfterPlayer;
         /// <summary>Standing still on the shoulder: it doesn't drive at all.</summary>
-        internal bool Parked;
+        public bool Parked;
         internal float Since, Radar, NextLook;
         internal Offense Clocked;
+        /// <summary>What it's doing in a chase (8.7), how it stands in a roadblock (radians across the road), and seconds left of a PIT push.</summary>
+        public PursuitRole Role; public float Across, Pushing; internal float BoxSpeed, LaneUntil; internal int LanePick;
         internal readonly HashSet<Offense> Weighed = new HashSet<Offense>();
     }
 
@@ -75,6 +77,7 @@ namespace SurviveI95.Sim
         public void ClearPolice()
         {
             foreach (var u in Police) { u.AfterPlayer = false; u.Lights = u.Siren = false; if (u.State == PoliceState.Chase) u.State = PoliceState.Patrol; if (u.State == PoliceState.Stopped && u.Target == null) BackOnPatrol(u); }
+            LiftRoadblock(); ClearStrips(); Heli = null; Chase = null;
             Stop = StopPhase.None; Talk = null; StopUnit = null; Wanted = false; stolen = null; Contact = null; contactText = -1f; noStopsUntil = 0f;
         }
 
@@ -161,6 +164,7 @@ namespace SurviveI95.Sim
             Police.Remove(u); u.Car.Police = null;
             if (u.Target != null && u.Target.PullOverLeft > 20f) u.Target.PullOverLeft = 20f;
             if (StopUnit != u) return;
+            if (Stop == StopPhase.Fleeing) { StopUnit = null; foreach (var o in Police) if (Chasing(o)) { StopUnit = o; break; } if (StopUnit != null || HeliTracks) return; }
             if (Stop == StopPhase.PullOver || Stop == StopPhase.Fleeing) Escaped(u.Car.Wrecked ? "The trooper behind you crashed." : "You lost the trooper.");
             else { Stop = StopPhase.None; Talk = null; StopUnit = null; }
         }
@@ -172,6 +176,7 @@ namespace SurviveI95.Sim
         void StepUnit(PoliceUnit u, float dt, DriveSim car)
         {
             var c = u.Car;
+            if (u.Role == PursuitRole.Strip || u.Role == PursuitRole.Block) return; // waiting for you (8.7)
             switch (u.State)
             {
                 case PoliceState.Hiding:
@@ -209,6 +214,7 @@ namespace SurviveI95.Sim
             var c = u.Car;
             u.State = PoliceState.Patrol; u.AfterPlayer = false; u.Lights = u.Siren = false; u.Parked = false; u.Clocked = null; u.Since = clock;
             c.HoldDesired = false; c.AskedLane = -1; c.PullingOver = false; c.Hazards = false;
+            u.Role = PursuitRole.Behind; u.Across = u.Pushing = 0f; c.TestHeadway = 0f; c.StayInLane = false;
         }
 
         /// <summary>Off the shoulder: along it to get up to speed, then into a gap.</summary>
@@ -246,6 +252,7 @@ namespace SurviveI95.Sim
                 return;
             }
             Rejoin(u, dt);
+            c.TestHeadway = gap < 160f ? .95f : 0f; // close enough for you to see the lights at any speed
             if (c.Lane != lane && !c.StayInLane) { c.AskedLane = lane; c.Cooldown = Mathf.Min(c.Cooldown, .2f); } else { c.AskedLane = -1; c.StayInLane = true; }
             // Closing hard from far back, easing in behind.
             c.Desired = Mathf.Clamp(speed + Mathf.Clamp((gap - 14f) * .22f, -6f, 24f), 5f, TopChase);
@@ -379,10 +386,12 @@ namespace SurviveI95.Sim
             if (Stop == StopPhase.Over)
             {
                 // Done: they wait for you to go, then get back to work.
+                if (u == null) { if (StopFor > 12f) { Talk = null; SetStop(StopPhase.None); noStopsUntil = clock + 60f; } return; }
                 if (StopFor > 25f || player.Present && player.S - u.Car.S > 120f || StopFor > 6f && player.SpeedS > 8f) { BackOnPatrol(u); StopUnit = null; Talk = null; SetStop(StopPhase.None); noStopsUntil = clock + 60f; }
                 return;
             }
             if (car == null) return;
+            if (Stop == StopPhase.Fleeing) { StepPursuit(dt, car); return; }
             if (!player.Present || car.Current != null)
             {
                 // Down an exit: they can't cross over to follow. If the lights weren't on yet, you never knew.
@@ -392,7 +401,7 @@ namespace SurviveI95.Sim
                 return;
             }
             float gap = player.Rear - u.Car.S - u.Car.Length / 2f, v = Mathf.Max(player.SpeedS, Mathf.Abs(car.Speed)); // backing up isn't stopped either
-            if (Stop == StopPhase.PullOver || Stop == StopPhase.Fleeing)
+            if (Stop == StopPhase.PullOver)
             {
                 bool shoulder = PlayerOnShoulder && v < 18f;
                 Follow(u, (player.S + player.HalfLength + player.Rear) / 2f, (player.S + player.HalfLength - player.Rear) / 2f, v, player.Lateral, LaneAt(player.S, player.Lateral), shoulder, dt);
@@ -432,18 +441,14 @@ namespace SurviveI95.Sim
                     if (Talk.Checking && StopFor > 9f) { Talk.CheckDone(); StopFor = 0f; }
                     if (Talk.Done) Finish();
                     return;
-                case StopPhase.Fleeing:
-                    stoppedFor = v < 1f && gap < 60f && gap > -30f ? stoppedFor + dt : 0f;
-                    if (stoppedFor > 3f) { u.Siren = false; Knock(true); Finish(); }
-                    return;
             }
         }
 
         void Knock(bool fled)
         {
             var also = new List<Offense>();
-            foreach (var o in PlayerOffenses) if (o != StopUnit.Clocked && !o.Cited && clock - o.At < 60f) also.Add(o);
-            Talk = new StopTalk(PlayerSheet, StopUnit.Clocked, also, policeRng, PlayerCash, Contact != null, fled);
+            foreach (var o in PlayerOffenses) if (o != (StopUnit != null ? StopUnit.Clocked : null) && !o.Cited && clock - o.At < 60f) also.Add(o);
+            Talk = new StopTalk(PlayerSheet, StopUnit != null && StopUnit.Clocked != null ? StopUnit.Clocked : Chase != null && Chase.Why != null ? Chase.Why : Reading(player.S, Mph(player.SpeedS), 0), also, policeRng, PlayerCash, Contact != null, fled);
             SetStop(StopPhase.Talking);
         }
 
@@ -457,8 +462,9 @@ namespace SurviveI95.Sim
 
         void Flee()
         {
-            Stop = StopPhase.Fleeing; StopFor = 0f; stoppedFor = lostFor = 0f; Wanted = true; Talk = null;
+            Stop = StopPhase.Fleeing; StopFor = 0f; stoppedFor = lostFor = boxedFor = onFootFor = 0f; Wanted = true; Talk = null;
             StopUnit.Lights = StopUnit.Siren = true; StopUnit.Parked = false; StopUnit.State = PoliceState.Chase;
+            BeginChase();
             Notice?.Invoke("You're running from the police. That's a felony now.");
         }
 
@@ -471,7 +477,7 @@ namespace SurviveI95.Sim
                 if (StopUnit != null && StopUnit.Car.Police != null) BackOnPatrol(StopUnit);
                 StopUnit = null; Talk = null; SetStop(StopPhase.None); noStopsUntil = clock + 45f; return;
             }
-            Wanted = true; Escapes++;
+            Wanted = true; Escapes++; EndChase(how, false);
             Notice?.Invoke(how + " They have your plate.");
             if (StopUnit != null && StopUnit.Car.Police != null) BackOnPatrol(StopUnit);
             StopUnit = null; Talk = null; SetStop(StopPhase.None); noStopsUntil = clock + 45f;
@@ -484,7 +490,7 @@ namespace SurviveI95.Sim
             Wanted = false;
             if (r.GaveNumber) { Contact = r.Officer; contactText = clock + PR(120f, 300f); }
             SetStop(StopPhase.Over);
-            StopUnit.State = PoliceState.Stopped; StopUnit.Siren = false;
+            if (StopUnit != null) { StopUnit.State = PoliceState.Stopped; StopUnit.Siren = false; }
             StopOver?.Invoke(r);
         }
 

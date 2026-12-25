@@ -21,6 +21,8 @@
         { "on": "wayover", "say": ["Okay, I would like to arrive alive, please.", "This is not a race. Slow down.", "Seriously. Slow. Down."] },
         { "on": "crash", "say": ["Are you okay? ...Is the car okay?", "Oh my God. Oh my God.", "Jess is going to ask what happened to the car."] },
         { "on": "pulledover", "say": ["Oh no. Okay. Just pull over. Be nice.", "That's for us, isn't it.", "Hands on the wheel. Let me find the registration."] },
+        { "on": "fleeing", "say": ["What are you doing? WHAT are you doing?", "That's the police. You have to STOP for the police.", "Oh my God. We're the people on the news."] },
+        { "on": "gotaway", "say": ["Are they gone? ...They know the plate. You know that, right?", "I can't feel my hands.", "We are never telling Jess about this."] },
         { "on": "hardbrake", "say": ["Whoa!", "Jeez!", "That was close."] },
         { "on": "county", "say": ["Broward! We're getting there.", "Broward County. Halfway-ish."] },
         { "on": "exitsoon", "say": ["Our exit's coming up. Broward Boulevard, stay right.", "Broward Boulevard in about two miles. Get over to the right."] },

@@ -210,7 +210,7 @@ namespace SurviveI95.EditorTools
             var lost = new Scene(Open - 4000f, mph: 70); lost.Sim.PullPlayerOver(); lost.Drive(90f, 70f, 1, until: () => lost.Sim.Stop == StopPhase.Fleeing);
             if (lost.Sim.StopUnit != null) lost.Sim.ForceWreck(lost.Sim.StopUnit.Car, 2f); lost.Drive(2f, 70f, 1);
             Check("losing them leaves you wanted", lost.Sim.Stop == StopPhase.None && lost.Sim.Wanted && lost.Sim.Escapes == 1, lost.Got());
-            lost.Drive(60f, 60f, 1); lost.Sim.Clear(); lost.Drive(1f, 60f, 1); lost.Sim.BringTrooper(PoliceState.Hiding, lost.Car.S + 300f); lost.Drive(25f, 60f, 1, until: () => lost.Sim.Stop != StopPhase.None);
+            lost.Drive(60f, 60f, 1); lost.Sim.Clear(); lost.Drive(1f, 60f, 1); for (float a = 300f; a < 1000f && lost.Sim.Police.Count == 0; a += 100f) lost.Sim.BringTrooper(PoliceState.Hiding, lost.Car.S + a); lost.Drive(25f, 60f, 1, until: () => lost.Sim.Stop != StopPhase.None);
             Check("the next trooper knows the plate", lost.Sim.Stop == StopPhase.PullOver, lost.Got());
             lost.Sim.ClearPolice(); Check("a new trip starts clean", !lost.Sim.Wanted && lost.Sim.Stop == StopPhase.None);
         }

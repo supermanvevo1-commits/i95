@@ -50,6 +50,7 @@ namespace SurviveI95.Sim
         /// if it means to: in to pay, or out to leave.</summary>
         bool ExpressAllows(TrafficCar c, int to)
         {
+            if (PlayerChaser(c)) return true; // after you, the poles don't stop them (8.7)
             var run = RunAt(c.S);
             if (run == null) return true;
             int first = FirstExpressLane(c.S);

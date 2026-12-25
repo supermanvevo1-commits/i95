@@ -156,6 +156,17 @@ namespace SurviveI95.EditorTools
                 case "resolvepackages": UnityEditor.PackageManager.Client.Resolve(); return "resolving packages";
                 case "mcpautostart": EditorPrefs.SetBool("MCPForUnity.AutoStartOnLoad", true); EditorPrefs.SetBool("MCPForUnity.UseHttpTransport", true); EditorUtility.RequestScriptReload(); return "MCP for Unity starts its server and connects on every editor load (reloading scripts now)";
                 case "lawbench": return LawBench.Run(); // Florida's rules against scripted traffic (8.1, no Play mode)
+                case "chasebench": return ChaseBench.Run(a.Length > 2 ? a[2] : ""); // chases (8.7-8.8, no Play mode)
+                case "chase": // [flee | heli | view on|off | roadblock [m ahead] | spike | get]: the chase, step by step
+                {
+                    var road = car.GetComponent<TrafficManager>().Sim; string act = a.Length > 2 ? a[2] : "";
+                    if (act == "flee") return road.FleeNow();
+                    if (act == "heli") return road.BringHelicopter(true);
+                    if (act == "view") { car.GetComponent<ChaseView>().ForceView = a.Length > 3 && a[3] == "on"; return "helicopter view " + (a.Length > 3 ? a[3] : "off"); }
+                    if (act == "roadblock") return road.PlaceRoadblock(car.Sim.S + (a.Length > 3 ? F(a, 3) : 800f)) ? "roadblock up" : "no room there (outside 95 Express, off the bridges and ramps)";
+                    if (act == "spike") { car.Sim.Puncture(); return "tires going down"; }
+                    return road.ChaseSpread();
+                }
                 case "policebench": return PoliceBench.Run(); // troopers and stops against the real road and traffic (8.2-8.6, no Play mode)
                 case "police": // [hiding|patrol|stopped [m ahead] | pullme | answer 1-4 | rate <per hour> | clear]: troopers and your stop
                 {

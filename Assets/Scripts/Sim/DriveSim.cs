@@ -288,7 +288,7 @@ namespace SurviveI95.Sim
             Air = AirSpeed = AirPitch = groundH = groundRise = groundPitch = 0f; flying = false;
             Gear = 'P';
             ResetRoad(); ResetBike(); ResetLoad();
-            Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
+            ResetTires(); Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
             RepairCount++;
         }
 
@@ -395,13 +395,14 @@ namespace SurviveI95.Sim
             // In the air the wheels touch nothing: no throttle, no brakes, no steering grip (6.6).
             if (flying) { input.Throttle = 0f; input.Brake = 0f; input.Handbrake = false; }
             if (Disabled) input.Throttle = 0f;
+            StepTires(ref input, dt); // spiked tires (8.7)
             // Bent suspension pulls the car to one side.
             if (Mathf.Abs(Speed) > 2f) input.Steer = Mathf.Clamp(input.Steer + pullDirection * Damage * 0.07f, -1f, 1f);
             float half = path.HalfWidth(S);
             OffRoad = Lateral > half + RightShoulder || Lateral < -half - LeftShoulder;
             float edge = Mathf.Abs(Lateral) - half + 0.9f;
             OnRumble = !OffRoad && !InLot && edge > 0.4f && edge < 2.1f && (Lateral < 0f || path.IsRamp || path.RightRumble(S));
-            float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage);
+            float mu = flying ? .01f : Car.gripG * (OffRoad ? 0.5f : 1f) * (1f - 0.2f * Damage) * FlatGrip;
             float before = Speed, sBefore = S, latBefore = Lateral; var poseBefore = PoseNow();
             int impactsBefore = ImpactCount;
 
@@ -568,7 +569,7 @@ namespace SurviveI95.Sim
             float free = (Car.freeMph > 0f ? Car.freeMph : Car.topMph) / MetersPerSecondToMph * (1f - 0.45f * Damage);
             float ratio = Mathf.Clamp01(Mathf.Abs(Speed) / free), pull = Car.pull > 0f ? Car.pull : 2.4f;
             bool powered = Car.power > 0f;
-            float drag = Resistance(Speed) + (OffRoad ? 3f + Mathf.Abs(Speed) * 0.1f : 0f);
+            float drag = Resistance(Speed) + FlatDrag + (OffRoad ? 3f + Mathf.Abs(Speed) * 0.1f : 0f);
             bool throttle = input.Throttle > 0.02f, brake = input.Brake > 0.02f;
             // The engine answers the pedal at once from a crawl, and letting off is at once. Floored at speed, an automatic
             // first pulls in the gear it's cruising in (about a quarter of its power) and kicks down a gear or two after a moment
@@ -607,7 +608,7 @@ namespace SurviveI95.Sim
                 float pullNow = Mathf.Min(Car.accel, Car.power / Mathf.Max(1f, Mathf.Abs(Speed)));
                 a = Traction(pullNow * (1f - 0.4f * Damage) * throttleNow, grip) - drag - EngineBraking * (1f - throttleNow);
             }
-            else if (throttle && Speed < top) a = Traction(Car.accel * (1f - 0.4f * Damage) * throttleNow * (1f - Mathf.Pow(ratio, pull)), grip) - drag * (1f - throttleNow);
+            else if (throttle && Speed < top) a = Traction(Car.accel * (1f - 0.4f * Damage) * throttleNow * (1f - Mathf.Pow(ratio, pull)), grip) - drag * (1f - throttleNow) - FlatDrag * throttleNow;
             else if (Speed > top) a = -14f;
             if (input.Handbrake) a -= Mathf.Sign(Speed) * 5f;
 

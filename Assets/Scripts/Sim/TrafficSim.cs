@@ -76,7 +76,8 @@ namespace SurviveI95.Sim
         public CarHandling Sheet; internal float BrakeLevel;
         /// <summary>The sway and offset inside the lane last step, so a lane change starts from where the car really is (7.2).</summary>
         internal float Sway;
-        internal float Offset, OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
+        public float Offset;
+        internal float OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
         // Run-ins with the player
         internal float PlayerLeadTime, TailTime, BlockTime, GrudgeCooldown, HonkCooldown, RageTimer, BrakeCheckLeft, AlongsideTime, RamCooldown;
         internal float RamAt = -10f, RamAccel = float.NaN, SinceChange = 99f, BlockSpeed, BlockLeft, ShoveLeft, ShoveDir;
@@ -111,7 +112,7 @@ namespace SurviveI95.Sim
         /// <summary>What the law checks remember about this driver (8.1).</summary>
         internal TrafficSim.LawWatch Law;
         /// <summary>Set on a highway patrol car (8.2). PoliceSeen: when this driver last spotted one.</summary>
-        public PoliceUnit Police; internal float PoliceSeen = -999f;
+        public PoliceUnit Police; internal float PoliceSeen = -999f, SirenUntil = -999f;
 
         public bool Changing => ChangeDuration > 0f && ChangeTime < ChangeDuration;
         public int PaintIndex => Paint;
@@ -177,7 +178,7 @@ namespace SurviveI95.Sim
         /// <summary>Where this lane ends within the distance ahead, or infinity if it carries on.</summary>
         float LaneEnd(float s, int lane, float distance)
         {
-            float zone = Mathf.Min(ZoneLaneEnd(s, lane, distance), FireLaneEnd(s, lane, distance)); // closed for road work (6.3) or at a fire (6.7)
+            float zone = Mathf.Min(ZoneLaneEnd(s, lane, distance), Mathf.Min(BlockLaneEnd(s, lane, distance), FireLaneEnd(s, lane, distance))); // closed for road work (6.3) or at a fire (6.7)
             for (float d = 40f; d <= distance; d += 40f)
                 if (lane >= LaneCount(s + d)) return Mathf.Min(zone, s + d);
             return zone;
@@ -448,7 +449,7 @@ namespace SurviveI95.Sim
             float reach = (Span(o) + width) / 2f + .35f;
             if (Mathf.Abs(o.Lateral - lat) < reach) return true;
             // A car moving into a lane already counts there; a wreck or a car stopped on the shoulder only where it really is.
-            return !o.Wrecked && Mathf.Abs(o.Offset) < 2f && Mathf.Abs(LaneCenter(o.S, o.Lane) - lat) < reach;
+            return !o.Wrecked && !(o.Police != null && o.Police.Across != 0f) && Mathf.Abs(o.Offset) < 2f && Mathf.Abs(LaneCenter(o.S, o.Lane) - lat) < reach;
         }
 
         /// <summary>Finds the nearest vehicle ahead of and behind car i across the given strip of road.</summary>
@@ -589,6 +590,7 @@ namespace SurviveI95.Sim
             StepPhone(c, i, dt, near);
             if (c.OnPhone && !c.HoldDesired) c.Desired *= c.PhoneSlow; // texting drivers drift a few mph under their usual pace
             if (c.PullingOver) PullOver(c, dt);
+            else if (Pushing(c)) c.RamAccel = Mathf.Clamp((player.SpeedS - c.Speed) * 3f, -6f, 4f); // a PIT (8.7)
             else if (near) cap = Personal(c, gap, leadPlayer, backGap, backPlayer, dt);
             if (near) Challenge(c, dt);
             StartWander(c, i, dt);
@@ -606,7 +608,7 @@ namespace SurviveI95.Sim
             a = BrakeTaps(c, a, dt);
             if (c.TailTapLeft > 0f) { c.TailTapLeft -= dt; a = Mathf.Min(a, -1.8f); } // a warning tap: brake lights, a little slowing
             if (c.SuddenLeft > 0f) { c.SuddenLeft -= dt; a = Mathf.Min(a, c.SuddenAccel); } // braking hard for a missed exit (6.2)
-            if (c.Alert) a = Mathf.Min(a, -.8f); // trouble ahead: off the gas
+            if (c.Alert && !PlayerChaser(c)) a = Mathf.Min(a, -.8f); // trouble ahead: off the gas
             a = Mathf.Min(a, LetIn(c, i)); // making room for someone whose lane ends (6.3)
             a = SlowStart(c, a, dt);
             if (endGap < 160f) a = Mathf.Min(a, AccelFor(c, endGap, 0f));
@@ -690,6 +692,7 @@ namespace SurviveI95.Sim
         float Score(TrafficCar c, int dir, float gain, bool laneEnding, int lanes)
         {
             if (laneEnding) return dir == MergeDir(c) ? 10f + gain : -1f; // out of the ending lane, on the side with lanes left
+            if (clock < c.SirenUntil && c.Police == null) return gain > -2.5f ? (dir < 0 ? 5f : 3.5f) + gain : -1f; // a siren right behind: out of its way, either side (8.7)
             if (c.WantLane >= 0) return c.WantLane != c.Lane && Math.Sign(c.WantLane - c.Lane) == dir ? 2.5f + gain * .2f : -1f;
             // Moving over for someone faster: right is the only way, even into a slightly slower lane.
             if (c.YieldFor > 0f && c.Kind != DriverKind.Camper && c.Kind != DriverKind.Truck) return dir < 0 && gain > -.8f ? 3f + gain : -1f;
@@ -752,12 +755,14 @@ namespace SurviveI95.Sim
             if (scanLeadPlayer && c.WantLane == lane && c.Regular != null && c.Regular.Level >= 2) front = 4f + c.Speed * .12f;
             // Weaving after the player: a skilled driver threads gaps they can read; a bad one squeezes into ones they can't.
             else if (Chasing(c)) { var st = Style(c.Regular); judge *= st == ChaseStyle.Skilled ? .7f : st == ChaseStyle.Sloppy ? .45f : 1f; front = ((urgent ? 4f : 7f) + c.Speed * Mathf.Lerp(.55f, .28f, boldness)) * judge; }
+            else if (PlayerChaser(c)) { judge *= .5f; front = (4f + c.Speed * .28f) * .5f + Mathf.Max(0f, c.Speed - leadV) * 1.1f; } // lights and siren, and trained for it (8.7)
             else if (leadV < c.Speed && gap / Mathf.Max(.1f, c.Speed - leadV) < 3.5f) return false;
             if (gap < front) return false;
             float rear = ((urgent ? 5f : 8f) + backV * Mathf.Lerp(.5f, .25f, boldness) + Mathf.Max(0f, backV - c.Speed) * 2.4f) * judge;
             // Cutting in on the player on purpose leaves them a fraction of the room anyone else would get.
             if (c.CutIn && scanBackPlayer) rear = 3f + Mathf.Max(0f, backV - c.Speed) * .8f;
-            if (c.Police != null && c.Police.Lights) rear = 7f + backV * .2f + Mathf.Max(0f, backV - c.Speed) * 1.8f; // the lights are asking
+            if (scanBackPlayer && PlayerChaser(c)) rear = 2.5f + Mathf.Max(0f, backV - c.Speed) * .8f; // cutting in front of you to box you in (8.7)
+            else if (c.Police != null && c.Police.Lights) rear = 7f + backV * .2f + Mathf.Max(0f, backV - c.Speed) * 1.8f; // the lights are asking
             return backGap >= rear;
         }
 
@@ -780,6 +785,7 @@ namespace SurviveI95.Sim
             // Measured US lane changes take about 4.6 s on average, most 3 to 7 (Toledo and Zohar 2007; NHTSA's naturalistic
             // study, Lee et al. 2004, longer still). Weavers cut across in a little over 2; emergency swerves set their own (6.2).
             c.ChangeDuration = c.Kind == DriverKind.Truck ? 6.5f : (c.Kind == DriverKind.Weaver ? 2.3f : Mathf.Lerp(5.2f, 3f, c.Traits.Aggression)) * Mathf.Lerp(.8f, 1.05f, c.Skill);
+            if (PlayerChaser(c)) c.ChangeDuration = 2f; // trained, and in a hurry (8.7)
             float wait = Chasing(c) ? (Style(c.Regular) == ChaseStyle.Hothead ? 3f : Style(c.Regular) == ChaseStyle.Skilled ? .5f : .9f) : c.Regular != null && c.Regular.Level >= 2 ? 1.2f : c.Kind == DriverKind.Weaver ? 2.5f : c.Kind == DriverKind.Tailgater ? 5f : c.Kind == DriverKind.Camper ? 1.5f : Mathf.Lerp(11f, 5f, c.Traits.Aggression);
             c.Cooldown = c.ChangeDuration + Rand(wait * .6f, wait * 1.5f);
             // With another lane closing just beyond this one, there is no time to dawdle.
@@ -793,6 +799,7 @@ namespace SurviveI95.Sim
 
         void Move(TrafficCar c, float dt)
         {
+            if (c.Police != null && c.Police.Parked && c.Police.Across != 0f) { c.Yaw = c.Police.Across; return; } // across the road (8.7)
             c.Speed = Mathf.Max(0f, c.Speed + c.Accel * dt);
             c.S += c.Speed * dt;
             if (c.Wrecked)
@@ -823,7 +830,7 @@ namespace SurviveI95.Sim
                 from = c.ChangeFrom * (1f - k);
                 if (c.ChangeTime >= c.ChangeDuration) c.ChangeDuration = 0f;
             }
-            if (c.ShoveLeft > 0f && Mathf.Abs(c.Offset) < 2.6f)
+            if (c.ShoveLeft > 0f && Mathf.Abs(c.Offset) < (Pushing(c) ? 3.4f : 2.6f))
             {
                 // Swerving into the player on purpose, not drifting back to the lane.
                 c.ShoveLeft -= dt;
@@ -895,8 +902,9 @@ namespace SurviveI95.Sim
                 float pS = box == 0 ? player.S : player.TS, pL = box == 0 ? player.Lateral : player.TLateral;
                 float pHL = box == 0 ? player.HalfLength : player.THalfLength, pHW = box == 0 ? player.HalfWidth : player.THalfWidth;
                 float ds = pS - c.S, dl = pL - c.Lateral;
-                float overS = pHL + c.Length / 2f - Mathf.Abs(ds);
-                float overL = pHW + c.Width / 2f - Mathf.Abs(dl);
+                bool across = !c.Wrecked && c.Police != null && c.Police.Across != 0f; // a roadblock (8.7)
+                float overS = pHL + (across ? Extent(c) : c.Length) / 2f - Mathf.Abs(ds);
+                float overL = pHW + (across ? Span(c) : c.Width) / 2f - Mathf.Abs(dl);
                 if (overS <= 0f || overL <= 0f) continue;
                 if (box == 0 && RideOrClear(c, car, dl)) continue; // a ramp, a roof, or flying over it (6.6)
 
@@ -936,6 +944,8 @@ namespace SurviveI95.Sim
                     if (fresh && box == 0) yawKick = Mathf.Clamp(spinP, -1.4f, 1.4f);
                     else if (fresh && car.Rig != null) car.Rig.YawRate += Mathf.Clamp(spinP * 3f, -.6f, .6f); // a hit on the trailer swings it
 
+                    // The PIT isn't a bump but a steady push on the back corner: the tail goes one way and the nose the other (8.7).
+                    if (!endHit && box == 0 && Pushing(c) && ds > .8f) yawKick -= nL * PitTurn * lastDt;
                     c.Speed = Mathf.Max(0f, c.Speed + dvcS);
                     c.OffsetVelocity += dvcL;
                     if (fresh)
@@ -947,15 +957,17 @@ namespace SurviveI95.Sim
                         bool loses = bike ? slip > .045f || Mathf.Abs(spinC) > .3f || Mathf.Abs(dvcS) > 2.6f
                                           : slip > .14f || Mathf.Abs(spinC) > .9f || Mathf.Abs(dvcS) > 9f; // stability control (standard since 2012) catches a fair twist
                         LastHit = System.FormattableString.Invariant($"{(endHit ? "end" : "side")} closing={closing:F1} dvS={dvcS:F1} dvL={dvcL:F1} spin={spinC:F2} slip={slip:F3} loses={loses} rS={rS:F1} rL={rL:F1}");
+                        bool chaser = PlayerChaser(c); // trained for this: it takes a good deal more to lose one, and nothing if they're the one pushing
+                        if (chaser) loses = !Pushing(c) && (slip > .24f || Mathf.Abs(spinC) > 1.8f || Mathf.Abs(dvcS) > 9f);
                         if (c.Wrecked) c.YawRate += spinC;
                         else if (loses) Wreck(c, Mathf.Clamp(spinC * 1.3f, -3.5f, 3.5f), dvcL); // the rear lets go, so the turn keeps building a moment
                         else
                         {
                             // Caught it: the nose swings and settles, they brake, and after a real knock they pull over.
                             c.WobbleRate += spinC * .8f + dvcL / v;
-                            c.StartledLeft = 1.3f;
+                            if (!chaser) c.StartledLeft = 1.3f;
                             float knock = Mathf.Sqrt(dvcS * dvcS + dvcL * dvcL);
-                            if (!c.PullingOver && c.Kind != DriverKind.Truck && (knock > 1.2f || bike && knock > .6f))
+                            if (!c.PullingOver && c.Police == null && c.Kind != DriverKind.Truck && (knock > 1.2f || bike && knock > .6f))
                             {
                                 c.PullingOver = true; c.PullOverLeft = Rand(60f, 120f); PullOvers++;
                                 Notice?.Invoke($"The {c.Def.name.ToLower()} pulls onto the shoulder after the crash. In Florida, leaving the scene of a crash is a crime.");
@@ -972,7 +984,7 @@ namespace SurviveI95.Sim
                     c.LastPlayerHit = clock; c.Involved = true; c.ShoveLeft = 0f;
                     if (c.Cause == CrashCause.None) SetCause(c, CrashCause.Player, float.PositiveInfinity);
                     CrashesWithPlayer++;
-                    if (playerFault && clock - c.RamAt > 1.5f) Grudge(c, Grievance.Hit, .3f + impact * .025f + (c.Wrecked ? .3f : 0f));
+                    if (playerFault && c.Police == null && clock - c.RamAt > 1.5f) Grudge(c, Grievance.Hit, .3f + impact * .025f + (c.Wrecked ? .3f : 0f));
                 }
                 car.ApplyVehicleHit(sepS, sepL, dvS, dvL, damage, crush, yawKick, impact, -dl);
                 player.S += sepS; player.Lateral += sepL; player.TS += sepS; player.TLateral += sepL;

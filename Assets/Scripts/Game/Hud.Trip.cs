@@ -55,7 +55,7 @@ namespace SurviveI95.Game
         void DrawArrival(Trip trip)
         {
             var who = car.Life != null ? car.Life.Who : null; // the driver has a line of their own (7b.3)
-            float s = scale, w = 620f * s, h = (who != null ? 508f : 470f) * s; var phone = car.Phone; bool told = phone != null && phone.Ending != ""; if (phone != null) h += (38f + (told ? 92f : 0f)) * s;
+            float s = scale, w = 620f * s, h = (who != null ? 508f : 470f) * s; var phone = car.Phone; bool told = phone != null && phone.Ending != ""; if (phone != null) h += (38f + (told ? 92f : 0f)) * s; if (trip.Chases.Count > 0) h += 38f * s;
             var r = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f - 30f * s, w, h);
             Panel(r, new Color(.05f, .06f, .07f, .88f), 14f * s);
             Text(new Rect(r.x, r.y + 22f * s, w, 22f * s), Spaced(trip.Busted ? "ARRESTED" : "ARRIVED"), small, Accent, false);
@@ -80,6 +80,7 @@ namespace SurviveI95.Game
                 ("Money left", $"${trip.Money:0.00}" + (fine <= 0f || trip.Stops.Count > 0 ? "" : trip.Money - fine >= 0f ? $"   (${trip.Money - fine:0.00} after that ticket)" : $"   (that ticket: ${fine - trip.Money:0.00} short)")),
             };
             if (trip.Crashes == 0 && trip.Missed) rows[2] = ("Crashes", "None  ·  missed the exit");
+            if (trip.Chases.Count > 0) { var more = new System.Collections.Generic.List<(string, string)>(rows); more.Insert(5, ("Chased", trip.ChaseLine)); rows = more.ToArray(); }
             if (who != null) { rows = new System.Collections.Generic.List<(string, string)>(rows) { (who.@short, fine > 0f && trip.Stops.Count == 0 ? who.stop : car.Life.Summary) }.ToArray(); }
             if (phone != null) rows = new System.Collections.Generic.List<(string, string)>(rows) { ("Phone", phone.Sim.Used()) }.ToArray();
             var key = new GUIStyle(tiny) { alignment = TextAnchor.MiddleLeft };
