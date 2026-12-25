@@ -11,11 +11,11 @@ namespace SurviveI95.Game
     /// lights them after dark, keeps the station's price sign right, and puts a blue GAS sign on the highway before its exit.
     /// Everything is built while the game runs, so the road doesn't need rebuilding.
     /// </summary>
-    public class SiteView : MonoBehaviour
+    public partial class SiteView : MonoBehaviour
     {
         const float BuildWithin = 1600f, DropBeyond = 2600f;
         PlayerCar car; DayNight dayNight; Font font; readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        class Built { public GameObject Root; public List<Light> Lights = new List<Light>(), Indoors = new List<Light>(); public StoreClerk Clerk; public CrowdView Crowd; public Material Brand, Neon, Truck; public List<Mesh> Parts = new List<Mesh>(); public Dictionary<string, TextMesh> Keyed = new Dictionary<string, TextMesh>(); }
+        class Built { public GameObject Root; public List<Light> Lights = new List<Light>(), Indoors = new List<Light>(); public StoreClerk Clerk; public CrowdView Crowd; public Material Brand, Neon, Truck; public List<Mesh> Parts = new List<Mesh>(); public List<Renderer> Near = new List<Renderer>(); public Dictionary<string, TextMesh> Keyed = new Dictionary<string, TextMesh>(); }
         readonly Dictionary<RouteSite, Built> built = new Dictionary<RouteSite, Built>(); bool cut; int cutTriangles;
         float next;
 
@@ -61,18 +61,18 @@ namespace SurviveI95.Game
         {
             if (car == null || car.Path == null) return;
             if (!cut) { cut = true; OpenWalls(); GasSigns(); ClearPlants(); }
-            if (Time.unscaledTime < next) return; next = Time.unscaledTime + (car.OnFoot ? .1f : .5f);
+            Raise(); if (Time.unscaledTime < next) return; next = Time.unscaledTime + (car.OnFoot ? .1f : .5f);
             float at = car.Sim.RouteS; if (dayNight == null) dayNight = FindAnyObjectByType<DayNight>(); bool night = dayNight != null && dayNight.LampsOn > .5f;
             foreach (var site in car.Path.Sites)
             {
                 float off = Mathf.Abs(site.Exit.divergeS + site.Row.at - at);
-                if (off < BuildWithin && !built.ContainsKey(site)) { built[site] = Build(site); break; } // one at a time
+                if (off < BuildWithin && underway == null && !built.ContainsKey(site) && !failed.Contains(site)) { underway = site; raising = Build(site); break; } // one at a time
                 if (built.TryGetValue(site, out var old) && (off > DropBeyond || old.Crowd != null && old.Crowd.Stale && (car.InMenu || off > 200f))) { foreach (var part in old.Parts) Destroy(part); foreach (var own in new[] { old.Brand, old.Neon, old.Truck }) if (own != null) Destroy(own); Destroy(old.Root); built.Remove(site); break; }
                 if (!built.TryGetValue(site, out var b)) continue;
-                foreach (var l in b.Lights) l.enabled = night && off < 500f; bool close = car.Sim.Site == site || car.Sim.CurrentJunction == site.Exit && car.Sim.Current != null; foreach (var l in b.Indoors) l.enabled = close || night && off < 300f; if (b.Clerk != null && b.Clerk.gameObject.activeSelf != close) b.Clerk.gameObject.SetActive(close);
+                foreach (var l in b.Lights) l.enabled = night && off < 500f; bool close = car.Sim.Site == site || car.Sim.CurrentJunction == site.Exit && car.Sim.Current != null; bool inside = close && car.OnFoot; for (int i = 0; i < b.Indoors.Count; i++) b.Indoors[i].enabled = inside || i % 2 == 0 && (close || night && off < 300f); // from outside the front row does foreach (var r in b.Near) r.enabled = close || off < 220f; if (b.Clerk != null && b.Clerk.gameObject.activeSelf != close) b.Clerk.gameObject.SetActive(close);
                 if (site.IsStation && car.Shop != null) { Screens(site, b); var till = car.Shop.StationOf(site); Put(b, "regular", till.Price(false)); Put(b, "diesel", till.Price(true)); foreach (var bay in site.Bays) if (b.Keyed.TryGetValue("seal " + bay.Name, out var seal)) { bool open = car.Shop.Tampered(bay); string says = open ? "VOID VOID" : "SEALED"; if (seal.text != says) { seal.text = says; seal.color = open ? new Color(.75f, .05f, .05f) : new Color(.1f, .3f, .75f); } } }
             }
-            float glow = night ? 1f : .25f; foreach (var b in built.Values) { if (b.Brand != null) b.Brand.SetColor("_EmissionColor", b.Brand.GetColor("_BaseColor") * (night ? .9f : .12f)); if (b.Neon != null) b.Neon.SetColor("_EmissionColor", b.Neon.GetColor("_BaseColor") * (night ? 3.2f : .8f)); } mats["bulb"].SetColor("_EmissionColor", new Color(1f, .74f, .4f) * (night ? 5f : 1f)); mats["neonpink"].SetColor("_EmissionColor", new Color(1f, .12f, .25f) * (night ? 4f : 2f)); mats["lamp"].SetColor("_EmissionColor", new Color(1f, .95f, .82f) * (glow * 3f)); mats["glow"].SetColor("_EmissionColor", new Color(1f, .9f, .68f) * (glow * 1.3f));
+            Glows(night); Air(night); float glow = night ? 1f : .25f; foreach (var b in built.Values) { if (b.Brand != null) b.Brand.SetColor("_EmissionColor", b.Brand.GetColor("_BaseColor") * (night ? .9f : .12f)); if (b.Neon != null) b.Neon.SetColor("_EmissionColor", b.Neon.GetColor("_BaseColor") * (night ? 3.2f : .8f)); } mats["bulb"].SetColor("_EmissionColor", new Color(1f, .74f, .4f) * (night ? 5f : 1f)); mats["neonpink"].SetColor("_EmissionColor", new Color(1f, .12f, .25f) * (night ? 4f : 2f)); mats["lamp"].SetColor("_EmissionColor", new Color(1f, .95f, .82f) * (glow * 3f)); mats["glow"].SetColor("_EmissionColor", new Color(1f, .9f, .68f) * (glow * 1.3f));
         }
 
         // The pumps' own screens: yours counts what you're putting in, everybody else's what they are.
@@ -88,30 +88,47 @@ namespace SurviveI95.Game
 
         static void Put(Built b, string key, float price) { if (b.Keyed.TryGetValue(key, out var t)) { string s = price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); if (t.text != s) t.text = s; } }
 
-        Built Build(RouteSite site)
+        // A station is a third of a million corners. Its shapes are worked out on another thread and handed to the screen a few
+        // milliseconds a frame, so coming up on one at speed doesn't make the picture hitch.
+        IEnumerator<bool> raising; RouteSite underway; readonly HashSet<RouteSite> failed = new HashSet<RouteSite>(); float worst;
+        void Raise()
         {
-            var b = new Built { Root = new GameObject("Site_" + site.Row.id) }; var geo = new SiteGeo(site); var root = b.Root.transform;
-            root.SetPositionAndRotation(site.Origin, Quaternion.LookRotation(site.Along, Vector3.up));
+            if (raising == null) return; var t = System.Diagnostics.Stopwatch.StartNew(); bool more = true;
+            while ((more = raising.MoveNext()) && raising.Current && t.Elapsed.TotalMilliseconds < 2.5) { }
+            worst = Mathf.Max(worst, (float)t.Elapsed.TotalMilliseconds); if (!more) { raising = null; underway = null; }
+        }
+
+        /// <summary>Yields true when there's more to do right away, false when it's waiting for something.</summary>
+        IEnumerator<bool> Build(RouteSite site)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew(); worst = 0f;
+            var shapes = System.Threading.Tasks.Task.Run(() => { var g = new SiteGeo(site); if (site.IsStation) foreach (var kv in g.Parts) LayTexture(kv.Value, kv.Key == "tile"); return g; });
+            var people = new List<ResourceRequest>(); if (site.Store != null) { people.Add(Resources.LoadAsync<GameObject>("People/clerk")); foreach (string id in CrowdView.Cast) people.Add(Resources.LoadAsync<GameObject>("People/" + id)); }
+            while (!shapes.IsCompleted) yield return false; if (shapes.IsFaulted) { failed.Add(site); Debug.LogException(shapes.Exception.InnerException); yield break; }
+            var geo = shapes.Result; long thought = clock.ElapsedMilliseconds; var b = new Built { Root = new GameObject("Site_" + site.Row.id) }; var root = b.Root.transform;
+            root.SetPositionAndRotation(site.Origin, Quaternion.LookRotation(site.Along, Vector3.up)); int corners = 0;
             foreach (var kv in geo.Parts)
             {
-                var g = new GameObject(kv.Key); g.transform.SetParent(root, false); var m = new Mesh { name = site.Row.id + "_" + kv.Key };
+                var g = new GameObject(kv.Key); g.transform.SetParent(root, false); var m = new Mesh { name = site.Row.id + "_" + kv.Key }; corners += kv.Value.V.Count;
                 if (kv.Value.V.Count > 65000) m.indexFormat = IndexFormat.UInt32;
                 m.SetVertices(kv.Value.V); m.SetNormals(kv.Value.N); m.SetTriangles(kv.Value.T, 0); m.RecalculateBounds(); b.Parts.Add(m);
-                g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key == "brand" ? BrandOf(site, b) : kv.Key == "neon" && site.IsStation ? NeonOf(site, b) : kv.Key == "truckpaint" ? TruckOf(site, b) : mats[kv.Key];
-                if (kv.Key == "mesh" || kv.Key == "glass" || kv.Key == "white" || kv.Key == "yellow" || kv.Key == "asphalt" || kv.Key == "stain" || kv.Key == "tar" || kv.Key == "patch" || kv.Key == "bulb") r.shadowCastingMode = ShadowCastingMode.Off;
+                var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key == "brand" ? BrandOf(site, b) : kv.Key == "neon" && site.IsStation ? NeonOf(site, b) : kv.Key == "truckpaint" ? TruckOf(site, b) : MatFor(site, kv.Key);
+                if (kv.Value.U.Count > 0 && r.sharedMaterial.GetTexture("_BaseMap") != null) { m.SetUVs(0, kv.Value.U); m.SetTangents(kv.Value.Tan); } g.AddComponent<MeshFilter>().sharedMesh = m;
+                if (NoShadow.Contains(kv.Key) || kv.Key == "mesh" || kv.Key == "glass" || kv.Key == "white" || kv.Key == "yellow" || kv.Key == "asphalt" || kv.Key == "stain" || kv.Key == "tar" || kv.Key == "patch" || kv.Key == "bulb") r.shadowCastingMode = ShadowCastingMode.Off;
+                if (site.IsStation && Small.Contains(kv.Key)) b.Near.Add(r); yield return true;
             }
-            foreach (var l in geo.Labels) { var t = Words(root, l.Text, l.At, l.Yaw, l.Size, l.Ink); if (l.Key != null) b.Keyed[l.Key] = t; }
-            foreach (var at in geo.Lamps)
+            foreach (var l in geo.Labels) { var t = Words(root, l.Text, l.At, l.Yaw, l.Size, l.Ink); if (l.Key != null) b.Keyed[l.Key] = t; yield return true; }
+            void Lamp(string name, Vector3 at, float range, float power, Color color, float angle, float inner, List<Light> to)
             {
-                var l = new GameObject("LotLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                l.type = LightType.Spot; l.spotAngle = 130f; l.innerSpotAngle = 60f; l.range = 34f; l.intensity = 85f; l.color = new Color(1f, .93f, .8f); l.shadows = LightShadows.None; l.enabled = false; b.Lights.Add(l);
+                var l = new GameObject(name).AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); l.type = angle > 0f ? LightType.Spot : LightType.Point; if (angle > 0f) { l.spotAngle = angle; l.innerSpotAngle = inner; }
+                l.range = range; l.intensity = power; l.color = color; l.shadows = LightShadows.None; l.enabled = false; to.Add(l);
             }
-            foreach (var at in geo.Indoors)
-            {
-                var l = new GameObject("StoreLight").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = at; l.type = LightType.Point; l.range = 11f; l.intensity = 9f; l.color = new Color(1f, .97f, .9f); l.shadows = LightShadows.None; l.enabled = false; b.Indoors.Add(l);
-            }
-            if (site.Store != null) { b.Clerk = new GameObject("Clerk").AddComponent<StoreClerk>(); b.Clerk.transform.SetParent(root, false); b.Clerk.Init(car, site); b.Clerk.gameObject.SetActive(false); b.Crowd = new GameObject("Crowd").AddComponent<CrowdView>(); b.Crowd.transform.SetParent(root, false); b.Crowd.Init(car, site, b.Clerk, mats["dark"]); b.Clerk.Crowd = b.Crowd.Crowd; }
-            return b;
+            float lot = site.Row.style == "night" ? 30f : site.Row.style == "neon" ? 24f : 58f; foreach (var at in geo.Lamps) { Lamp("LotLight", at, at.y < 7f ? 15f : 28f, lot, new Color(1f, .93f, .8f), 130f, 60f, b.Lights); yield return true; }
+            foreach (var a in geo.Shines) { Lamp("Shine", a.At, a.Range, a.Power, a.Color, a.Down ? 120f : 0f, 30f, b.Lights); yield return true; }
+            foreach (var at in geo.Indoors) { Lamp("StoreLight", at + Vector3.up * .32f, 12f, 8f, new Color(1f, .97f, .9f), 178f, 150f, b.Indoors); yield return true; }
+            while (people.Exists(p => !p.isDone)) yield return false;
+            if (site.Store != null) { b.Clerk = new GameObject("Clerk").AddComponent<StoreClerk>(); b.Clerk.transform.SetParent(root, false); b.Clerk.Init(car, site); b.Clerk.gameObject.SetActive(false); yield return true; b.Crowd = new GameObject("Crowd").AddComponent<CrowdView>(); b.Crowd.transform.SetParent(root, false); b.Crowd.Init(car, site, b.Clerk, mats["dark"]); b.Clerk.Crowd = b.Crowd.Crowd; }
+            built[site] = b; next = 0f; took = $"{site.Row.id} worked out in {thought} ms aside, up after {clock.ElapsedMilliseconds} ms, longest piece {worst:F1} ms, {corners} corners, {b.Lights.Count}+{b.Indoors.Count} lights";
         }
 
         static Color Hex(string s, Color or) => !string.IsNullOrEmpty(s) && ColorUtility.TryParseHtmlString("#" + s, out var c) ? c : or;
@@ -190,6 +207,7 @@ namespace SurviveI95.Game
             }
         }
 
-        public string Status() => $"built={built.Count} wall triangles opened={cutTriangles} plants hidden={hidden}";
+        public string Status() => $"built={built.Count} wall triangles opened={cutTriangles} plants hidden={hidden}; last built: {took}";
+        string took = "none";
     }
 }

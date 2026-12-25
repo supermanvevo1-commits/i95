@@ -16,6 +16,77 @@ namespace SurviveI95.EditorTools
     {
         const string Dir = "Assets/Generated/Materials/"; const float HalfLong = 4.2f, HalfWide = 2.4f, Water = -.1f;
 
+        class Spot { public Vector3 Mid, Along, Across; public MeshFilter In; public string Spoiled; }
+
+        static List<Spot> Find(GameObject root)
+        {
+            var all = new List<Spot>();
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var m = f.sharedMesh; int slot = System.Array.FindIndex(f.GetComponent<MeshRenderer>().sharedMaterials, x => x != null && x.name == "PoolWater"); if (m == null || slot < 0) continue; var v = m.vertices; var t = m.GetTriangles(slot);
+                for (int i = 0; i + 11 < t.Length; i += 12)
+                {
+                    var ids = t.Skip(i).Take(12).Distinct().Select(q => v[q]).ToList(); var mid = ids.Aggregate(Vector3.zero, (a, q) => a + q) / ids.Count; var corners = ids.Where(q => (q - mid).sqrMagnitude > .01f).ToList(); if (corners.Count != 4) continue;
+                    var near = corners.Skip(1).OrderBy(q => Mathf.Abs((q - corners[0]).magnitude - HalfLong * 2f)).First(); var along = near - corners[0]; along.y = 0f; along.Normalize(); all.Add(new Spot { Mid = f.transform.TransformPoint(mid), Along = along, Across = new Vector3(-along.z, 0f, along.x), In = f });
+                }
+            }
+            return all;
+        }
+
+        /// <summary>Finds pools with a grass bank, a pond's edge or rails over their water, or somebody's fence running through them.</summary>
+        static List<Spot> Judge(GameObject root)
+        {
+            const float Cell = 8f; var spots = Find(root); var grid = new Dictionary<(int, int), List<int>>(); (int, int) Key(float x, float z) => ((int)Mathf.Floor(x / Cell), (int)Mathf.Floor(z / Cell)); var points = new List<(Vector3, int)>();
+            for (int k = 0; k < spots.Count; k++) foreach (var (a, b) in new[] { (0f, 0f), (.85f, .85f), (-.85f, .85f), (.85f, -.85f), (-.85f, -.85f) }) { var p = spots[k].Mid + spots[k].Along * (a * HalfLong) + spots[k].Across * (b * HalfWide); var key = Key(p.x, p.z); if (!grid.TryGetValue(key, out var l)) grid[key] = l = new List<int>(); l.Add(points.Count); points.Add((p, k)); }
+            foreach (var f in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
+            {
+                if (f.sharedMesh == null || !f.sharedMesh.isReadable || f.transform.IsChildOf(root.transform) || f.name == "PlantsBlock" || f.name.StartsWith("PoolCage")) continue; var r = f.GetComponent<MeshRenderer>(); if (r == null || !r.enabled || r.bounds.min.y > 1.5f || r.bounds.size.x < 8f && r.bounds.size.z < 8f) continue;
+                var v = f.sharedMesh.vertices; var to = f.transform.localToWorldMatrix; for (int i = 0; i < v.Length; i++) v[i] = to.MultiplyPoint3x4(v[i]); bool fence = f.name.StartsWith("Fence");
+                for (int sub = 0; sub < f.sharedMesh.subMeshCount; sub++)
+                {
+                    var t = f.sharedMesh.GetTriangles(sub); string name = f.name + "/" + (sub < r.sharedMaterials.Length && r.sharedMaterials[sub] != null ? r.sharedMaterials[sub].name : "?");
+                    for (int i = 0; i + 2 < t.Length; i += 3)
+                    {
+                        Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > 2f) continue; float area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+                        if (fence)
+                        {
+                            // A panel stands on edge: walk along it.
+                            Vector3 p0 = a, p1 = b; float Flat(Vector3 x, Vector3 y) => new Vector2(x.x - y.x, x.z - y.z).magnitude; if (Flat(a, c) > Flat(p0, p1)) p1 = c; if (Flat(b, c) > Flat(p0, p1)) { p0 = b; p1 = c; } float len = Flat(p0, p1);
+                            for (float d = 0f; d <= len; d += .5f) { var p = Vector3.Lerp(p0, p1, len > 0f ? d / len : 0f); var key = Key(p.x, p.z); for (int gx = -1; gx <= 1; gx++) for (int gz = -1; gz <= 1; gz++) if (grid.TryGetValue((key.Item1 + gx, key.Item2 + gz), out var l)) foreach (int q in l) { var o = spots[points[q].Item2]; var e = p - o.Mid; if (Mathf.Abs(Vector3.Dot(e, o.Along)) < HalfLong + .3f && Mathf.Abs(Vector3.Dot(e, o.Across)) < HalfWide + .3f) o.Spoiled ??= name; } }
+                            continue;
+                        }
+                        float x0 = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), x1 = Mathf.Max(a.x, Mathf.Max(b.x, c.x)), z0 = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), z1 = Mathf.Max(a.z, Mathf.Max(b.z, c.z)); if ((x1 - x0) * (z1 - z0) > 4e6f || Mathf.Abs(area) < 1e-4f) continue;
+                        for (int gx = (int)Mathf.Floor(x0 / Cell); gx <= (int)Mathf.Floor(x1 / Cell); gx++) for (int gz = (int)Mathf.Floor(z0 / Cell); gz <= (int)Mathf.Floor(z1 / Cell); gz++) if (grid.TryGetValue((gx, gz), out var l)) foreach (int k in l)
+                                    { var p = points[k].Item1; float u = ((b.x - p.x) * (c.z - p.z) - (c.x - p.x) * (b.z - p.z)) / area, w = ((c.x - p.x) * (a.z - p.z) - (a.x - p.x) * (c.z - p.z)) / area, q = 1f - u - w; if (u < 0f || w < 0f || q < 0f) continue; float y = a.y * u + b.y * w + c.y * q - p.y; if (y > .01f && y < 2f) spots[points[k].Item2].Spoiled ??= name; }
+                    }
+                }
+            }
+            return spots;
+        }
+
+        public static string Check()
+        {
+            var root = GameObject.Find("Pools"); if (root == null) return "no pools"; var all = Judge(root); var bad = all.Where(p => p.Spoiled != null).ToList(); return $"{all.Count} pools, {bad.Count} spoiled: " + string.Join(", ", bad.GroupBy(p => p.Spoiled).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}, first at {g.First().Mid:F0}"));
+        }
+
+        /// <summary>A pool half under a bank, or with a fence through it, was never dug: takes its water and edge out and leaves the deck as a patio.</summary>
+        public static string Tidy()
+        {
+            var root = GameObject.Find("Pools"); if (root == null) return "no pools"; int gone = 0;
+            foreach (var g in Judge(root).Where(p => p.Spoiled != null).GroupBy(p => p.In))
+            {
+                var m = g.Key.sharedMesh; var v = m.vertices; var mats = g.Key.GetComponent<MeshRenderer>().sharedMaterials; var here = g.Select(p => (g.Key.transform.InverseTransformPoint(p.Mid), p.Along, p.Across)).ToList(); gone += here.Count;
+                bool Inside(Vector3 p) { foreach (var (mid, along, across) in here) { var e = p - mid; if (Mathf.Abs(Vector3.Dot(e, along)) < HalfLong + .6f && Mathf.Abs(Vector3.Dot(e, across)) < HalfWide + .6f) return true; } return false; }
+                for (int sub = 0; sub < m.subMeshCount; sub++)
+                {
+                    string name = sub < mats.Length && mats[sub] != null ? mats[sub].name : ""; if (name != "PoolWater" && name != "PoolCoping" && name != "PoolRail") continue; var t = m.GetTriangles(sub); var keep = new List<int>(t.Length); int step = name == "PoolWater" ? 12 : 3;
+                    for (int i = 0; i + step - 1 < t.Length; i += step) { var c = Vector3.zero; for (int k = 0; k < step; k++) c += v[t[i + k]]; if (!Inside(c / step)) for (int k = 0; k < step; k++) keep.Add(t[i + k]); } m.SetTriangles(keep, sub);
+                }
+                EditorUtility.SetDirty(m);
+            }
+            return gone + " pools that couldn't be there taken out";
+        }
+
         public static string Run()
         {
             var root = GameObject.Find("Pools"); var shader = Resources.Load<Shader>("Shaders/Pool"); if (root == null || shader == null) return "no pools in the open scene";
@@ -67,7 +138,8 @@ namespace SurviveI95.EditorTools
                 while (mats.Count < subs) mats.Add(mats[mats.Count - 1]); mats = mats.Take(subs).ToList(); mats.Add(stone); mats.Add(steel); r.sharedMaterials = mats.ToArray(); EditorUtility.SetDirty(r);
             }
             if (done > 0) EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            return $"{done} pools finished, {already} blocks were already";
+            string tidy = done > 0 ? Tidy() : "";
+            return $"{done} pools finished, {already} blocks were already; {tidy}";
         }
     }
 }

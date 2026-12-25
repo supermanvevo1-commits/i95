@@ -41,7 +41,8 @@ namespace SurviveI95.Game
         {
             var main = Camera.main; bool wet = Mathf.Max(Weather.Wet, Weather.Damp) > .02f && main != null && car != null && !car.InMenu;
             Roof(wet); cam.enabled = wet && Size > .01f; if (!cam.enabled) return;
-            int w = Mathf.Max(64, Mathf.RoundToInt(Screen.width * Size)), h = Mathf.Max(64, Mathf.RoundToInt(Screen.height * Size));
+            float size = Size * (Weather.Wet > .02f ? 1f : .7f); // a damp lot has few puddles to see yourself in
+            int w = Mathf.Max(64, Mathf.RoundToInt(Screen.width * size)), h = Mathf.Max(64, Mathf.RoundToInt(Screen.height * size));
             if (rt == null || rt.width != w || rt.height != h)
             {
                 if (rt != null) rt.Release();

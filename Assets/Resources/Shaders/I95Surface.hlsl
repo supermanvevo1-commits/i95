@@ -144,7 +144,7 @@ Wet WetSurface(inout SurfaceData s, inout float3 normalWS, float3 geoNormal, flo
     half damp = saturate(_WetTakes - 1.0) * _I95Night, wetNow = max(_I95Weather.x, damp), fullNow = max(_I95Weather.y, damp * .72);
     UNITY_BRANCH if (wetNow > .003 && _WetTakes > .001)
     {
-    half open = OpenSky(positionWS);
+    half open = max(OpenSky(positionWS), damp * .8); // the hose reaches under a canopy, rain doesn't
     half up = saturate(geoNormal.y);
     half reach = min(1.0, _WetTakes * 2.0) * open;
     w.film = wetNow * reach * lerp(.45, 1.0, up * up); // walls get less than the ground
@@ -162,12 +162,12 @@ Wet WetSurface(inout SurfaceData s, inout float3 normalWS, float3 geoNormal, flo
                 float across = frac(uv.x * (7.0 / 3.66)) - .5; // the lane pictures run one per 7 m from the lanes' left edge
                 half2 rut = half2(across - .246, across + .246) / .1; low += .3 * (exp(-rut.x * rut.x) + exp(-rut.y * rut.y)) - .06;
             #endif
-            half level = lerp(1.25, .24, fullNow);
+            half level = lerp(1.25, .24, fullNow) - damp * .34;
             w.puddle = smoothstep(level, level + .16, low) * open * saturate((up - .97) * 60.0 + .5);
         }
         half porous = saturate(1.0 - s.metallic * 1.5) * saturate((.75 - s.smoothness) * 2.0);
         s.albedo *= lerp(1.0, .5, max(w.film, w.puddle) * porous);          // a wet, open-pored surface goes dark
-        s.smoothness = lerp(s.smoothness, max(s.smoothness, .74), w.film * .85);
+        s.smoothness = lerp(s.smoothness, max(s.smoothness, .74 + .12 * damp), w.film * .85);
         s.smoothness = lerp(s.smoothness, .965, w.puddle);
         normalWS = normalize(lerp(normalWS, geoNormal, max(w.puddle, w.film * .35)));
         half2 ring = up > .9 && _I95Weather.z > .01 ? Ripples(np.xz, _I95Weather.w, _I95Weather.z) : 0;
@@ -199,7 +199,7 @@ half3 PlanarInstead(BRDFData brdf, float3 positionWS, float3 normalWS, half3 vie
     half nv = saturate(dot(normalWS, viewWS));
     half fresnel = Pow4(1.0 - nv);
     half3 sky = GlossyEnvironmentReflection(reflect(-viewWS, normalWS), positionWS, brdf.perceptualRoughness, 1.0h, screenUV);
-    add = (seen - sky) * EnvironmentBRDFSpecular(brdf, fresnel) * much;
+    add = (seen * (1.0 + 1.5 * saturate(_WetTakes - 1.0) * _I95Night) - sky) * EnvironmentBRDFSpecular(brdf, fresnel) * much; // a hosed lot shows its lights a little more than it should: it's what people remember
     }
     return add;
 #else

@@ -12,7 +12,16 @@ namespace SurviveI95.Game
     /// </summary>
     public partial class SiteGeo
     {
-        public class Part { public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<int> T = new List<int>(); }
+        public class Part
+        {
+            public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<int> T = new List<int>();
+            /// <summary>Where a picture lies on it. Most corners have none of their own (w is 0 in Tan): SiteView lays their texture on in meters.</summary>
+            public readonly List<Vector2> U = new List<Vector2>(); public readonly List<Vector4> Tan = new List<Vector4>();
+            public void Pad() { while (U.Count < V.Count) { U.Add(Vector2.zero); Tan.Add(Vector4.zero); } }
+        }
+        /// <summary>A lamp that throws colored light: where, what color, how far (m) and how strong.</summary>
+        public struct Shine { public Vector3 At; public Color Color; public float Range, Power; public bool Down; }
+        public readonly List<Shine> Shines = new List<Shine>();
         public struct Label { public string Text, Key; public Vector3 At; public float Yaw, Size; public Color Ink; }
         public readonly Dictionary<string, Part> Parts = new Dictionary<string, Part>();
         public readonly List<Label> Labels = new List<Label>();
@@ -130,7 +139,7 @@ namespace SurviveI95.Game
                     break;
                 case "pole": Round("steel", b.Lat, 5.5f, b.S, .12f, 11f, 1, 8); Box("concrete", b.Lat, .35f, b.S, .7f, .7f, .7f); Box("steel", b.Lat + 1.1f, 10.9f, b.S, 2.4f, .1f, .12f); Box("lamp", b.Lat + 2f, 10.82f, b.S, .8f, .1f, .4f); Lamps.Add(new Vector3(b.Lat + Half + 2f, H(b.S) + 10.6f, b.S)); break;
                 case "trailer": ParkedTrailer(b); break;
-                case "island": Box("concrete", b.Lat, .08f, b.S, w, .16f, l); foreach (float e in new[] { -1f, 1f }) Round("yellow", b.Lat, .5f, b.S + e * (b.HalfS - .3f), .1f, 1f, 1, 8); if (b.HalfS > 5f) IslandThings(b); break;
+                case "island": Island(b); break; case "column": break;
                 case "bed": Bed(b); break; case "palm": break; case "ice": break; case "foodtruck": FoodTruck(b); break; case "table": Table(b); break; case "bulbpole": Round("wood", b.Lat, 1.9f, b.S, .06f, 3.8f, 1, 7); break; case "dumpsters": Dumpsters(b); break; case "air": Air(b); break; case "propane": Propane(b); break;
                 case "store": Store(b); break;
                 default: // the warehouse
@@ -189,115 +198,5 @@ namespace SurviveI95.Game
             Box("sign", lat, 5.6f, s, wide, 1.7f, .16f); Box("steel", lat, 4.7f, s, wide + .1f, .1f, .2f); Box("steel", lat, 6.5f, s, wide + .1f, .1f, .2f);
             string name = site.Row.name; Say(name, lat, 5.6f, s - .1f, 0f, Mathf.Min(.13f, wide * .16f / name.Length / .72f), White);
         }
-
-        // ---------------------------------------------------------------- a gas station
-
-        // From the store's own terms (StorePlan: along from the door, back from the glass) to the lot's.
-        float U(float u) => site.Store.DoorS + u; float F(float v) => site.Store.FrontLat + v;
-        /// <summary>A box in the store: middle along, middle back, bottom and size.</summary>
-        void In(string m, float u, float v, float y, float along, float deep, float high) => Box(m, F(v), y + high / 2f, U(u), deep, high, along);
-        /// <summary>Lights inside the store, on day and night.</summary>
-        public readonly List<Vector3> Indoors = new List<Vector3>();
-
-        /// <summary>The store, inside and out (10.8), drawn from the same boxes that stop someone walking (StorePlan).</summary>
-        void Store(LotBox b)
-        {
-            const float E = StorePlan.Long / 2f, D = StorePlan.Deep, W = StorePlan.Wall, Top = 5f, Ceil = StorePlan.Ceiling, Fl = .03f;
-            var rng0 = new System.Random(site.Row.id.Length * 17 + 3);
-            // The shell: solid back and ends, and a glass front between posts with a low wall under it.
-            In("wall", 0f, D - W / 2f, -1f, E * 2f, W, Top + 1f); foreach (float e in new[] { -1f, 1f }) In("wall", e * (E - W / 2f), D / 2f, -1f, W, D, Top + 1f);
-            In("wall", 0f, W / 2f, 2.75f, E * 2f, W, Top - 2.75f); In("brand", 0f, D / 2f, Top - .65f, E * 2f + .5f, D + .5f, 1.1f);
-            foreach (float e in new[] { -1f, 1f })
-            {
-                float from = StorePlan.DoorHalf, wide = E - from; In("wall", e * (from + wide / 2f), W / 2f, -1f, wide, W, 1.45f); In("glass", e * (from + wide / 2f), W / 2f, .45f, wide, .03f, 2.3f);
-                for (int i = 0; i <= 5; i++) In("steel", e * (from + .05f + (wide - .1f) * i / 5f), W / 2f, .45f, .09f, W + .02f, 2.3f);
-                In("glass", e * 1.75f, -.12f, .05f, 1.1f, .03f, 2.35f); In("steel", e * 1.2f, -.12f, .05f, .05f, .06f, 2.35f); // the sliding doors, standing open
-            }
-            In("tile", 0f, D / 2f, -.4f, E * 2f - W, D - W, .4f + Fl); Inside(rng0); In("ceiling", 0f, D / 2f, Ceil, E * 2f - W, D - W, .1f); In("dark", 0f, 1f, Fl, 2.2f, 1.2f, .012f);
-            for (int i = -2; i <= 2; i++) foreach (float v in new[] { 3.4f, 7.8f }) In("lamp", i * 6.6f, v, Ceil - .05f, 1.2f, .6f, .06f);
-            for (int i = -1; i <= 1; i++) Indoors.Add(new Vector3(F(5.5f) + Half, H(U(0f)) + Ceil - .4f, U(i * 11.5f)));
-            // Outside: the walk, ice, and what they sell on the glass.
-            In("concrete", 0f, -1f, 0f, E * 2f, 2f, .05f); In("trailer", 5.5f, -.7f, .05f, 1.9f, .9f, 1.9f); Say("ICE", F(-1.17f), 1.5f, U(5.5f), 90f, .07f, new Color(.1f, .35f, .8f));
-            Say(site.Row.name, F(-.28f), Top - .1f, U(0f), 90f, .12f, White); Say("COFFEE   HOT FOOD   SMOKES", F(-.02f), 3.4f, U(0f), 90f, .055f, Black);
-            var rng = new System.Random(site.Row.id.Length * 31 + 7);
-            foreach (var o in site.Store.Solids)
-            {
-                float u = o.S - site.Store.DoorS, v = o.Lat - site.Store.FrontLat, l = o.HalfS * 2f, d = o.HalfLat * 2f;
-                switch (o.Kind)
-                {
-                    case "shelf":
-                        In("steel", u, v, Fl, l, .06f, o.Height); foreach (float y in new[] { .12f, .52f, .92f, 1.3f }) { In("trailer", u, v, y, l, d, .03f); foreach (float side in new[] { -1f, 1f }) Row(rng, u, v + side * .28f, y + .03f, l, .2f, y > 1.2f ? .22f : .3f); }
-                        In("brand", u, v, o.Height, l, .3f, .07f); break;
-                    case "cooler":
-                        // Glass doors with light behind them, and drinks in rows.
-                        In("trailer", u, v + d / 2f - .03f, Fl, l, .06f, o.Height); In("dark", u, v, Fl, l, d, .12f); In("trailer", u, v, o.Height - .25f, l, d, .25f); foreach (float y in new[] { .16f, .62f, 1.08f, 1.54f }) { In("steel", u, v + .1f, y, l, d - .25f, .02f); Bottles(rng, u, v - .02f, y + .02f, l); }
-                        In("lamp", u, v - .15f, o.Height - .27f, l, .05f, .02f); int doors = Mathf.RoundToInt(l / .8f); for (int i = 0; i <= doors; i++) In("dark", u - l / 2f + l * i / doors, v - d / 2f + .02f, .12f, .05f, .05f, 2.1f); In("glass", u, v - d / 2f + .03f, .14f, l, .02f, 2.08f); break;
-                    case "coffee":
-                        In("wood", u, v, Fl, l, d, .85f); In("dark", u, v, .88f, l + .04f, d + .04f, .05f); for (int i = 0; i < 4; i++) { In("steel", u - .08f, v - 1.8f + i * .55f, .93f, .32f, .3f, .5f); In("dark", u + .14f, v - 1.8f + i * .55f, .95f, .12f, .14f, .2f); }
-                        for (int i = 0; i < 5; i++) In("white", u, v + .6f + i * .13f, .93f, .09f, .09f, .22f + .05f * (i % 3)); break;
-                    case "hot":
-                        In("steel", u, v, Fl, l, d, .87f); In("dark", u, v, .9f, l + .04f, d + .04f, .05f); In("glass", u - .9f, v, .95f, 1.5f, .5f, .4f); for (int i = 0; i < 6; i++) In("red", u - .9f, v - .15f + i * .06f, 1f, 1.2f, .03f, .03f); // the roller
-                        In("steel", u + 1.1f, v, .95f, .9f, .5f, .35f); In("lamp", u + 1.1f, v - .1f, 1.28f, .7f, .1f, .02f); break; // and the sandwich press
-                    case "auto": In("steel", u, v, Fl, l, .06f, o.Height); foreach (float y in new[] { .15f, .6f, 1.05f, 1.5f }) { In("trailer", u, v, y, l, d, .03f); Row(rng, u, v - .05f, y + .03f, l, .25f, .3f); } break;
-                    case "stack": for (int i = 0; i < 3; i++) for (int j = 0; j < 2; j++) for (int k = 0; k < 5 - i - j; k++) { string cc = new[] { "goods1", "goods3", "goods4" }[(i + j) % 3]; In(cc, u - .4f + i * .4f, v - .25f + j * .5f, Fl + k * .25f, .385f, .48f, .24f); In("white", u - .4f + i * .4f, v - .25f + j * .5f, Fl + k * .25f + .08f, .39f, .485f, .07f); } Say("2 FOR $9", F(v - .6f), 1.55f, U(u), 90f, .05f, White); In("red", u, v - .56f, 1.38f, 1f, .03f, .34f); break;
-                    case "atm": In("sign", u, v, Fl, l, d, 1.5f); In("neon", u, v, 1.53f, l, d * .6f, .25f); In("glow", u, v + d / 2f, 1.1f, .4f, .03f, .3f); In("dark", u, v + d / 2f, .8f, .5f, .06f, .2f); Say("ATM", F(v + d * .32f), 1.66f, U(u), -90f, .05f, White); break;
-                    case "arcade": Arcade(u, v, l, d); break;
-                    case "counter": In("wood", u, v, Fl, l, d, o.Height - .09f); In("dark", u, v, o.Height - .06f, l + .08f, d + .08f, .05f); break;
-                    case "smokes": In("dark", u, v, Fl, l, d, o.Height); for (int i = 0; i < 6; i++) Row(rng, u - .2f, v, 1f + i * .2f, .08f, d - .3f, .13f, true); break;
-                    case "restroom": In("wall", u, v, Fl, l, d, Ceil - Fl); In("trim", u, v - d / 2f - .02f, Fl, .95f, .05f, 2.1f); In("steel", u + .36f, v - d / 2f - .06f, 1f, .12f, .05f, .04f); Say("RESTROOM", F(v - d / 2f - .06f), 2.35f, U(u), 90f, .04f, Black); Say("KEY AT COUNTER", F(v - d / 2f - .06f), 1.55f, U(u), 90f, .022f, White); break;
-                }
-            }
-            // On the counter: the register, a scratch-off case, and mints.
-            In("dark", 4.95f, 2.6f, 1.04f, .34f, .4f, .12f); In("glow", 5.1f, 2.6f, 1.16f, .05f, .34f, .26f); In("glass", 4.95f, 4.2f, 1.04f, .45f, 1f, .22f); for (int i = 0; i < 6; i++) In(new[] { "goods1", "goods2", "goods3" }[i % 3], 4.95f, 3.8f + i * .16f, 1.05f, .36f, .12f, .02f); Row(rng, 4.8f, 1.6f, 1.04f, .2f, .5f, .1f, true);
-            // Words over things, so you can find them from the door.
-            void Hang(string text, float u, float v) { In("brand", u, v, 2.75f, .25f + text.Length * .19f, .05f, .38f); Say(text, F(v - .04f), 2.94f, U(u), 90f, .042f, White); }
-            Hang("COLD DRINKS", -9f, 10.9f); Hang("HOT FOOD", 2.2f, 10.9f); Hang("AUTO", 8.3f, 10.9f); Hang("SNACKS", -9f, 2.9f);
-            In("brand", 4.95f, 3.3f, 2.6f, .05f, 1.9f, .38f); Say("PAY HERE", F(3.3f), 2.79f, U(4.91f), 0f, .042f, White); In("brand", -17.1f, 4.1f, 2.4f, .05f, 1.5f, .38f); Say("COFFEE", F(4.1f), 2.59f, U(-17.06f), 180f, .042f, White);
-        }
-
-        // A row of packets, cans or bottles: no two shelves alike. across: the row runs front to back instead.
-        void Row(System.Random rng, float u, float v, float y, float along, float deep, float high, bool across = false)
-        {
-            float len = across ? deep : along, at = 0f;
-            while (at < len - .06f)
-            {
-                float w = .12f + .22f * (float)rng.NextDouble(), h = high * (.65f + .35f * (float)rng.NextDouble()); w = Mathf.Min(w, len - at); string m = "goods" + (1 + rng.Next(6));
-                if (rng.NextDouble() > .07) { if (across) In(m, u, v - len / 2f + at + w / 2f, y, along, w * .92f, h); else In(m, u - len / 2f + at + w / 2f, v, y, w * .92f, deep, h); }
-                at += w;
-            }
-        }
-
-        void Station()
-        {
-            float top = 5.3f; Outside();
-            // The canopy over the car pumps, a lower-key one over the truck diesel, both lit from under.
-            void Canopy(float lat, float wide, float s, float longS, float y)
-            {
-                Box("brand", lat, y + .45f, s, wide, .9f, longS); Box("white", lat, y + .82f, s, wide + .06f, .12f, longS + .06f); Box("neon", lat, y + .06f, s, wide + .08f, .07f, longS + .08f); Box("trailer", lat, y + .02f, s, wide - .3f, .06f, longS - .3f);
-                for (float q = s - longS / 2f + 2.5f; q < s + longS / 2f - 1f; q += 4.5f) foreach (float e in wide > 10f ? new[] { -.27f, .27f } : new[] { 0f }) Box("lamp", lat + e * wide, y - .03f, q, .9f, .06f, .9f);
-                Lamps.Add(new Vector3(lat + Half, H(s) + y - .4f, s - longS / 4f)); Lamps.Add(new Vector3(lat + Half, H(s) + y - .4f, s + longS / 4f));
-            }
-            Canopy(2.5f, 17f, 48f, 26f, top); Canopy(RouteSite.TruckIsland - 1.2f, 7f, 48f, 13f, top + .4f);
-            foreach (float lat in RouteSite.CarIslands) { Box("trailer", lat, top / 2f, 48f, .4f, top, .4f); foreach (float s in RouteSite.PumpAt) PumpBox(lat, s, false); }
-            foreach (float s in new[] { 45.2f, 50.8f }) Box("trailer", RouteSite.TruckIsland, (top + .4f) / 2f, s, .3f, top + .4f, .3f);
-            PumpBox(RouteSite.TruckIsland, 48f, true); Say("DIESEL", RouteSite.TruckIsland - 4.75f, top + .85f, 48f, 90f, .09f, White); Say(site.Row.name, 2.5f - 8.56f, top + .45f, 48f, 90f, .13f, White);
-            foreach (var b in site.Bays)
-            {
-                // The seal on each card reader: it says VOID once somebody has had the panel open.
-                if (b.Kind == BayKind.Pump && !b.Diesel) { float isle = b.Lat > 2.5f ? RouteSite.CarIslands[1] : RouteSite.CarIslands[0]; float side = Mathf.Sign(b.Lat - isle); Box("white", isle + side * .325f, 1.12f, b.S, .012f, .09f, .3f); Say("SEALED", isle + side * .335f, 1.12f, b.S, side > 0f ? -90f : 90f, .011f, new Color(.1f, .3f, .75f), "seal " + b.Name); Say(b.Name.Substring(5), isle + side * .335f, 1.79f, b.S, side > 0f ? -90f : 90f, .022f, Black); }
-                if (b.Kind == BayKind.Pump) Frame("white", b.Lat, b.S, b.Diesel ? 3.4f : 2.7f, b.Diesel ? 14f : 6f, .1f);
-                if (b.Kind == BayKind.Pump && !b.Diesel) { float isle = b.Lat > 2.5f ? RouteSite.CarIslands[1] : RouteSite.CarIslands[0], side = Mathf.Sign(b.Lat - isle); Say("$0.00\n0.000 GAL", isle + side * .345f, 1.5f, b.S, side > 0f ? -90f : 90f, .02f, new Color(.05f, .12f, .05f), "screen " + b.Name); }
-                if (b.Kind != BayKind.FuelDrop) continue;
-                // Where the tanker stops: hatched, with the fill caps in the grade's colors beside it.
-                Frame("yellow", b.Lat, b.S, 3.6f, 21f, .18f); for (int i = -5; i <= 5; i++) Paint("yellow", b.Lat, b.S + i * 1.8f, 3.2f, .1f);
-                string[] caps = { "red", "white", "yellow" }; for (int i = 0; i < 3; i++) Round(caps[i], b.Lat + 2.7f, .03f, b.S - 5f + i * 1.6f, .32f, .05f, 1, 14);
-                Say("TANKER ONLY", b.Lat + 2.7f, 1.5f, b.S - 7.5f, 0f, .04f, Black); Box("trailer", b.Lat + 2.7f, 1.5f, b.S - 7.4f, 1.9f, .5f, .05f); Round("steel", b.Lat + 2.7f, .75f, b.S - 7.36f, .04f, 1.5f, 1, 6);
-            }
-            // The price sign: tall enough to read from the exit.
-            float sl = -Half + 2.6f, ss = site.InTo + 2.65f; // on the light pole, above a truck's roof
-            Box("brand", sl, 8.4f, ss, 4.4f, 1.5f, .35f); Box("dark", sl, 6.2f, ss, 4.4f, 2.8f, .3f); Say(site.Row.name, sl, 8.4f, ss - .2f, 0f, .085f * Mathf.Min(1f, 10f / site.Row.name.Length), White);
-            Say("REGULAR", sl - 1.05f, 6.95f, ss - .17f, 0f, .045f, White); Say("3.50", sl + 1.05f, 6.95f, ss - .17f, 0f, .1f, new Color(1f, .3f, .15f), "regular"); Say("DIESEL", sl - 1.05f, 5.5f, ss - .17f, 0f, .045f, White); Say("5.00", sl + 1.05f, 5.5f, ss - .17f, 0f, .1f, new Color(.3f, 1f, .4f), "diesel");
-        }
-
     }
 }

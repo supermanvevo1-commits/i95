@@ -15,7 +15,7 @@ namespace SurviveI95.Game
     public class CrowdView : MonoBehaviour
     {
         /// <summary>Everybody who may turn up. Any of them can be missing: whoever has a model comes.</summary>
-        static readonly string[] Cast = { "walt", "carla", "eddie", "ray", "nico", "tee", "roxy", "sam" };
+        public static readonly string[] Cast = { "walt", "carla", "eddie", "ray", "nico", "tee", "roxy", "sam" };
         const float MoveWithin = 420f, PeopleWithin = 130f;
 
         class Body { public string Id; public Person Person; public Bystander Pose; public bool Tried; }

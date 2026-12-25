@@ -45,6 +45,28 @@ namespace SurviveI95.Game
             for (int i = 0; i < v.Length; i++) { p.V.Add(v[i]); p.N.Add(no[i].magnitude > 1e-4f ? no[i].normalized : Vector3.up); } foreach (int i in tr) p.T.Add(b + i);
         }
 
+        /// <summary>Long curved blades out of one point.</summary>
+        void Agave(float lat, float y, float s, float size, int seed)
+        {
+            var rng = new System.Random(seed); float R() => (float)rng.NextDouble(); var to = Lot(lat, y, s);
+            for (int k = 0; k < 34; k++)
+            {
+                float a = k * 2.4f + R() * .3f, rise = Mathf.Lerp(1.45f, .35f, k / 34f), l = size * (.7f + .3f * R()); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var x = new Vector3(-o.z, 0f, o.x); Vector3 At(float t) => o * (l * t * Mathf.Cos(rise)) + Vector3.up * (l * t * Mathf.Sin(rise) - l * .28f * t * t * (1.5f - rise)); string m = k % 5 == 0 ? "leafdry" : k % 2 == 0 ? "leaf" : "leafdark";
+                float W(float t) => size * .055f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, .22f + t * .78f)); for (int j = 0; j < 4; j++) { float t0 = j / 4f, t1 = (j + 1) / 4f; Vector3 p = to(At(t0) - x * W(t0)), q = to(At(t0) + x * W(t0)), r = to(At(t1) + x * W(t1)), z = to(At(t1) - x * W(t1)); Quad(m, p, q, r, z, Vector3.up); Quad(m, p, q, r, z, Vector3.down); }
+            }
+        }
+
+        /// <summary>A clipped bush: a dark heart with leaves standing off it every way, so its edge isn't a ball's.</summary>
+        void Bush(System.Func<Vector3, Vector3> to, Vector3 at, float rx, float ry, float rz, int seed, int leaves = 75)
+        {
+            var rng = new System.Random(seed); float R() => (float)rng.NextDouble(); Ball("leafdark", to, at, rx * .86f, ry * .86f, rz * .86f, .16f, seed, 9, 6);
+            for (int k = 0; k < leaves; k++)
+            {
+                float a = R() * 6.283f, e = Mathf.Asin(R() * 1.35f - .35f); var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Sin(a) * Mathf.Cos(e)); var c = at + new Vector3(d.x * rx, d.y * ry, d.z * rz) * (.84f + .1f * R()); float s = .075f + .06f * R(); var x = Vector3.Cross(d, new Vector3(R() - .5f, 1f, R() - .5f)).normalized * s * .6f; var u = (d * (.35f + .5f * R()) + Vector3.up * (.7f * R()) + x * 4f * (R() - .5f)).normalized * s * 2f;
+                Tri(k % 3 == 0 ? "leafdark" : k % 11 == 0 ? "leafdry" : "leaf", to(c - x), to(c + x), to(c + u), true);
+            }
+        }
+
         /// <summary>A ball, squashed and lumpy as wanted.</summary>
         void Ball(string m, System.Func<Vector3, Vector3> to, Vector3 at, float rx, float ry, float rz, float lumps = 0f, int seed = 0, int sides = 12, int rings = 8)
         {
@@ -107,7 +129,7 @@ namespace SurviveI95.Game
                 float lat = b.Lat + (R() * 2f - 1f) * (b.HalfLat - .65f), s = b.S + (R() * 2f - 1f) * (b.HalfS - .65f), size = .34f + .3f * R(); bool nearPalm = false; foreach (var p in site.Palms) nearPalm |= Mathf.Abs(p.x - s) + Mathf.Abs(p.y - lat) < .7f; if (nearPalm) continue;
                 if (R() < .45f)
                 {
-                    var to = Lot(lat, .15f, s); Ball(R() < .5f ? "leaf" : "leafdark", to, new Vector3(0f, size * .55f, 0f), size, size * .8f, size, .16f, rng.Next(9999), 9, 6); if (R() < .45f) continue; string bloom = R() < .6f ? "flower" : "flower2";
+                    var to = Lot(lat, .15f, s); Bush(to, new Vector3(0f, size * .55f, 0f), size, size * .8f, size, rng.Next(9999)); if (R() < .45f) continue; string bloom = R() < .6f ? "flower" : "flower2";
                     for (int k = 0; k < 16; k++) { float a = R() * 6.28f, e = R() * 1.35f; var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(e), Mathf.Sin(e) * .8f, Mathf.Sin(a) * Mathf.Cos(e)); var c = new Vector3(0f, size * .55f, 0f) + d * (size * 1.06f); var x = Vector3.Cross(d, Vector3.up).normalized * .07f; var y = Vector3.Cross(x, d).normalized * .07f; Tri(bloom, to(c - x - y), to(c + x - y), to(c + y * 1.3f), true); Tri(bloom, to(c - x + y), to(c + x + y), to(c - y * 1.3f), true); }
                 }
                 else { var to = Lot(lat, .15f, s); for (int k = 0; k < 9; k++) { float a = R() * 6.28f, h = .3f + .4f * R(); var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var x = new Vector3(-d.z, 0f, d.x) * .035f; Tri(k % 3 == 0 ? "leafdry" : "leaf", to(-x), to(x), to(d * (h * .55f) + Vector3.up * h), true); } }
@@ -121,7 +143,7 @@ namespace SurviveI95.Game
         {
             var rng = new System.Random(site.Row.id.Length * 101 + (int)site.Row.nearS); float R() => (float)rng.NextDouble(); float L = site.Length;
             // Under the pumps it's concrete, poured in squares, because gas eats asphalt.
-            Slab("concrete", 2.7f, 48f, 19.4f, 29f); Slab("concrete", RouteSite.TruckIsland - 1.2f, 48f, 8.4f, 24f); for (float q = 33.5f; q < 63f; q += 4.14f) Joint(-7f, q, 12.4f, q); for (float q = -7f; q < 12.6f; q += 3.88f) Joint(q, 33.5f, q, 62.5f); for (float q = 36f; q < 60.1f; q += 4f) Joint(RouteSite.TruckIsland - 5.4f, q, RouteSite.TruckIsland + 3f, q);
+            float pm = (site.Pumps[0] + site.PumpEnd - 3f) / 2f, pl = site.PumpEnd - site.Pumps[0] + 14f, p0 = pm - pl / 2f, p1 = pm + pl / 2f; Slab("concrete", 2.7f, pm, 19.4f, pl); Slab("concrete", RouteSite.TruckIsland - 1.2f, 48f, 8.4f, 24f); for (float q = p0; q < p1 + .5f; q += 4.14f) Joint(-7f, q, 12.4f, q); for (float q = -7f; q < 12.6f; q += 3.88f) Joint(q, p0, q, p1); for (float q = 36f; q < 60.1f; q += 4f) Joint(RouteSite.TruckIsland - 5.4f, q, RouteSite.TruckIsland + 3f, q);
             // Years of cars: oil where they stop, tar over the cracks, a few squares of newer blacktop.
             foreach (var b in site.Bays) if (b.Kind == BayKind.Pump) for (int i = 0; i < 4; i++) Blot("stain", b.Lat + (R() - .5f) * .9f, b.S + (R() - .3f) * 3.4f, .18f + .4f * R(), rng);
             foreach (float s in site.Stalls) for (int i = 0; i < 2; i++) Blot("stain", site.StallLat - 1f + R() * 2f, s + (R() - .5f) * .8f, .2f + .35f * R(), rng);
@@ -135,21 +157,20 @@ namespace SurviveI95.Game
             Paint("bluepaint", sl - .6f, site.Stalls[0], 1.5f, 1.5f); Round("steel", Half - .9f, .9f, site.Stalls[0], .03f, 1.8f, 1, 6); Poster("bluepaint", "PARKING BY\nPERMIT ONLY", Half - .95f, 1.65f, site.Stalls[0], 90f, .5f, .6f, .022f, White);
             // Out front of the store: planters, newspapers, a bin, a bench, cold drinks in machines, posters on the glass.
             float f = site.Store.FrontLat, d = site.Store.DoorS;
-            foreach (float u in new[] { -2.6f, 2.6f }) { Round("terracotta", f - .5f, .3f, d + u, .32f, .55f, 1, 12); var to = Lot(f - .5f, .55f, d + u); Ball("leaf", to, new Vector3(0f, .28f, 0f), .38f, .36f, .38f, .18f, (int)(u * 10f), 9, 6); for (int k = 0; k < 9; k++) Ball("flower", to, new Vector3(Mathf.Cos(k * 2.4f) * .3f, .34f + .08f * (k % 3), Mathf.Sin(k * 2.4f) * .3f), .05f, .05f, .05f, 0f, k, 5, 4); }
+            foreach (float u in new[] { -2.6f, 2.6f }) { Tube("terracotta", Lot(f - .5f, 0f, d + u), 16, new Ring(0f, 0f, 0f, .2f, .2f), new Ring(0f, .5f, 0f, .32f, .32f), new Ring(0f, .56f, 0f, .35f, .35f), new Ring(0f, .57f, 0f, .27f, .27f)); Round("mulch", f - .5f, .5f, d + u, .3f, .04f, 1, 14); Agave(f - .5f, .5f, d + u, .7f, (int)(u * 10f) + 99); }
             int box = 0; foreach (string m in new[] { "red", "sign", "yellow" }) { float s = d - 4.1f - box++ * .55f; Box(m, f - .45f, .62f, s, .42f, .75f, .46f); Box("steel", f - .45f, .15f, s, .1f, .3f, .1f); Box("white", f - .67f, .72f, s, .01f, .34f, .34f); }
             Round("dark", f - .5f, .5f, d - 6.6f, .28f, .95f, 1, 12); Round("brand", f - .5f, 1f, d - 6.6f, .3f, .1f, 1, 12);
             Box("wood", f - .55f, .45f, d - 9.4f, .45f, .06f, 1.9f); Box("wood", f - .36f, .75f, d - 9.4f, .06f, .3f, 1.9f); foreach (float e in new[] { -.75f, .75f }) Box("steel", f - .52f, .22f, d - 9.4f + e, .4f, .44f, .06f);
             int vm = 0; foreach (string m in new[] { "goods1", "goods3" }) { float s = d - 12.6f - vm * 1.05f; Box(m, f - .5f, 1f, s, .75f, 1.9f, .98f); Box("neon", f - .885f, 1.25f, s - .12f, .02f, 1.05f, .62f); Box("dark", f - .885f, .45f, s - .12f, .02f, .25f, .62f); Say(vm++ == 0 ? "COLD\nPOP" : "ICE\nCOLD", f - .9f, 1.4f, s - .12f, 90f, .04f, White); }
-            string[] ads = { "ENERGY\n2 FOR $6", "SUBS\n$5.99", "LOTTO\nTONIGHT\n$310 MILLION", "COFFEE\nANY SIZE $1.75", "BAIT\nLIVE & FROZEN" }; string[] card = { "goods1", "goods4", "goods2", "goods6", "goods3" }; float[] at = { -15.8f, -12.6f, -6.4f, 8.6f, 14.8f };
-            for (int i = 0; i < ads.Length; i++) Poster(card[i], ads[i], f - .035f, 1.3f, d + at[i], 90f, 1.5f, .95f, ads[i].Contains("MILLION") ? .036f : .044f, card[i] == "goods2" ? Black : White);
+            foreach (var (u, pic) in new[] { (-15.8f, 0), (-12.6f, 4), (-6.4f, 5), (8.6f, 6), (14.8f, 7) }) Card("posters", f - .035f, 1.62f, d + u, 90f, 1.05f, 1.05f, Ad(pic)); // on the glass, as they all have
             Poster("dark", "OPEN", f - .05f, 2.35f, d + 3.1f, 90f, 1.15f, .44f, .07f, new Color(1f, .25f, .3f)); foreach (float e in new[] { -.24f, .24f }) Box("neonpink", f - .07f, 2.35f + e, d + 3.1f, .02f, .03f, 1.2f); foreach (float e in new[] { -.6f, .6f }) Box("neonpink", f - .07f, 2.35f, d + 3.1f + e, .02f, .5f, .03f);
             Poster("dark", "24 HOURS", f - .05f, 2.35f, d - 3.1f, 90f, 1.3f, .4f, .05f, new Color(.4f, .95f, 1f));
             // The roof: machines nobody looks at, light along the edge, and the reason people pull over for a picture.
-            foreach (float u in new[] { -13f, -8.5f, 13.5f }) { Box("steel", f + 8.2f, 5.75f, d + u, 1.7f, 1.2f, 2.1f); Round("dark", f + 8.2f, 6.38f, d + u, .55f, .06f, 1, 14); } Box("neon", f - .29f, 4.42f, d, .05f, .07f, 36.5f);
-            Mascot(f + 3.6f, 5.85f, d + (site.Row.mascot == "gator" ? -9.5f : -11.5f)); Mural(); Pennants();
+            foreach (float u in new[] { -13f, -8.5f, 13.5f }) { Box("steel", f + 8.2f, 5.75f, d + u, 1.7f, 1.2f, 2.1f); Round("dark", f + 8.2f, 6.38f, d + u, .55f, .06f, 1, 14); }
+            Mascot(f + 3.6f, 5.85f, d + (site.Row.mascot == "gator" ? -9.5f : -11.5f)); if (Look == "travel" || Look == "deco") Pennants();
             // The flag feather by the way in, and a second lamp over the tables.
-            foreach (float s in new[] { site.InTo + 5.6f, site.OutFrom - 5.2f }) Feather(-Half + 1.6f, s, site.Row.truck);
-            foreach (float u in new[] { -12f, 0f, 12f }) Lamps.Add(new Vector3(f + Half - 2.2f, H(d + u) + 4.4f, d + u)); Lamps.Add(new Vector3(Half + site.StallLat - 3f, H(76f) + 7f, 76f)); Round("steel", Half - .8f, 3.6f, 76f, .07f, 7.2f, 1, 7); Box("lamp", Half - 1.5f, 7.1f, 76f, 1.2f, .1f, .4f);
+            if (Look == "travel" || Look == "deco") foreach (float s in new[] { site.InTo + 5.6f, site.OutFrom - 5.2f }) Feather(-Half + 1.6f, s, site.Row.truck);
+            if (Look == "travel" || Look == "deco") foreach (float u in new[] { -12f, 0f, 12f }) Lamps.Add(new Vector3(f + Half - 2.2f, H(d + u) + 4.4f, d + u)); Lamps.Add(new Vector3(Half + site.StallLat - 3f, H(76f) + 7f, 76f)); Round("steel", Half - .8f, 3.6f, 76f, .07f, 7.2f, 1, 7); Box("lamp", Half - 1.5f, 7.1f, 76f, 1.2f, .1f, .4f);
             Lamps.Add(new Vector3(site.TruckLat + Half - 3.4f, H(site.TruckS) + 3.9f, site.TruckS));
         }
 
@@ -171,8 +192,8 @@ namespace SurviveI95.Game
         /// <summary>Little flags on a line from the canopy to the light poles.</summary>
         void Pennants()
         {
-            string[] m = { "red", "white", "yellow", "goods3", "brand" }; void Line(Vector3 a, Vector3 b, float sag) { int n = Mathf.RoundToInt(Vector3.Distance(a, b) / .55f); var t = (b - a).normalized; for (int i = 0; i < n; i++) { float k = (i + .5f) / n; var p = a + (b - a) * k + Vector3.down * (sag * 4f * k * (1f - k)); Tri(m[i % 5], p - t * .17f, p + t * .17f, p + Vector3.down * .42f, true); var q = a + (b - a) * ((i + 1.5f) / n) + Vector3.down * (sag * 4f * Mathf.Clamp01((i + 1.5f) / n) * (1f - Mathf.Clamp01((i + 1.5f) / n))); if (i < n - 1) Tri("dark", p, q, p + Vector3.up * .02f, true); } }
-            Vector3 At(float lat, float y, float s) => new Vector3(lat + Half, H(s) + y, s); float pole = -Half + 1.35f; Line(At(pole, 7.3f, site.InTo + 3f), At(-6f, 6.1f, 36f), .9f); Line(At(pole, 7.3f, site.OutFrom - 3f), At(-6f, 6.1f, 60f), .9f);
+            string[] m = { "red", "white", "yellow", "goods3", "goods4" }; void Line(Vector3 a, Vector3 b, float sag) { int n = Mathf.RoundToInt(Vector3.Distance(a, b) / .55f); var t = (b - a).normalized; for (int i = 0; i < n; i++) { float k = (i + .5f) / n; var p = a + (b - a) * k + Vector3.down * (sag * 4f * k * (1f - k)); Tri(m[i % 5], p - t * .17f, p + t * .17f, p + Vector3.down * .42f, true); var q = a + (b - a) * ((i + 1.5f) / n) + Vector3.down * (sag * 4f * Mathf.Clamp01((i + 1.5f) / n) * (1f - Mathf.Clamp01((i + 1.5f) / n))); if (i < n - 1) Tri("dark", p, q, p + Vector3.up * .02f, true); } }
+            Vector3 At(float lat, float y, float s) => new Vector3(lat + Half, H(s) + y, s); float pole = -Half + 1.35f; Line(At(pole, 7.3f, site.InTo + 3f), At(-6f, Look == "travel" ? 7.7f : 6.1f, 36f), .9f); Line(At(pole, 7.3f, site.OutFrom - 3f), At(-6f, Look == "travel" ? 7.7f : 6.1f, 60f), .9f);
         }
 
         /// <summary>The end wall people see as they pull in: a postcard, painted on the blocks.</summary>
@@ -295,37 +316,9 @@ namespace SurviveI95.Game
         /// <summary>On a pump island: a bin, a squeegee in its bucket, and columns that say which way is out.</summary>
         void IslandThings(LotBox b) { foreach (float e in new[] { -4.2f, 4.2f }) { Round("dark", b.Lat, .55f, b.S + e, .2f, .8f, 1, 10); Round("brand", b.Lat, .98f, b.S + e, .22f, .08f, 1, 10); } foreach (float e in new[] { -2.3f, 2.3f }) { Box("goods3", b.Lat, .36f, b.S + e, .24f, .4f, .24f); Round("steel", b.Lat, .75f, b.S + e, .015f, .6f, 1, 5); Box("yellow", b.Lat, 1.05f, b.S + e, .03f, .05f, .26f); } }
 
-        void PumpBox(float lat, float s, bool truck)
-        {
-            Box("trailer", lat, .95f, s, .56f, 1.6f, .95f); Box("dark", lat, .24f, s, .6f, .18f, 1f); Box("brand", lat, 1.93f, s, .64f, .36f, 1.06f); Box("neon", lat, 2.13f, s, .66f, .04f, 1.08f);
-            // An ad on top, screens and grades on both sides, and a hose with its nozzle hung up at each end.
-            Box("dark", lat, 2.42f, s, .1f, .5f, .86f); foreach (float e in new[] { -1f, 1f })
-            {
-                Poster(truck ? "sign" : "goods6", truck ? "DEF\nAT THE PUMP" : "HOT DOG\n+ POP $4", lat + e * .055f, 2.42f, s, e > 0f ? -90f : 90f, .8f, .44f, .03f, White);
-                Box("steel", lat + e * .285f, 1.36f, s, .02f, .86f, .8f); Box("glow", lat + e * .3f, 1.5f, s, .03f, .26f, .56f); Box("dark", lat + e * .3f, 1.12f, s - .22f, .025f, .16f, .14f); string[] g = truck ? new[] { "green" } : new[] { "white", "goods2", "goods1" }; for (int i = 0; i < g.Length; i++) Box(g[i], lat + e * .3f, .99f, s - .2f + i * .2f, .03f, .09f, .15f);
-                foreach (float q in new[] { -.36f, .36f }) { if (truck && q < 0f) continue; Box(truck ? "green" : "dark", lat + e * .34f, 1.02f, s + q * 1.05f, .1f, .26f, .07f); Hose(lat + e * .3f, s + q, e); }
-            }
-        }
         void Hose(float lat, float s, float e) { var to = Lot(lat, 0f, s); Vector3 Q(float t) => new Vector3(e * (.06f + .2f * Mathf.Sin(Mathf.PI * t)), Mathf.Lerp(1.85f, .95f, t) - .85f * Mathf.Sin(Mathf.PI * t) * (1f - .25f * t), .1f * Mathf.Sin(Mathf.PI * t)); var r = new Ring[9]; for (int i = 0; i < 9; i++) { var p = Q(i / 8f); r[i] = new Ring(p.x, p.y, p.z, .017f, .017f); } Tube("dark", to, 6, r); }
 
         // ---------------------------------------------------------------- inside the store
-
-        void Inside(System.Random rng)
-        {
-            const float E = StorePlan.Long / 2f, D = StorePlan.Deep, W = StorePlan.Wall, Fl = .03f, Ceil = StorePlan.Ceiling;
-            // A checked floor, the grid in the ceiling, and a stripe around the walls in the station's color.
-            for (int i = 0; i < 59; i++) for (int j = 0; j < 19; j++) if ((i + j) % 2 == 0) { float u = -E + W + (i + .5f) * .603f, v = W + (j + .5f) * .6105f; float x = F(v) + Half, s = U(u), y = H(s) + Fl + .004f; Quad("tile2", new Vector3(x - .305f, y, s - .3015f), new Vector3(x + .305f, y, s - .3015f), new Vector3(x + .305f, y, s + .3015f), new Vector3(x - .305f, y, s + .3015f), Vector3.up); }
-            for (int i = 1; i < 28; i++) In("steel", -E + i * 1.285f, D / 2f, Ceil - .012f, .025f, D - W * 2f, .014f); for (int j = 1; j < 9; j++) In("steel", 0f, j * 1.33f, Ceil - .012f, E * 2f - W * 2f, .025f, .014f);
-            In("brand", 0f, D - W - .012f, 2.72f, E * 2f - W * 2f, .02f, .34f); In("neon", 0f, D - W - .02f, 2.68f, E * 2f - W * 2f, .03f, .035f); foreach (float e in new[] { -1f, 1f }) { In("brand", e * (E - W - .012f), D / 2f, 2.72f, .02f, D - W * 2f, .34f); In("neon", e * (E - W - .02f), D / 2f, 2.68f, .03f, D - W * 2f, .035f); }
-            // Slush on the coffee counter, going round in three colors that aren't found in nature.
-            float cu = -17.4f; string[] slush = { "slush1", "slush2", "slush3" }; for (int i = 0; i < 3; i++) { In("steel", cu, 5.15f + i * .42f, .93f, .42f, .4f, .22f); Round(slush[i], F(5.15f + i * .42f), 1.4f, U(cu), .15f, .46f, 1, 12); In("dark", cu, 5.15f + i * .42f, 1.63f, .4f, .38f, .1f); }
-            // Hats, sunglasses and Florida for sale by the door, and what's on the walls.
-            Round("steel", F(9.6f), .95f, U(5.2f), .03f, 1.8f, 1, 7); for (int i = 0; i < 4; i++) for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3f + i * .4f; Box(new[] { "goods1", "goods2", "flower", "goods3", "goods4", "goods6" }[(i + k) % 6], F(9.6f) + Mathf.Cos(a) * .24f, .6f + i * .36f, U(5.2f) + Mathf.Sin(a) * .24f, .1f, .24f, .1f); }
-            Say("T-SHIRTS 3 FOR $20", F(D - W - .03f), 2.3f, U(5.2f), 90f, .04f, Black); for (int i = 0; i < 3; i++) Shirt(new[] { "flower", "slush2", "goods2" }[i], 3.9f + i * 1.2f, D - W - .03f);
-            Poster("goods2", "SCRATCH-OFFS\nPLAY RESPONSIBLY", F(W + .02f), 2.3f, U(7.2f), -90f, 1.7f, .6f, .036f, Black); Poster("dark", "LOTTO", F(5.35f), 1.28f, U(8.6f), 90f, .8f, .34f, .05f, new Color(1f, .85f, .2f)); Poster("sign", "NO SHIRT  NO SHOES\nNO GAS", F(.42f), 1.9f, U(-1.95f), -90f, 1.1f, .5f, .03f, White);
-            // Chips on a rack at the end of the shelves, magazines by the counter.
-            for (int i = 0; i < 4; i++) for (int k = 0; k < 5; k++) for (int q = 0; q < 2; q++) { float v = 3.2f + q * 2.5f; string bag = "goods" + (1 + rng.Next(6)); float x = F(v - .34f + k * .17f), y = .35f + i * .32f; Box(bag, x, y, U(-3.05f), .13f, .17f, .05f); Box(bag, x, y, U(-3.05f), .145f, .215f, .012f); Box("white", x, y + .01f, U(-3.05f), .09f, .06f, .053f); }
-        }
 
         void Shirt(string m, float u, float v) { In(m, u, v, 1.4f, .56f, .03f, .72f); foreach (float e in new[] { -1f, 1f }) In(m, u + e * .36f, v, 1.88f, .2f, .03f, .24f); Say("I SURVIVED\nI-95", F(v - .022f), 1.8f, U(u), 90f, .017f, White); }
 
@@ -335,10 +328,5 @@ namespace SurviveI95.Game
             In("goods3", u + .1f, v, .03f, l - .2f, d, 1.8f); In("flower", u - .02f, v, 1.62f, l - .1f, d + .02f, .22f); In("dark", u - .32f, v, .95f, .3f, d - .04f, .08f); In("neon", u - .34f, v - .2f, 1.03f, .05f, .05f, .05f); In("red", u - .34f, v + .2f, 1.03f, .05f, .05f, .03f); In("dark", u - .24f, v, 1.08f, .06f, d - .1f, .52f); In("slush2", u - .275f, v, 1.14f, .02f, d - .24f, .4f); Say("MERGE!", F(v), 1.73f, U(u - .49f), 0f, .05f, White); Say("INSERT\nCOIN", F(v), 1.34f, U(u - .29f), 0f, .035f, White);
         }
 
-        /// <summary>Bottles and cans in the coolers: round, in runs of the same drink.</summary>
-        void Bottles(System.Random rng, float u, float v, float y, float along)
-        {
-            float at = -along / 2f + .08f; while (at < along / 2f - .1f) { string m = new[] { "goods1", "goods2", "goods3", "goods4", "goods5", "goods6", "slush2" }[rng.Next(7)]; bool can = rng.NextDouble() < .35; int run = 3 + rng.Next(5); for (int i = 0; i < run && at < along / 2f - .1f; i++, at += .098f) { if (rng.NextDouble() < .06) continue; Round(m, F(v), y + (can ? .08f : .11f), U(u + at), .036f, can ? .15f : .21f, 1, 6); if (!can) Round("white", F(v), y + .255f, U(u + at), .015f, .06f, 1, 5); } }
-        }
     }
 }

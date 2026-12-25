@@ -86,8 +86,13 @@ namespace SurviveI95.EditorTools
         {
             if (a.Length > 2 && a[2] == "time") return Time(a.Length > 3 ? a[3] : "");
             if (a.Length > 3 && a[2] == "view") return View(a);
+            if (a.Length > 3 && a[2] == "site") return a[3] == "off" ? SiteCam.Off() : SiteCam.Hold(car, a.Skip(3).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray()); // lat height s, then the same for what it looks at
             if (a.Length > 3 && a[2] == "car") return Car(a, car);
             if (a.Length > 3 && a[2] == "plain") return Plain(a[3]);
+            if (a.Length > 2 && a[2] == "sway") return a.Length > 3 && a[3] == "all" ? TrafficProbe.All(car, a.Length > 4) : TrafficProbe.Sway(car, a);
+            if (a.Length > 2 && a[2] == "hear") return TrafficProbe.Hear();
+            if (a.Length > 2 && a[2] == "poolcheck") return PoolDress.Check();
+            if (a.Length > 2 && a[2] == "pooltidy") { if (EditorApplication.isPlaying) return "ERROR edit mode only"; var said = PoolDress.Tidy(); AssetDatabase.SaveAssets(); return said; }
             if (a.Length > 3 && a[2] == "pool") return Pool(a[3], a.Length > 4 ? float.Parse(a[4], CultureInfo.InvariantCulture) : 5f, a.Length > 5 ? int.Parse(a[5]) : 0, a.Length > 6 ? float.Parse(a[6], CultureInfo.InvariantCulture) : 6f);
             if (a.Length > 3)
             {
@@ -96,6 +101,12 @@ namespace SurviveI95.EditorTools
                 else if (a[2] == "fog") { if (a[3] == "on" || a[3] == "off") VolumetricFog.On = on; else VolumetricFog.Test = a[3] == "auto" ? (float?)null : float.Parse(a[3], CultureInfo.InvariantCulture); }
                 else if (a[2] == "rain") { Weather.TestRain = a[3] == "auto" ? (float?)null : float.Parse(a[3], CultureInfo.InvariantCulture); Weather.SoakNow = a.Length <= 4; } // <0-1>|auto [slow]
                 else if (a[2] == "quality") GfxQuality.Level = Array.FindIndex(GfxQuality.Names, q => q.Equals(a[3], StringComparison.OrdinalIgnoreCase)); // low|medium|high
+                else if (a[2] == "mirror" && a[3] == "shot")
+                {
+                    // What the wet ground's mirror camera sees, as a picture (.livebridge/shots/mirror.png).
+                    var seen = Shader.GetGlobalTexture("_I95Planar") as RenderTexture; if (seen == null) return "ERROR the mirror is off"; var was = RenderTexture.active; var flat = RenderTexture.GetTemporary(seen.width, seen.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); Graphics.Blit(seen, flat); RenderTexture.active = flat;
+                    var pic = new Texture2D(seen.width, seen.height, TextureFormat.RGB24, false); pic.ReadPixels(new Rect(0, 0, seen.width, seen.height), 0, 0); System.IO.File.WriteAllBytes(".livebridge/shots/mirror.png", pic.EncodeToPNG()); RenderTexture.active = was; RenderTexture.ReleaseTemporary(flat); UnityEngine.Object.DestroyImmediate(pic); return $"{seen.width}x{seen.height}";
+                }
                 else if (a[2] == "mirror") RainMirror.Size = on ? .5f : 0f;
                 else return "ERROR unknown part " + a[2];
             }

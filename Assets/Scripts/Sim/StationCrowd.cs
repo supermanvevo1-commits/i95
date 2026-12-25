@@ -116,7 +116,7 @@ namespace SurviveI95.Sim
             // A front pump nobody's at, and whose lane isn't blocked; or a stall.
             LotBay pump = null; int stall = -1; var pumps = Site.Bays.FindAll(b => b.Kind == BayKind.Pump && !b.Diesel && b.S > RouteSite.PumpAt[0] + 1f && !Taken(b)); int atPumps = Cars.FindAll(c => c.Pump != null).Count;
             var stalls = new List<int>(); for (int i = 0; i < Site.Stalls.Count; i++) { bool used = car != null && car.InTheWay(Site, new LotBox { S = Site.Stalls[i], Lat = Site.StallLat, HalfS = 1.3f, HalfLat = 2.8f }); foreach (var o in Cars) used |= o.Stall == i; if (!used && i != 0) stalls.Add(i); } // the first is the accessible one
-            if (pumps.Count > 0 && atPumps < 2 && (stalls.Count == 0 || rng.NextDouble() < .6)) pump = pumps[rng.Next(pumps.Count)]; else if (stalls.Count > 0) stall = stalls[rng.Next(stalls.Count)]; else return;
+            if (pumps.Count > 0 && atPumps < (Site.Pumps.Length > 2 ? 5 : 2) && (stalls.Count == 0 || rng.NextDouble() < .6)) pump = pumps[rng.Next(pumps.Count)]; else if (stalls.Count > 0) stall = stalls[rng.Next(stalls.Count)]; else return;
             var who = NewPerson(); if (who == null) return; Came++;
             var def = kinds[rng.Next(kinds.Count)]; var v = new CustomerCar { Def = def, Paint = rng.Next(12), Pump = pump, Stall = stall, Box = new LotBox { Kind = "customer", HalfS = def.lengthM / 2f, HalfLat = def.widthM / 2f, Height = 1.5f } };
             who.Car = v; who.InCar = true; moving = v; Cars.Add(v); v.Line = pump != null ? In(pump) : InStall(stall); v.Along = 0f; v.Speed = 9f; Put(v); Site.Movers.Add(v.Box); who.Life = pump != null ? FuelStop(who) : Shopping(who);
@@ -287,7 +287,7 @@ namespace SurviveI95.Sim
         List<CustomerCar.At> OutStall(int i) { float s = Site.Stalls[i], back = Site.StallLat - 13f; return Curve(new List<Vector2> { new Vector2(s, Site.StallLat), new Vector2(s, back), new Vector2(s + 8.5f, back) }, true, 0f); }
         List<CustomerCar.At> Out(float s, float lat, float heading)
         {
-            float x = Mathf.Max(Site.OutFrom + 9f, s - 14f); bool left = Mathf.Cos(heading) > 0f; if (left) x = Mathf.Max(x, s + 12f); var p = new List<Vector2> { new Vector2(s, lat), new Vector2(x, lat), new Vector2(x + 3f, -Site.Half + 1.5f) };
+            float x = Mathf.Max(Mathf.Max(Site.OutFrom + 9f, Site.PumpEnd + 3.5f), s - 14f); bool left = Mathf.Cos(heading) > 0f; if (left) x = Mathf.Max(x, s + 12f); var p = new List<Vector2> { new Vector2(s, lat), new Vector2(x, lat), new Vector2(x + 3f, -Site.Half + 1.5f) };
             float q = Site.Row.at + x + 18f; p.AddRange(RoadTo(q, Mathf.Min(Site.Exit.road.Length - 4f, Site.Row.at + Site.Length + RoadOut))); return Curve(p, false, heading);
         }
 
@@ -339,6 +339,6 @@ namespace SurviveI95.Sim
             v.Braking = want < v.Speed - .3f || v.Speed < .1f; v.Speed = Mathf.MoveTowards(v.Speed, want, dt * (want < v.Speed ? 4.5f : 1.7f)); v.Along = Mathf.Min(total, v.Along + v.Speed * dt); Put(v); return true;
         }
 
-        public string Status() { string s = System.FormattableString.Invariant($"{Site.Row.id}: {People.Count} people, {Cars.Count} cars, line {Line.Count}, came {Came} served {Served} left {Left};"); foreach (var c in People) s += System.FormattableString.Invariant($" [{c.Body} {(c.InCar ? "driving" : c.Doing.ToString())} {c.S - Site.Store.DoorS:F0},{c.Lat - Site.Store.FrontLat:F0}]"); return s; }
+        public string Status() { string s = System.FormattableString.Invariant($"{Site.Row.id}: {People.Count} people, {Cars.Count} cars, line {Line.Count}, came {Came} served {Served} left {Left};"); foreach (var c in People) s += System.FormattableString.Invariant($" [{c.Body} {(c.InCar ? "driving" : c.Doing.ToString())} {c.S - Site.Store.DoorS:F0},{c.Lat - Site.Store.FrontLat:F0}]"); foreach (var v in Cars) if (v.Line != null) s += System.FormattableString.Invariant($" <{(v.Def != null ? v.Def.id : "staff")} {(v.Pump != null ? v.Pump.Name : "stall " + v.Stall)} at {v.Box.S:F0},{v.Box.Lat:F0} {v.Along:F0}/{(v.Line.Count - 1) * .5f:F0} m {v.Speed:F1} m/s waited {v.Waited:F0}{(v == moving ? " moving" : "")}>"); return s; }
     }
 }

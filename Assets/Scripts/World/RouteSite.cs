@@ -5,8 +5,9 @@ using UnityEngine;
 namespace SurviveI95.World
 {
     /// <summary>markup: dollars a gallon over the state average, for a station. color: its brand's, as hex. mascot: the statue on its
-    /// roof. truck, dish and truckColor: the food truck on its lot.</summary>
-    [Serializable] public class SiteRow { public string id, kind, name, street, color, mascot, truck, dish, truckColor; public float nearS, at, length, depth, markup; }
+    /// roof. truck, dish and truckColor: the food truck on its lot. style: how a station is built (Game/SiteGeo.Styles.cs): night, travel,
+    /// neon or deco.</summary>
+    [Serializable] public class SiteRow { public string id, kind, name, street, color, mascot, truck, dish, truckColor, style; public float nearS, at, length, depth, markup; }
     [Serializable] public class SiteFile { public SiteRow[] sites; }
 
     /// <summary>Something solid on a lot: a box square to the lot. Low ones (an island, a wheel stop) stand under a trailer's floor
@@ -171,6 +172,11 @@ namespace SurviveI95.World
         public const float StoreFrom = 30f, StoreTo = 66f, IslandHalf = .6f;
         public static readonly float[] CarIslands = { -1.5f, 6.5f }, PumpAt = { 42f, 54f };
         public const float TruckIsland = -11.5f;
+        /// <summary>Where this station's car pumps stand along the lot: a travel center has a third row. And the canopy's columns.</summary>
+        public float[] Pumps => Row.style == "travel" ? TravelPumps : PumpAt; static readonly float[] TravelPumps = { 42f, 54f, 66f };
+        public float[] Columns => Row.style == "travel" ? new[] { 39.9f, 48f, 60f, 68.1f } : Row.style == "night" ? new[] { 39.9f, 56.1f } : new[] { 39.9f, 48f, 56.1f };
+        /// <summary>The far end of the pump islands.</summary>
+        public float PumpEnd => Pumps[Pumps.Length - 1] + 3f;
 
         /// <summary>
         /// The store at the back, two islands of car pumps under a canopy, a high diesel island for trucks nearer the road,
@@ -181,8 +187,8 @@ namespace SurviveI95.World
             Box("store", StoreFrom, StoreTo, Half - 13f, Half - 1f, 5f); Store = new StorePlan(this);
             foreach (float lat in CarIslands)
             {
-                Box("island", PumpAt[0] - 3f, PumpAt[1] + 3f, lat - IslandHalf, lat + IslandHalf, .15f);
-                foreach (float s in PumpAt) foreach (int side in new[] { -1, 1 })
+                Box("island", Pumps[0] - 3f, PumpEnd, lat - IslandHalf, lat + IslandHalf, .15f); foreach (float s in Columns) Box("column", s - .46f, s + .46f, lat - .46f, lat + .46f, 5f);
+                foreach (float s in Pumps) foreach (int side in new[] { -1, 1 })
                     Bays.Add(new LotBay { Name = "PUMP " + (Bays.Count + 1), Kind = BayKind.Pump, S = s, Lat = lat + side * (IslandHalf + 1.7f) });
             }
             Box("island", 44f, 52f, TruckIsland - IslandHalf, TruckIsland + IslandHalf, .15f);
@@ -199,7 +205,7 @@ namespace SurviveI95.World
             for (float s = 70.2f; s < Length - 16f; s += 3f) Stalls.Add(s);
             // Beds of grass with palms in them. A trunk stops you; the bed is a curb, so it stops a car.
             // An island of palms between the way in and the pumps, and one between the pumps and the way out, on the deeper lots.
-            if (Depth > 50f) foreach (float s in new[] { 66.2f }) Bed(s, s + 2.4f, -2f, Half - 15.5f, 2);
+            if (Depth > 50f && Pumps.Length < 3) foreach (float s in new[] { 66.2f }) Bed(s, s + 2.4f, -2f, Half - 15.5f, 2);
             Bed(.4f, 3f, -Half + .4f, Half - .4f, 4); Bed(Length - 3f, Length - .4f, -Half + .4f, Half - .4f, 4); Bed(InTo + 1.2f, OutFrom - 1.2f, -Half + .4f, -Half + 2.7f, 2); Bed(Length - 13f, Length - 3.4f, Half - 9f, Half - .6f, 3);
         }
 

@@ -45,7 +45,7 @@ Shader "Hidden/SurviveI95/VolumetricFog"
                 uint count = GetAdditionalLightsCount();
                 LIGHT_LOOP_BEGIN(count)
                     Light l = GetAdditionalPerObjectLight(lightIndex, at);
-                    sum += l.color * min(l.distanceAttenuation, 4.0) * (Phase(dot(ray, l.direction), .55) + .035);
+                    sum += l.color * (l.distanceAttenuation / (1.0 + .9 * l.distanceAttenuation)) * (Phase(dot(ray, l.direction), .55) + .035);
                 LIGHT_LOOP_END
                 #endif
                 return sum;
@@ -67,7 +67,7 @@ Shader "Hidden/SurviveI95/VolumetricFog"
                 Light sun = GetMainLight();
                 float phase = Phase(dot(ray, sun.direction), .72) * .75 + Phase(dot(ray, sun.direction), .1) * .25;
                 half3 sky = unity_FogColor.rgb * .85 + SampleSH(half3(0, 1, 0)) * .15; // thick mist is about as bright as the horizon
-                float3 lit = 0; float through = 1.0, was = 0.0;
+                float3 lit = 0; float through = 1.0, was = 0.0; half3 lamps = 0;
                 [loop] for (int i = 0; i < steps; i++)
                 {
                     // Short steps near the eye, long ones far off.
@@ -90,7 +90,8 @@ Shader "Hidden/SurviveI95/VolumetricFog"
                     beam *= SampleMainLightCookie(at);
                     #endif
                     float3 here = beam * (phase * _FogLook.w) + sky;
-                    if (_FogLook.z > .01 && d < 110.0) here += Lamps(at, ray, uv) * _FogLook.z;
+                    if ((i & 1) == 0) lamps = _FogLook.z > .01 && d < 110.0 ? Lamps(at, ray, uv) * _FogLook.z : 0; // every other step is enough: a gas station has forty of them
+                    here += lamps;
                     float dim = exp(-thick * len);
                     lit += through * (1.0 - dim) * here * _FogTint.rgb; through *= dim;
                 }
