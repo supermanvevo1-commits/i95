@@ -218,7 +218,8 @@ namespace SurviveI95.Sim
             foreach (var c in Cars)
             {
                 float gap = d.S - c.S - d.HalfLength - c.Length / 2f;
-                if (c == d.Car || c.S >= d.S || gap >= best || LaneAt(c.S, c.Lateral) != lane) continue;
+                if (c == d.Car || c.S >= d.S || c.Police != null && c.Police.Sent || // the one looking you over isn't held up
+                     gap >= best || LaneAt(c.S, c.Lateral) != lane) continue;
                 best = gap; faster = Mathf.Max(c.Speed, c.Desired) > d.Speed + 1.3f;
             }
             if (d.Car == null || !player.Present || player.S >= d.S || LaneAt(player.S, player.Lateral) != lane) return faster;

@@ -117,6 +117,17 @@ namespace SurviveI95.Sim
         /// <summary>What they stopped you for, as they'd say it.</summary>
         string Saw()
         {
+            if (For.Kind != OffenseKind.Theft)
+                switch (For.From)
+                {
+                    case Tip.Plane: return $"Our pilot timed you from the air: {For.Mph:0} in a {For.Limit:0}.";
+                    case Tip.Reader: return "The plate reader lit up on you. You drove off on one of us.";
+                    case Tip.Caller: return "We've had calls about a car like yours." + (For.Kind == OffenseKind.Speeding && For.Over < FloridaLaw.TicketOver ? " Driving like a maniac, they said." : " " + Seen());
+                }
+            return Seen();
+        }
+        string Seen()
+        {
             switch (For.Kind)
             {
                 case OffenseKind.Phone: return "I watched you read your phone for a good while there.";
@@ -204,6 +215,7 @@ namespace SurviveI95.Sim
             // (s. 316.1922): the officer can take you in, or hand you a date with a judge.
             if (who != null && who.standing == "suspended") { Finish(score > .55f ? StopVerdict.CourtDate : StopVerdict.Arrest, "Driving on a suspended license"); return; }
             if (FloridaLaw.Of(For, Before).Crime) { Finish(score > (For.Kind == OffenseKind.Theft ? .2f : .5f) ? StopVerdict.CourtDate : StopVerdict.Arrest, FloridaLaw.Of(For, Before).What); return; }
+            if (For.Kind == OffenseKind.Speeding && For.Over < FloridaLaw.TicketOver) { Finish(StopVerdict.Warning, null); return; } // stopped on a call, and they saw nothing
             if (score > (Kind == OfficerKind.Lazy ? .55f : .62f)) { Finish(StopVerdict.Warning, null); return; }
             Write(score > .42f);
         }

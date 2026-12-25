@@ -19,9 +19,12 @@ namespace SurviveI95.Sim
         /// <summary>Standing still on the shoulder: it doesn't drive at all.</summary>
         public bool Parked;
         internal float Since, Radar, NextLook;
-        internal Offense Clocked;
+        /// <summary>What it has on them.</summary>
+        public Offense Clocked;
         /// <summary>What it's doing in a chase (8.7), how it stands in a roadblock (radians across the road), and seconds left of a PIT push.</summary>
         public PursuitRole Role; public float Across, Pushing; internal float BoxSpeed, LaneUntil; internal int LanePick;
+        /// <summary>Tucked in on the grass behind a sound wall (8.2), a plate reader on the trunk, and sent to find you (8.4).</summary>
+        public bool Tucked, Reader, Sent; internal float Watched = -1f, HitAt, NextGlance, HeldFor;
         internal readonly HashSet<Offense> Weighed = new HashSet<Offense>();
     }
 
@@ -77,7 +80,7 @@ namespace SurviveI95.Sim
         public void ClearPolice()
         {
             foreach (var u in Police) { u.AfterPlayer = false; u.Lights = u.Siren = false; if (u.State == PoliceState.Chase) u.State = PoliceState.Patrol; if (u.State == PoliceState.Stopped && u.Target == null) BackOnPatrol(u); }
-            LiftRoadblock(); ClearStrips(); Heli = null; Chase = null;
+            ClearSpotted(); LiftRoadblock(); ClearStrips(); Heli = null; Chase = null;
             Stop = StopPhase.None; Talk = null; StopUnit = null; Wanted = false; stolen = null; Contact = null; contactText = -1f; noStopsUntil = 0f;
         }
 
@@ -91,7 +94,7 @@ namespace SurviveI95.Sim
                 NextTrooper();
                 if (Police.Count == 0 && Stop == StopPhase.None)
                 {
-                    float r = PR(0f, 1f); BringTrooper(r < .55f ? PoliceState.Hiding : r < .8f ? PoliceState.Patrol : PoliceState.Stopped, anchor + PR(750f, 1050f));
+                    float r = PR(0f, 1f); BringTrooper(r < .55f ? PoliceState.Hiding : r < .8f ? PoliceState.Patrol : PoliceState.Stopped, anchor + PR(750f, 1050f), r < .3f);
                     if (Police.Count == 0) policeNext = clock + 8f; // nowhere to stand here: a little further on
                 }
             }
@@ -102,20 +105,22 @@ namespace SurviveI95.Sim
             }
             for (int k = 0; k < Police.Count; k++) StepUnit(Police[k], dt, car);
             StepStop(dt, car);
+            StepSpotted(dt, car);
             if (contactText > 0f && clock > contactText) { contactText = -1f; if (Contact != null) Notice?.Invoke($"A text from a number you don't know: \"Get home ok? It's {Contact}.\""); }
         }
 
         /// <summary>Puts a trooper on the road near s. Returns what it did.</summary>
-        public string BringTrooper(PoliceState how, float s)
+        public string BringTrooper(PoliceState how, float s, bool tuck = false)
         {
             policeRng ??= new System.Random(rngSeed * 6700417 + 5);
-            var def = pool.Find(v => v.id == "suv"); int lane = 0;
+            var def = pool.Find(v => v.id == "suv"); int lane = 0; float grass = -1f;
             if (def == null) return "no vehicle for it";
             if (how != PoliceState.Patrol)
             {
                 // Just past an overpass is the classic spot: its shadow and its pillars hide the car until you're there.
                 float at = -1f;
-                if (path.File.overpasses != null) foreach (var o in path.File.overpasses) if (o.s > s - 200f && o.s < s + 350f && OpenShoulder(o.s + 22f)) { at = o.s + 22f; break; }
+                if (tuck && how == PoliceState.Hiding) foreach (float h in HidingPlaces) if (h > s - 200f && h < s + 500f && OpenShoulder(h)) { at = grass = h; break; }
+                if (at < 0f && path.File.overpasses != null) foreach (var o in path.File.overpasses) if (o.s > s - 200f && o.s < s + 350f && OpenShoulder(o.s + 22f)) { at = o.s + 22f; break; }
                 for (float t = s; at < 0f && t < s + 700f; t += 40f) if (OpenShoulder(t)) at = t;
                 if (at < 0f) return "no good shoulder near " + s.ToString("F0");
                 s = at;
@@ -124,10 +129,11 @@ namespace SurviveI95.Sim
             var c = Create(def, DriverKind.Normal, s, lane, how == PoliceState.Patrol ? -1f : 0f, FindProfile("everyday"));
             c.Traits = new DriverTraits { Attention = .95f, Aggression = .45f, LaneDiscipline = .9f };
             c.Skill = .97f; c.Temper = 0; c.PhoneShare = 0f; c.NoLights = false; c.SpeedHabit = 2f; c.Signals = true; c.License = LicenseStatus.Valid; c.PlateState = "FL"; c.Regular = null;
-            var u = new PoliceUnit { Car = c, State = how, Since = clock };
+            var u = new PoliceUnit { Car = c, State = how, Since = clock, Reader = (c.Id * 7 + rngSeed) % 10 < ReaderShare * 10f };
             c.Police = u; Police.Add(u);
             if (how == PoliceState.Patrol) { if (MatchSpeed(c)) return FormattableString(how, c); Police.Remove(u); RemoveAt(Cars.IndexOf(c)); return "no gap in traffic there"; }
             ParkOnShoulder(c); c.PullingOver = false; u.Parked = true;
+            if (grass > 0f) { u.Tucked = true; c.NoLights = true; c.ShoulderOffset = c.Offset = path.HalfWidth(c.S) + TuckedOut - LaneCenter(c.S, 0); c.Lateral = c.PrevLateral = path.HalfWidth(c.S) + TuckedOut; }
             if (how == PoliceState.Stopped)
             {
                 // Somebody else's bad evening, already under way.
@@ -181,6 +187,7 @@ namespace SurviveI95.Sim
             {
                 case PoliceState.Hiding:
                 case PoliceState.Patrol:
+                    if (SeekYou(u, dt)) break;
                     if (u.State == PoliceState.Patrol && !u.Parked) Rejoin(u, dt);
                     WatchTraffic(u, dt);
                     WatchYou(u, car);
@@ -212,7 +219,7 @@ namespace SurviveI95.Sim
         void BackOnPatrol(PoliceUnit u)
         {
             var c = u.Car;
-            u.State = PoliceState.Patrol; u.AfterPlayer = false; u.Lights = u.Siren = false; u.Parked = false; u.Clocked = null; u.Since = clock;
+            u.State = PoliceState.Patrol; u.AfterPlayer = false; u.Lights = u.Siren = false; u.Parked = u.Sent = false; u.Clocked = null; u.Since = clock;
             c.HoldDesired = false; c.AskedLane = -1; c.PullingOver = false; c.Hazards = false;
             u.Role = PursuitRole.Behind; u.Across = u.Pushing = 0f; c.TestHeadway = 0f; c.StayInLane = false;
         }
@@ -223,6 +230,7 @@ namespace SurviveI95.Sim
             var c = u.Car;
             c.StayInLane = c.ShoulderOffset > 0f || c.Offset > .4f; // off the shoulder first, then other lanes
             if (c.ShoulderOffset <= 0f) return;
+            if (u.Tucked) { c.NoLights = false; c.ShoulderOffset = 3.3f; if (c.Offset > 4.2f) { c.Speed = Mathf.Min(c.Speed, 8f); return; } u.Tucked = false; } // across the grass first
             int i = Cars.IndexOf(c); if (i < 0) return;
             Scan(i, LaneCenter(c.S, 0), c.Width, out float gap, out _, out float back, out float backV, out _);
             bool clear = gap > 6f + c.Speed * .4f && back > 8f + backV * .35f + Mathf.Max(0f, backV - c.Speed) * 2.2f;
@@ -251,8 +259,9 @@ namespace SurviveI95.Sim
                 c.Desired = gap < -halfLength ? (there ? 0f : 8f) : Mathf.Max(speed, Mathf.Sqrt(2f * 2.2f * Mathf.Max(0f, room)));
                 if (gap > 0f) c.Desired = Mathf.Min(c.Desired, speed + Mathf.Max(4f, gap * .3f));
                 bool off = c.Offset > 2.2f;
+                u.HeldFor = off && speed < .6f && c.Speed < .5f && gap < 110f ? u.HeldFor + dt : 0f; // a wreck between you: they walk from here
                 if (!off) c.Desired = Mathf.Max(c.Desired, Mathf.Min(7f, c.Speed)); // no stopping dead in a lane to get there
-                if (off && speed < .6f && (room < 1.5f && gap > -1f || gap < -halfLength) && c.Speed < 1.2f) { u.Parked = true; c.Speed = c.Accel = 0f; c.Braking = true; }
+                if (off && speed < .6f && (room < 1.5f && gap > -1f || gap < -halfLength || u.HeldFor > 6f) && c.Speed < 1.2f) { u.Parked = true; c.Speed = c.Accel = 0f; c.Braking = true; }
                 return;
             }
             Rejoin(u, dt);
@@ -294,8 +303,9 @@ namespace SurviveI95.Sim
         {
             if (car == null || !player.Present || car.Current != null || !Quiet) { u.Radar = 0f; return; }
             float d = player.S - u.Car.S;
+            if (KnowsYou(u, d)) { StartStop(u, Last()); return; }
+            if (u.Tucked && d < -TuckedSees) { u.Radar = 0f; return; }
             if (Mathf.Abs(d) > RadarFar) { u.Radar = 0f; return; }
-            if (Wanted && Mathf.Abs(d) < SeesAct) { StartStop(u, stolen != null && !stolen.Cited ? stolen : PlayerOffenses.Count > 0 ? PlayerOffenses[PlayerOffenses.Count - 1] : Reading(player.S, Mph(player.SpeedS), 0)); return; }
             // Things they see you do.
             foreach (var o in PlayerOffenses)
             {
@@ -305,7 +315,7 @@ namespace SurviveI95.Sim
             // The radar: read on the way in, and decided as you go by. A patrol car in traffic looks every so often.
             float limit = Mathf.Max(path.LimitMph(player.S), path.LimitMph(player.S - SignGrace));
             u.Radar = Mathf.Max(u.Radar, Mph(player.SpeedS) - limit);
-            if (u.State == PoliceState.Hiding ? d < -RadarNear || u.Clocked != null : clock < u.NextLook || Mathf.Abs(d) > RadarNear) return;
+            if (u.State == PoliceState.Hiding ? d < (u.Tucked ? 5f : -RadarNear) || u.Clocked != null : clock < u.NextLook || Mathf.Abs(d) > RadarNear) return;
             var reading = Reading(player.S, limit + u.Radar, 0);
             u.NextLook = clock + 20f; u.Radar = 0f;
             if (u.State == PoliceState.Hiding) u.Clocked = reading;
@@ -345,7 +355,7 @@ namespace SurviveI95.Sim
                 foreach (var u in Police)
                 {
                     float d = u.Car.S - c.S;
-                    float sees = u.Lights ? 400f : u.State == PoliceState.Hiding ? Mathf.Lerp(70f, 240f, c.Traits.Attention) : 180f;
+                    float sees = u.Lights ? 400f : u.Tucked ? TuckedSees : u.State == PoliceState.Hiding ? Mathf.Lerp(70f, 240f, c.Traits.Attention) : 180f;
                     if (d > sees || d < -40f) continue;
                     if (clock - c.PoliceSeen > SlowForPolice && c.SpeedHabit > 3f) SlowedForPolice++;
                     c.PoliceSeen = clock; break;
@@ -427,6 +437,7 @@ namespace SurviveI95.Sim
                     {
                         stoppedFor += dt; ignoring = 0f;
                         if (!PlayerOnShoulder) { if (stoppedFor > 4f && !toldToMove) { toldToMove = true; Notice?.Invoke("Over the loudspeaker: \"Not here. Move to the right shoulder.\""); } }
+                        else if (!u.Parked && stoppedFor > 90f) Escaped(""); // nobody can get to you: they're called away
                         else if (u.Parked) { u.Siren = false; SetStop(StopPhase.Walking); StopsOfPlayer++; }
                         return;
                     }
@@ -493,7 +504,7 @@ namespace SurviveI95.Sim
         {
             var r = Talk.Result;
             foreach (var o in PlayerOffenses) if (o.At <= clock) o.Cited = true; // settled, one way or the other
-            Wanted = false;
+            Wanted = false; StopLooking();
             if (r.GaveNumber) { Contact = r.Officer; contactText = clock + PR(120f, 300f); }
             SetStop(StopPhase.Over);
             if (StopUnit != null) { StopUnit.State = PoliceState.Stopped; StopUnit.Siren = false; }

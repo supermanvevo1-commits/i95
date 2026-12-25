@@ -209,7 +209,7 @@ namespace SurviveI95.Game
         /// <summary>The gear the lever shows: P, R, N or D.</summary>
         public string GearLetter => string.IsNullOrEmpty(shownGear) ? Sim.Gear.ToString() : shownGear;
         /// <summary>The posted limit where the car is, in mph, or 0 off the highway.</summary>
-        public float LimitMph => Sim.Current == null ? Path.LimitMph(Sim.S) : 0f;
+        public float LimitMph => Sim.Current == null ? Path.LimitMph(Sim.S) : Sim.Current.StreetLimitMph(Sim.S);
         public string CruiseStatus => cruiseOn ? $"cruise {Mathf.RoundToInt(cruiseSet * DriveSim.MetersPerSecondToMph)} mph" : "cruise off";
 
         void Awake()

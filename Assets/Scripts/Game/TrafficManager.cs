@@ -65,11 +65,12 @@ namespace SurviveI95.Game
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
             root = new GameObject("Traffic").transform;
             // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
-            var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; Sim.ChaseOver = trip.Chased; }
+            var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; Sim.ChaseOver = trip.Chased; Sim.CameraTicket = trip.CameraBill; }
             if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
             if (GetComponent<FireView>() == null) gameObject.AddComponent<FireView>();
             if (GetComponent<PoliceView>() == null) gameObject.AddComponent<PoliceView>();
             if (GetComponent<ChaseView>() == null) gameObject.AddComponent<ChaseView>();
+            if (GetComponent<SpottedView>() == null) gameObject.AddComponent<SpottedView>();
             MakeMaterials();
             // Build every model up front: making one mid-drive would show up as a hitch.
             foreach (var row in chapter.mix)
@@ -291,6 +292,7 @@ namespace SurviveI95.Game
                 else if (bike) rot *= Quaternion.Euler(0f, 0f, -c.Wobble * 55f);
                 else if (c.Wrecked) rot *= Quaternion.Euler((c.Id % 3 - 1) * 2.5f, 0f, ((c.Id & 1) == 0 ? 1f : -1f) * 3.5f);
                 var pos = road.Point(s, lat) + (c.Wrecked && !bike ? Vector3.down * .06f : Vector3.zero);
+                if (c.Police != null) pos.y += Sim.GroundOff(s, lat); // tucked in on the grass (8.2)
                 float distance = Mathf.Abs(s - playerS);
                 bool far = distance > batchDistance;
                 // Far away, a car is no scene object at all: it goes into a batch drawn in one go (6.5).

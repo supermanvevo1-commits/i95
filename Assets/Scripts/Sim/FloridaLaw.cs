@@ -17,6 +17,8 @@ namespace SurviveI95.Sim
         /// <summary>Lane splitting: how much faster than the cars on each side, mph.</summary>
         public float FasterBy;
         public bool WorkZone, Workers;
+        /// <summary>How they knew, if not by seeing it themselves (8.4).</summary>
+        public Tip From;
         /// <summary>Already dealt with at a stop (8.5).</summary>
         public bool Cited;
         /// <summary>Whole mph over the limit, as a radar shows it.</summary>

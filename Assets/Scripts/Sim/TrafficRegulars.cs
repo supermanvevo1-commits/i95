@@ -193,6 +193,7 @@ namespace SurviveI95.Sim
         /// <summary>The player did something to this driver. They remember it.</summary>
         public Regular Grudge(TrafficCar c, Grievance why, float amount)
         {
+            MayCall(c, why); // some of them just call it in (8.4)
             // Even the calmest driver honks at someone who hits them.
             if (why == Grievance.Hit) c.Temper = Mathf.Max(c.Temper, 1);
             if (c.Temper == 0 && amount > 0f) { c.GrudgeCooldown = 4f; Shrugs++; return null; }

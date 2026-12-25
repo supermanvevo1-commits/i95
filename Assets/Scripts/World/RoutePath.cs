@@ -14,6 +14,16 @@ namespace SurviveI95.World
 
     public class RouteJunction { public float divergeS, mergeS; public RoutePath road; public RouteSite site; } // site: the yard or gas station off this exit, if any (10.5d)
 
+    /// <summary>
+    /// A school zone on an exit's street (8.4), with the one kind of speed camera Florida allows. 20 mph while the beacons flash.
+    /// </summary>
+    public class SchoolZone
+    {
+        public float From, To, Camera, LimitMph = 20f, Over = 10f; public int Dollars = 100;
+        /// <summary>The yellow lights are going: the lower limit counts. Set by the traffic sim from the clock.</summary>
+        public bool Flashing;
+    }
+
     /// <summary>A stretch of 95 Express (6.4): the two left lanes, the gaps in the poles (from, to) and the toll gantries.</summary>
     public class ExpressRun
     {
@@ -66,6 +76,10 @@ namespace SurviveI95.World
         public bool IsRamp { get; }
         /// <summary>Set on a lot's own road: the yard or gas station it belongs to (10.5d).</summary>
         public RouteSite Site { get; set; }
+        /// <summary>The school zone on this exit road, if there is one.</summary>
+        public SchoolZone School { get; set; }
+        /// <summary>The limit posted on an exit road right now: the school's while it flashes, otherwise none (0).</summary>
+        public float StreetLimitMph(float s) => School != null && School.Flashing && s >= School.From && s <= School.To ? School.LimitMph : 0f;
         /// <summary>Places to pull into off this road's exits (10.5d).</summary>
         public System.Collections.Generic.List<RouteSite> Sites { get; } = new System.Collections.Generic.List<RouteSite>();
         /// <summary>Drivable exits leaving this road.</summary>
@@ -483,6 +497,8 @@ namespace SurviveI95.World
             var loops = Resources.Load<TextAsset>("Data/Routes/" + id + "_exits");
             if (loops != null) path.LoadJunctions(JsonUtility.FromJson<RouteExitFile>(loops.text));
             path.LoadSites(id);
+            // NW 62nd Street's (exit 6A) runs 26 m from a school on the map, about 270 m along. The only exit road that has one beside it.
+            if (id == "miami_ftl") foreach (var j in path.Junctions) if (Mathf.Abs(j.divergeS - 8131f) < 60f) j.road.School = new SchoolZone { From = 200f, To = 340f, Camera = 280f };
             var limits = Resources.Load<TextAsset>("Data/Routes/" + id + "_limits");
             if (limits != null) path.Limits = JsonUtility.FromJson<RouteLimitFile>(limits.text).limits;
             var verge = Resources.Load<TextAsset>("Data/Routes/" + id + "_verge");

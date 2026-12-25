@@ -180,12 +180,13 @@ namespace SurviveI95.EditorTools
 
         static void Stops()
         {
-            var s = new Scene(Open, who: "ray", mph: 85); string how = s.Sim.PullPlayerOver(); s.PullOver();
+            var s = new Scene(Open, who: "ray", mph: 85); s.Sim.CallIn("a"); s.Sim.CallIn("b"); string how = s.Sim.PullPlayerOver(); s.PullOver();
             Check("a stop gets to the talk", s.Sim.Stop == StopPhase.Talking, how + " " + s.Got());
             float gap = s.Car.S - s.Car.HalfLength - s.Sim.StopUnit.Car.S - s.Sim.StopUnit.Car.Length / 2f;
             Check("the trooper parks a couple of car lengths behind", gap > 3f && gap < 14f, gap.ToString("F1") + " m " + s.Got());
             Check("nobody was hit", s.Car.ImpactCount == 0, s.Got());
             s.TalkItOut(); Check("the talk ends", s.Result != null && s.Result.Verdict != StopVerdict.None, s.Got());
+            Check("nobody is still looking for you", s.Sim.LookingFrom == Tip.None, s.Got());
             Check("what you did is settled", !s.Sim.PlayerOffenses.Exists(o => !o.Cited), s.Got());
             s.Drive(4f, 30f, 0, 1.6f); s.Drive(25f, 60f, 0); var u = s.Sim.Police.Count > 0 ? s.Sim.Police[0] : null;
             Check("you both drive on", s.Sim.Stop == StopPhase.None && !s.Sim.Wanted && (u == null || !u.Lights && !u.Parked), s.Got());
@@ -199,6 +200,13 @@ namespace SurviveI95.EditorTools
                 hits += t.Car.ImpactCount; wrecks += t.Sim.UnprovokedCrashes;
             }
             Check("it works in traffic too", busy >= 7, busy + " of 8" + bad); Check("without a crash", wrecks == 0, $"unprovoked {wrecks}, you were hit {hits}");
+
+            // A wreck on the shoulder between you: the trooper can't get any closer, and walks from there.
+            var held = new Scene(Open, mph: 60); held.Sim.PullPlayerOver(); held.Drive(60f, 55f, 1, until: () => held.Sim.StopUnit.Lights); held.Drive(5f, 45f, 0);
+            held.Drive(5f, 25f, 0, 1.6f); held.Drive(20f, 25f, 0, 1.6f, () => held.Sim.StopUnit.Car.Offset > 2.4f);
+            var jam = held.Sim.Create(GameData.LoadVehicles().vehicles.Find(v => v.id == "sedan"), DriverKind.Normal, held.Sim.StopUnit.Car.S + 16f, 0, 0f); held.Sim.ParkOnShoulder(jam); held.Drive(3f, 30f, 0, 1.6f);
+            held.Drive(90f, 0f, 0, 1.6f, () => held.Sim.Stop == StopPhase.Talking);
+            Check("a wreck between you doesn't leave you waiting forever", held.Sim.Stop == StopPhase.Talking || held.Sim.Stop == StopPhase.None, held.Got());
 
             var lane = new Scene(Open, mph: 65); lane.Sim.PullPlayerOver(); lane.Drive(60f, 60f, 1, until: () => lane.Sim.StopUnit.Lights); lane.Drive(25f, 0f, 1);
             Check("stopped in a lane, they tell you to move", lane.Sim.Stop == StopPhase.PullOver && lane.Notices.Exists(n => n.Contains("Move to the right shoulder")), lane.Got());
@@ -217,7 +225,7 @@ namespace SurviveI95.EditorTools
             var lost = new Scene(Open - 4000f, mph: 70); lost.Sim.PullPlayerOver(); lost.Drive(90f, 70f, 1, until: () => lost.Sim.Stop == StopPhase.Fleeing);
             if (lost.Sim.StopUnit != null) lost.Sim.ForceWreck(lost.Sim.StopUnit.Car, 2f); lost.Drive(2f, 70f, 1);
             Check("losing them leaves you wanted", lost.Sim.Stop == StopPhase.None && lost.Sim.Wanted && lost.Sim.Escapes == 1, lost.Got());
-            lost.Drive(60f, 60f, 1); lost.Sim.Clear(); lost.Drive(1f, 60f, 1); for (float a = 300f; a < 1000f && lost.Sim.Police.Count == 0; a += 100f) lost.Sim.BringTrooper(PoliceState.Hiding, lost.Car.S + a); lost.Drive(25f, 60f, 1, until: () => lost.Sim.Stop != StopPhase.None);
+            lost.Drive(60f, 60f, 1); lost.Sim.Clear(); lost.Drive(1f, 60f, 1); for (float a = 300f; a < 1000f && lost.Sim.Police.Count == 0; a += 100f) lost.Sim.BringTrooper(PoliceState.Hiding, lost.Car.S + a); lost.Sim.Police[0].Reader = true; lost.Drive(60f, 60f, 1, until: () => lost.Sim.Stop != StopPhase.None);
             Check("the next trooper knows the plate", lost.Sim.Stop == StopPhase.PullOver, lost.Got());
             lost.Sim.ClearPolice(); Check("a new trip starts clean", !lost.Sim.Wanted && lost.Sim.Stop == StopPhase.None);
         }

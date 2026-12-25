@@ -171,6 +171,16 @@ namespace SurviveI95.EditorTools
                     return road.ChaseSpread();
                 }
                 case "policebench": return PoliceBench.Run(); // troopers and stops against the real road and traffic (8.2-8.6, no Play mode)
+                case "spottedbench": return SpottedBench.Run(); // hidden troopers, plate readers, the plane, callers, the school camera (8.2, 8.4, no Play mode)
+                case "spotted": // [call | plane | hide | wanted | places]: the other ways they find you (8.4)
+                {
+                    var eyes = car.GetComponent<TrafficManager>().Sim; string how = a.Length > 2 ? a[2] : ""; float here = car.Sim.S;
+                    if (how == "call") eyes.CallIn("white sedan");
+                    else if (how == "wanted") eyes.MarkWanted();
+                    else if (how == "plane") { foreach (float at in eyes.AirSections) if (at > here) { eyes.LaunchPlane(at); break; } }
+                    else if (how == "hide") { foreach (float at in eyes.HidingPlaces) if (at > here) return eyes.BringTrooper(PoliceState.Hiding, at, true) + $" at s {at:F0}"; }
+                    return eyes.SpottedSpread();
+                }
                 case "police": // [hiding|patrol|stopped [m ahead] | pullme | answer 1-4 | rate <per hour> | clear]: troopers and your stop
                 {
                     var cops = car.GetComponent<TrafficManager>().Sim; string how = a.Length > 2 ? a[2] : "";

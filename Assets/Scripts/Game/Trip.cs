@@ -67,6 +67,9 @@ namespace SurviveI95.Game
         public readonly List<StopResult> Stops = new List<StopResult>();
         /// <summary>You're not arriving: you were arrested.</summary>
         public bool Busted { get; private set; }
+        /// <summary>A school camera's ticket (8.4): it goes to the owner, with no points.</summary>
+        public int CameraBills { get; private set; }
+        public void CameraBill(int dollars) { CameraBills += dollars; Fines += dollars; }
         public void Stopped(StopResult r)
         {
             Stops.Add(r); Fines += r.Dollars + r.Bribe;
@@ -130,7 +133,7 @@ namespace SurviveI95.Game
         {
             startS = car.startS;
             if (Arrived || elapsed > 0f) car.Place(startS);
-            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; Stops.Clear(); Chases.Clear(); fleeSaid = false; Busted = false; bustAt = -1f; pulledSaid = false;
+            Arrived = missed = false; elapsed = 0f; Miles = TopMph = 0f; Crashes = 0; overFor = 0f; Law?.ClearPlayerOffenses(); Law?.ClearPolice(); Fines = 0f; CameraBills = 0; Stops.Clear(); Chases.Clear(); fleeSaid = false; Busted = false; bustAt = -1f; pulledSaid = false;
             if (who != null) car.Life.Begin(who); // rested, for a fresh start
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
