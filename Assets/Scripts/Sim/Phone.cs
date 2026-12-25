@@ -26,7 +26,7 @@ namespace SurviveI95.Sim
     {
         public enum Spot { Mount, Hand, Floor, Passenger }
         public enum Look { Road, Phone, Dash, Floor }
-        public enum Page { Home, Map, Messages, Chat, Calls, Quiet, Call, Stuck, Holdup, Who, Tailback, Quiz }
+        public enum Page { Home, Map, Messages, Chat, Calls, Quiet, Call, Stuck, Holdup, Who, Tailback, Quiz, Horde }
 
         public readonly PhoneBook Book; public PhoneRules Rules; public readonly string Driver;
         readonly System.Random rng; PhoneWorld world;
@@ -46,6 +46,10 @@ namespace SurviveI95.Sim
         public bool CallsQuiet { get; private set; }
         public bool DashBroken;
         public bool Moving => world.Mph > 3f;
+        /// <summary>Dark outside: the screen turns dark too.</summary>
+        public bool Night => world.Night;
+        /// <summary>When you're expected, and whether the open page has a message waiting for one of its answers.</summary>
+        public string DueAt => world.Due ?? ""; public bool HasAnswers => HasReplies(chat);
         /// <summary>The car's screen is showing the phone.</summary>
         public bool OnDash => world.DashScreen && !DashBroken && Rules.Dashboard != PhoneRules.Dash.Off && (Where == Spot.Mount || Where == Spot.Passenger);
         bool DashReads => OnDash && Rules.Dashboard == PhoneRules.Dash.Everything;
@@ -82,7 +86,7 @@ namespace SurviveI95.Sim
         public Phone(string driver, PhoneBook book, PhoneRules rules, int seed = 1)
         {
             Driver = driver; Book = book; Rules = rules ?? new PhoneRules(); rng = new System.Random(seed); directions = Rules.Directions != PhoneRules.Guide.OffAtFirst;
-            foreach (var c in book.contacts) friends.Add(new PhoneFriend { Def = c, Feel = c.feel });
+            foreach (var c in book.contacts) friends.Add(new PhoneFriend { Def = c, Feel = c.feel }); Gather(seed);
         }
 
         float Roll() => (float)rng.NextDouble();
@@ -198,7 +202,7 @@ namespace SurviveI95.Sim
             switch (On)
             {
                 case Page.Home: choices.Add(C("Map")); choices.Add(C(Unread > 0 ? $"Messages ({Unread})" : "Messages")); choices.Add(C("Calls")); choices.Add(C("Quiet")); if (Waiting && Eyes == Look.Phone) choices.Add(C("Kill time")); break;
-                case Page.Stuck: StuckChoices(); break; case Page.Holdup: HoldupChoices(); break; case Page.Tailback: GameChoices(); break; case Page.Quiz: QuizChoices(); break;
+                case Page.Stuck: StuckChoices(); break; case Page.Holdup: HoldupChoices(); break; case Page.Tailback: GameChoices(); break; case Page.Horde: HordeChoices(); break; case Page.Quiz: QuizChoices(); break;
                 case Page.Who: foreach (var f in Writable()) choices.Add(C(f.Def.name)); break;
                 case Page.Map: MapChoices(); break;
                 case Page.Messages: foreach (var f in Recent()) choices.Add(C(f.Def.name)); break;
@@ -234,7 +238,7 @@ namespace SurviveI95.Sim
             switch (On)
             {
                 case Page.Home: On = n == 1 ? Page.Map : n == 2 ? Page.Messages : n == 3 ? Page.Calls : n == 4 ? Page.Quiet : Page.Stuck; break;
-                case Page.Stuck: StuckChoose(n); break; case Page.Holdup: PlaceBet(n); break; case Page.Tailback: GameChoose(n); break; case Page.Quiz: QuizChoose(n); break; case Page.Who: Open(Writable()[n - 1]); break;
+                case Page.Stuck: StuckChoose(n); break; case Page.Holdup: PlaceBet(n); break; case Page.Tailback: GameChoose(n); break; case Page.Horde: HordeChoose(n); break; case Page.Quiz: QuizChoose(n); break; case Page.Who: Open(Writable()[n - 1]); break;
                 case Page.Map: MapChoose(n); break;
                 case Page.Messages: var f = Recent()[n - 1]; if (Eyes == Look.Dash) ReadOut(f); else Open(f); break;
                 case Page.Chat: ChatChoose(n); break;
@@ -265,7 +269,7 @@ namespace SurviveI95.Sim
 
         public void Step(float dt, PhoneWorld now)
         {
-            world = now; Clock += dt; fresh = false; JustBuzzed = JustRang = JustChimed = JustDropped = JustSent = JustRead = JustLookedDown = JustPutBack = false; Standing(dt);
+            world = now; Clock += dt; fresh = false; JustBuzzed = JustRang = JustChimed = JustDropped = JustSent = JustRead = JustLookedDown = JustPutBack = false; JustPaid = 0f; Standing(dt);
             Hands(dt); Guide(); Letters(dt); Reading(dt); if (!now.NoPlan) People(dt); Calls(dt); if (Where == Spot.Passenger) SamHasIt();
             if (EyesDown && Moving)
             {

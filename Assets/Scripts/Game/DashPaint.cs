@@ -18,6 +18,9 @@ namespace SurviveI95.Game
 
         /// <summary>The letters: the HUD's own fonts, set by the car as it wakes.</summary>
         public static Font Bold, Medium;
+        /// <summary>Letters of this screen's own, instead of the HUD's: a heavy one and a plain one.</summary>
+        public Font Heavy, Plain;
+        Font Face(bool medium) => medium ? Plain != null ? Plain : Medium != null ? Medium : Bold : Heavy != null ? Heavy : Bold;
 
         static Material shapes, letters;
         RenderTexture was; bool open;
@@ -117,22 +120,22 @@ namespace SurviveI95.Game
         }
 
         /// <summary>How tall this text comes out at this size, wrapped to this width.</summary>
-        public float Height(string s, int size, float width, bool medium = false) { var f = medium && Medium != null ? Medium : Bold; if (f == null || string.IsNullOrEmpty(s)) return 0f; Wrap(f, s, size, width); return lines.Count * LineHeight(f, size); }
+        public float Height(string s, int size, float width, bool medium = false) { var f = Face(medium); if (f == null || string.IsNullOrEmpty(s)) return 0f; Wrap(f, s, size, width); return lines.Count * LineHeight(f, size); }
 
         /// <summary>How wide this text is on one line.</summary>
-        public float Wide(string s, int size, bool medium = false) { var f = medium && Medium != null ? Medium : Bold; if (f == null || string.IsNullOrEmpty(s)) return 0f; f.RequestCharactersInTexture(s, size); return Measure(f, s, size, 0, s.Length); }
+        public float Wide(string s, int size, bool medium = false) { var f = Face(medium); if (f == null || string.IsNullOrEmpty(s)) return 0f; f.RequestCharactersInTexture(s, size); return Measure(f, s, size, 0, s.Length); }
 
         /// <summary>Text wrapped inside the box and set to the side the align says. Lines that don't fit the box are left off.</summary>
         public void Text(Rect r, string s, int size, Color color, TextAnchor align = TextAnchor.UpperLeft, bool medium = false)
         {
-            var f = medium && Medium != null ? Medium : Bold; if (!open || f == null || string.IsNullOrEmpty(s)) return;
+            var f = Face(medium); if (!open || f == null || string.IsNullOrEmpty(s)) return;
             Wrap(f, s, size, r.width); Letters(f, r, size, color, align);
         }
 
         /// <summary>One line, cut short with three dots if it's too long for the box.</summary>
         public void Label(Rect r, string s, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft, bool medium = false)
         {
-            var f = medium && Medium != null ? Medium : Bold; if (!open || f == null || string.IsNullOrEmpty(s)) return;
+            var f = Face(medium); if (!open || f == null || string.IsNullOrEmpty(s)) return;
             f.RequestCharactersInTexture(s + "…", size);
             if (Measure(f, s, size, 0, s.Length) > r.width) { float dots = Measure(f, "…", size, 0, 1); int n = s.Length; while (n > 0 && Measure(f, s, size, 0, n) + dots > r.width) n--; s = s.Substring(0, n).TrimEnd() + "…"; }
             lines.Clear(); lines.Add(s); Letters(f, r, size, color, align);

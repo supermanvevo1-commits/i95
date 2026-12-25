@@ -1,5 +1,5 @@
 {
-  "note": "What's in each driver's phone (M7e): who writes, what they say, and how it can end. People are invented. anyone: lines for a contact who has none of their own. A contact: feel is how they start (-1 done with you to 1 warm), weight how much their ending matters, sees means they can see where your phone is, easy means short answers cost nothing with them, group is who tells whom, noCalls can't be rung, unknown is a number without a name. A message comes at a minute of the trip, with that many miles left, at a place (meters along the route), on an event (county, late, missed, crash, lowfuel, jam) or after another message (delay seconds); needs is what must have happened first: id:2 the second answer, id:any, id:none, and ! turns it around. chatter fills quiet stretches and can be ignored for free; quiet means the right answer is none; call rings. A reply's wrong is what the car hears one time in eight; promise is arrive (value minutes, or 0 for the map's own guess), slow (value minutes at no more than 10 over), call (after the place in value, or any time), near (true within value miles) or stopped (true if you are). openers: what you can write to someone first while standing in traffic, and what comes back. rivals: their best at Tailback, and what they say when you beat it. {eta} minutes left, {miles} miles left, {place} where you are, {due} when you're expected, {said} what you had promised.",
+  "note": "What's in each driver's phone (M7e): who writes, what they say, and how it can end. People are invented. anyone: lines for a contact who has none of their own. A contact: feel is how they start (-1 done with you to 1 warm), weight how much their ending matters, sees means they can see where your phone is, easy means short answers cost nothing with them, group is who tells whom, noCalls can't be rung, unknown is a number without a name. A message comes at a minute of the trip, with that many miles left, at a place (meters along the route), on an event (county, late, missed, crash, lowfuel, jam) or after another message (delay seconds); needs is what must have happened first: id:2 the second answer, id:any, id:none, and ! turns it around. chatter fills quiet stretches and can be ignored for free; quiet means the right answer is none; call rings. A reply's wrong is what the car hears one time in eight; promise is arrive (value minutes, or 0 for the map's own guess), slow (value minutes at no more than 10 over), call (after the place in value, or any time), near (true within value miles) or stopped (true if you are). then is what they say back; go is the talk it leads to (in talks: something they say and five more answers, reached from as many places as you like, said once a trip); cost is dollars gone. openers: what you can write to someone first while standing in traffic, and what comes back. rivals: their best at Tailback, and what they say when you beat it. strangers: people nobody knows; three of them, picked fresh, write on each trip. {eta} minutes left, {miles} miles left, {place} where you are, {due} when you're expected, {said} what you had promised.",
   "anyone": {
     "worried": ["you ok?", "hello??", "haven't heard from you. everything alright?"],
     "ignored": ["ok I can see you read that", "wow. ok", "nothing? alright"],
@@ -16,329 +16,1559 @@
     {
       "driver": "ray", "typing": 0.7, "tickets": 0,
       "contacts": [
-        { "id": "lucy", "name": "LUCY", "who": "His daughter", "group": "family", "feel": -0.2, "weight": 3,
-          "worried": ["dad?", "its fine if you got a load. just say so"],
-          "ignored": ["ok. same as last year then", "saw you read it"],
-          "kept": ["you're on time?? who is this", "ok wow. you meant it"],
-          "broke": ["you said \"{said}\". you said it last year too", "\"{said}\". ok dad"],
-          "caught": ["marisol just looked at the map dad. \"{said}\"?"],
-          "enough": ["we're cutting the cake. drive safe"],
-          "texting": ["dad don't text and drive you're the one who taught me that"],
-          "sam": ["who is this?? is my dad ok"],
-          "curt": ["you type like a telegram"],
-          "dial": [
-            { "say": "Dad? You never call. What's wrong?", "replies": [ { "say": "Nothing's wrong. I'm on my way to you.", "feel": 0.3 }, { "say": "Keeping myself awake. Talk to me.", "feel": 0.2 } ] },
-            { "say": "Okay. Um. I got a job. The one at the port. I was going to tell you tonight.", "replies": [ { "say": "That's my girl.", "feel": 0.3 }, { "say": "Tell me tonight anyway. I want to see your face.", "feel": 0.35 } ] },
-            { "say": "Okay. Eyes on the road, old man." }
-          ] },
-        { "id": "marisol", "name": "MARISOL", "who": "Lucy's mother", "group": "family", "feel": -0.1, "weight": 1,
-          "gossip": ["Lucy keeps looking at her phone, Ray."],
-          "ignored": ["Typical."], "worried": ["Ray. Are you awake?"], "kept": ["Well. Look at you."] }
+        {"id": "lucy", "name": "LUCY", "who": "His daughter", "group": "family", "feel": -0.2, "weight": 3, "worried": ["dad?", "its fine if you got a load. just say so"], "ignored": ["ok. same as last year then", "saw you read it"], "kept": ["you're on time?? who is this", "ok wow. you meant it"], "broke": ["you said \"{said}\". you said it last year too", "\"{said}\". ok dad"], "caught": ["marisol just looked at the map dad. \"{said}\"?"], "enough": ["we're cutting the cake. drive safe"], "texting": ["dad don't text and drive you're the one who taught me that"], "sam": ["who is this?? is my dad ok"], "curt": ["you type like a telegram"], "dial": [
+          {"say": "Dad? You never call. What's wrong?", "replies": [{"say": "Nothing's wrong. I'm on my way to you.", "feel": 0.3}, {"say": "Keeping myself awake. Talk to me.", "feel": 0.2}]},
+          {"say": "Okay. Um. I got a job. The one at the port. I was going to tell you tonight.", "replies": [{"say": "That's my girl.", "feel": 0.3}, {"say": "Tell me tonight anyway. I want to see your face.", "feel": 0.35}]},
+          {"say": "Okay. Eyes on the road, old man."}
+        ]},
+        {"id": "marisol", "name": "MARISOL", "who": "Lucy's mother", "group": "family", "feel": -0.1, "weight": 1, "gossip": ["Lucy keeps looking at her phone, Ray."], "ignored": ["Typical."], "worried": ["Ray. Are you awake?"], "kept": ["Well. Look at you."]}
       ],
-      "rivals": [ {"who": "lucy", "best": 24, "beaten": "mom showed me. 24 was with my eyes CLOSED btw"}, {"who": "marisol", "best": 9, "beaten": "You beat me at the car game? At YOUR age?"} ],
+      "rivals": [
+        {"who": "lucy", "best": 24, "beaten": "mom showed me. 24 was with my eyes CLOSED btw"},
+        {"who": "marisol", "best": 9, "beaten": "You beat me at the car game? At YOUR age?"}
+      ],
       "openers": [
-        {"to": "lucy", "say": "Stuck in traffic. How's the party?", "back": "loud. tio is singing. nobody asked him to", "replies": [{"say": "Record it for me", "feel": 0.1, "then": "already did"}, {"say": "Save me a seat far from him", "feel": 0.1, "then": "theres one by me"}]},
-        {"to": "lucy", "say": "What do you want for your birthday?", "back": "you being here is fine. also a car", "replies": [{"say": "How about the first one", "feel": 0.12, "then": "deal"}, {"say": "What kind of car", "feel": 0.06, "then": "not a truck"}]},
-        {"to": "marisol", "say": "Nothing is moving out here", "back": "I believe you. I looked at the map. It's all red.", "replies": [{"say": "Thank you for looking", "feel": 0.12}, {"say": "Tell Lucy", "feel": 0.08, "then": "She knows. She's been looking too"}]},
-        {"to": "marisol", "say": "Is there food left", "back": "I put a plate under foil. Don't make it a thing.", "replies": [{"say": "I won't. Thank you", "feel": 0.12}, {"say": "What's on it", "feel": 0.05, "then": "Everything, Ray. It's a party"}]}
+        {"to": "lucy", "say": "Stuck in traffic. How's the party?", "back": "loud. tio is singing. nobody asked him to", "replies": [
+          {"say": "Record it for me", "feel": 0.1, "then": "already did"},
+          {"say": "Save me a seat far from him", "feel": 0.1, "then": "theres one by me"},
+          {"say": "Which song", "feel": 0.1, "then": "the one from the wedding. all of it. twice"},
+          {"say": "Is your mom dancing", "feel": 0.1, "go": "party"},
+          {"say": "I miss that idiot", "feel": 0.12, "then": "he heard that. he says get here"}
+        ]},
+        {"to": "lucy", "say": "What do you want for your birthday?", "back": "you being here is fine. also a car", "replies": [
+          {"say": "How about the first one", "feel": 0.12, "then": "deal"},
+          {"say": "What kind of car", "feel": 0.06, "then": "not a truck"},
+          {"say": "I got you something already", "feel": 0.15, "go": "gift"},
+          {"say": "I don't have car money", "feel": 0.05, "then": "dad i was kidding. mostly"},
+          {"say": "You drive now?", "feel": 0.02, "then": "i'm nineteen dad"}
+        ]},
+        {"to": "marisol", "say": "Nothing is moving out here", "back": "I believe you. I looked at the map. It's all red.", "replies": [
+          {"say": "Thank you for looking", "feel": 0.12},
+          {"say": "Tell Lucy", "feel": 0.08, "then": "She knows. She's been looking too"},
+          {"say": "How is she", "feel": 0.12, "go": "lucymad"},
+          {"say": "Red all the way?", "feel": 0.03, "then": "All the way to Dania, Ray"},
+          {"say": "Don't let her worry", "feel": 0.1, "then": "She gets that from you. She'll worry"}
+        ]},
+        {"to": "marisol", "say": "Is there food left", "back": "I put a plate under foil. Don't make it a thing.", "replies": [
+          {"say": "I won't. Thank you", "feel": 0.12},
+          {"say": "What's on it", "feel": 0.05, "then": "Everything, Ray. It's a party"},
+          {"say": "You always did that", "feel": 0.15, "go": "plate"},
+          {"say": "Is there flan", "feel": 0.1, "then": "There is ONE flan. I hid it"},
+          {"say": "You didn't have to", "feel": 0.08, "go": "plate"}
+        ]}
       ],
       "messages": [
-        {"id": "rjam", "from": "lucy", "on": "jam", "delay": 6, "say": "your truck guy friends would know a way around", "replies": [{"say": "They're all stuck too", "feel": 0.08, "then": "haha. ok"}, {"say": "There isn't one. I'm coming anyway", "feel": 0.12, "then": "ok. drive safe"}, {"say": "no", "feel": 0.05}]},
-        { "id": "r1", "from": "marisol", "minute": 1.5, "say": "She set a place for you. I told her not to.", "replies": [ { "say": "I'm coming", "wrong": "I'm combing", "feel": 0.15 }, { "say": "{eta} minutes", "promise": "arrive", "feel": 0.1 }, { "say": "k", "feel": -0.05 } ] },
-        { "id": "r2", "from": "lucy", "minute": 6, "say": "mom says you might come by. you don't have to if you got a load", "replies": [ { "say": "No load. Just you", "wrong": "No toad. Just you", "feel": 0.35, "then": "ok" }, { "say": "Be there by {due}", "promise": "arrive", "feel": 0.2, "then": "ok. people said that before tho" }, { "say": "we'll see", "feel": -0.25 } ] },
-        { "id": "r3", "from": "lucy", "minute": 12, "call": true, "voicemail": "Hey Dad. Just checking you're not asleep. Okay. Bye.",
-          "lines": [
-            { "say": "Hey. Mom says you've been up since three. Are you good to drive?", "replies": [ { "say": "I am now. Keep talking.", "feel": 0.3 }, { "say": "I've driven worse for less.", "feel": 0.1 }, { "say": "Don't start.", "feel": -0.25 } ] },
-            { "say": "Okay. So there's twelve people here and I know, like, five of them.", "replies": [ { "say": "Which five?", "feel": 0.2 }, { "say": "Save me a chair by the door.", "feel": 0.1 } ] },
-            { "say": "You remember the cake? With the truck on it? I was eight.", "replies": [ { "say": "I remember I saw the picture.", "feel": 0.25 }, { "say": "I should have been there.", "feel": 0.4 } ] },
-            { "say": "Yeah. Well. You're coming to this one, right?", "replies": [ { "say": "I'm coming to this one.", "promise": "arrive", "feel": 0.2 }, { "say": "I'm trying.", "feel": 0.05 } ] },
-            { "say": "Okay. See you. Don't speed." }
-          ] },
-        { "id": "r4", "from": "marisol", "on": "late", "say": "They want to cut the cake.", "replies": [ { "say": "Wait for me. {eta} minutes", "promise": "arrive", "feel": 0.1 }, { "say": "Go ahead without me", "feel": -0.3 } ] },
-        { "id": "r5", "from": "lucy", "left": 2.5, "say": "is that you by the airport? mom can see the highway from the roof", "replies": [ { "say": "Look for the ugly truck", "wrong": "Look for the ugly duck", "feel": 0.3 }, { "say": "yes", "feel": 0.1 } ] },
-        { "id": "r6", "from": "lucy", "on": "crash", "delay": 45, "say": "dad you stopped moving on the map. are you ok", "replies": [ { "say": "Just a scratch. Still coming", "feel": 0.2 }, { "say": "fine", "feel": 0 } ] }
+        {"id": "rjam", "from": "lucy", "on": "jam", "delay": 6, "say": "your truck guy friends would know a way around", "replies": [
+          {"say": "They're all stuck too", "feel": 0.08, "then": "haha. ok"},
+          {"say": "There isn't one. I'm coming anyway", "feel": 0.12, "then": "ok. drive safe", "go": "soon"},
+          {"say": "no", "feel": 0.05},
+          {"say": "I left early. For once", "feel": 0.12, "go": "early"},
+          {"say": "Tell me what I'm missing", "feel": 0.12, "go": "party"}
+        ]},
+        {"id": "r1", "from": "marisol", "minute": 1.5, "say": "She set a place for you. I told her not to.", "replies": [
+          {"say": "I'm coming", "wrong": "I'm combing", "feel": 0.15, "go": "lucymad"},
+          {"say": "{eta} minutes", "promise": "arrive", "feel": 0.1, "go": "lastyear"},
+          {"say": "k", "feel": -0.05},
+          {"say": "Why not", "feel": -0.05, "go": "lastyear"},
+          {"say": "Is she mad at me", "feel": 0.08, "go": "lucymad"}
+        ]},
+        {"id": "r2", "from": "lucy", "minute": 6, "say": "mom says you might come by. you don't have to if you got a load", "replies": [
+          {"say": "No load. Just you", "wrong": "No toad. Just you", "feel": 0.35, "then": "ok", "go": "soon"},
+          {"say": "Be there by {due}", "promise": "arrive", "feel": 0.2, "then": "ok. people said that before tho", "go": "early"},
+          {"say": "we'll see", "feel": -0.25},
+          {"say": "Do you want me there", "feel": 0.12, "go": "want"},
+          {"say": "I took the night off", "feel": 0.25, "go": "early"}
+        ]},
+        {"id": "r3", "from": "lucy", "minute": 12, "call": true, "voicemail": "Hey Dad. Just checking you're not asleep. Okay. Bye.", "lines": [
+          {"say": "Hey. Mom says you've been up since three. Are you good to drive?", "replies": [{"say": "I am now. Keep talking.", "feel": 0.3}, {"say": "I've driven worse for less.", "feel": 0.1}, {"say": "Don't start.", "feel": -0.25}]},
+          {"say": "Okay. So there's twelve people here and I know, like, five of them.", "replies": [{"say": "Which five?", "feel": 0.2}, {"say": "Save me a chair by the door.", "feel": 0.1}]},
+          {"say": "You remember the cake? With the truck on it? I was eight.", "replies": [{"say": "I remember I saw the picture.", "feel": 0.25}, {"say": "I should have been there.", "feel": 0.4}]},
+          {"say": "Yeah. Well. You're coming to this one, right?", "replies": [{"say": "I'm coming to this one.", "promise": "arrive", "feel": 0.2}, {"say": "I'm trying.", "feel": 0.05}]},
+          {"say": "Okay. See you. Don't speed."}
+        ]},
+        {"id": "r4", "from": "marisol", "on": "late", "say": "They want to cut the cake.", "replies": [
+          {"say": "Wait for me. {eta} minutes", "promise": "arrive", "feel": 0.1, "go": "slice"},
+          {"say": "Go ahead without me", "feel": -0.3},
+          {"say": "Save me a piece", "feel": 0.08, "go": "slice"},
+          {"say": "Is she upset", "feel": 0.08, "go": "lucymad"},
+          {"say": "Tell her I'm sorry", "feel": 0.05, "go": "lastyear"}
+        ]},
+        {"id": "r5", "from": "lucy", "left": 2.5, "say": "is that you by the airport? mom can see the highway from the roof", "replies": [
+          {"say": "Look for the ugly truck", "wrong": "Look for the ugly duck", "feel": 0.3, "go": "want"},
+          {"say": "yes", "feel": 0.1},
+          {"say": "Wave at the ugliest truck", "feel": 0.25, "then": "I'M WAVING. mom says stop yelling"},
+          {"say": "Is she looking for me?", "feel": 0.2, "go": "want"},
+          {"say": "not me", "feel": -0.15, "then": "oh. ok"}
+        ]},
+        {"id": "r6", "from": "lucy", "on": "crash", "delay": 45, "say": "dad you stopped moving on the map. are you ok", "replies": [
+          {"say": "Just a scratch. Still coming", "feel": 0.2, "go": "soon"},
+          {"say": "fine", "feel": 0},
+          {"say": "I'm ok. Shook up", "feel": 0.2, "go": "soon"},
+          {"say": "Don't tell your mother", "feel": 0.08, "then": "she's reading over my shoulder dad"},
+          {"say": "Truck's fine", "feel": -0.05, "then": "i asked about YOU"}
+        ]},
+        {"id": "rc1", "from": "lucy", "chatter": true, "say": "do you still do the thing where you name the other trucks", "replies": [
+          {"say": "Only the ugly ones", "feel": 0.12, "then": "so all of them"},
+          {"say": "Passed a Big Linda today", "feel": 0.15, "then": "BIG LINDA. i forgot about big linda"},
+          {"say": "You named most of them", "feel": 0.2, "go": "want"},
+          {"say": "I'm a professional", "feel": 0.04, "then": "thats not a no"},
+          {"say": "No", "feel": -0.1, "then": "thats sad"}
+        ]},
+        {"id": "rc2", "from": "marisol", "chatter": true, "say": "Do you still take your coffee after dark?", "replies": [
+          {"say": "I take it instead of dark", "feel": 0.08, "then": "That's not funny. It's a little funny"},
+          {"say": "Down to four a day", "feel": 0.05, "then": "FOUR. Ray"},
+          {"say": "Are you offering", "feel": 0.05, "go": "plate"},
+          {"say": "Doctor said cut down", "feel": 0.1, "then": "And you went to a doctor? Good"},
+          {"say": "Yes", "feel": -0.02, "then": "Hm"}
+        ]},
+        {"id": "rc3", "from": "lucy", "chatter": true, "say": "somebody here asked what my dad does and i said he drives and they said like a uncle?", "replies": [
+          {"say": "Tell them eighteen wheels", "feel": 0.12, "then": "i did. they were impressed"},
+          {"say": "What did you want to say", "feel": 0.15, "go": "want"},
+          {"say": "Tell them I'm on my way", "feel": 0.15, "go": "soon"},
+          {"say": "I drive like nobody's uncle", "feel": 0.08, "then": "ok that was good"},
+          {"say": "It's honest work", "feel": 0.02, "then": "i know dad. i was bragging"}
+        ]}
+      ],
+      "talks": [
+        {"id": "soon", "from": "lucy", "say": "how long tho. for real", "replies": [
+          {"say": "{eta} minutes. For real", "feel": 0.15, "promise": "arrive", "then": "ok. i'm writing it down"},
+          {"say": "Longer than I want", "feel": 0.08, "then": "yeah. ok. at least that's honest"},
+          {"say": "Before the candles", "feel": 0.12, "promise": "arrive", "then": "they're number candles. 1 and 9. don't miss it"},
+          {"say": "Don't know. I won't lie", "feel": 0.15, "then": "thank you for not making one up"},
+          {"say": "When I get there", "feel": -0.2, "then": "classic"}
+        ]},
+        {"id": "early", "from": "lucy", "say": "wait. you took a night OFF?", "replies": [
+          {"say": "For you, yes", "feel": 0.3, "then": "ok i'm not crying. it's the smoke machine"},
+          {"say": "Boss owes me one", "feel": 0.1, "then": "he owes you like forty"},
+          {"say": "First time in nine years", "feel": 0.18, "go": "want"},
+          {"say": "Don't make it a big thing", "feel": 0.02, "then": "it's a little bit a big thing"},
+          {"say": "I might get a call", "feel": -0.25, "then": "there it is"}
+        ]},
+        {"id": "party", "from": "lucy", "say": "ok so tio cried, abuela is winning at dominoes and somebody brought a dog", "replies": [
+          {"say": "Whose dog", "feel": 0.1, "then": "nobody knows. he's having the best time"},
+          {"say": "Don't play her for money", "feel": 0.12, "then": "too late. i owe her eleven dollars"},
+          {"say": "Is there cake left", "feel": 0.05, "go": "slice"},
+          {"say": "Do you know these people", "feel": 0.08, "then": "i know the dog now"},
+          {"say": "Sounds loud", "feel": -0.02, "then": "it's a party dad"}
+        ]},
+        {"id": "slice", "from": "marisol", "say": "I can hold the cake ten minutes. Lucy says fifteen.", "replies": [
+          {"say": "Listen to Lucy", "feel": 0.12, "then": "Everybody does. Fifteen"},
+          {"say": "Cut it. I'll take a corner", "feel": 0.08, "then": "The corner with the frosting. I remember"},
+          {"say": "Fifteen is enough", "feel": 0.1, "promise": "arrive", "value": 15.0, "then": "Fifteen, Ray. I have a clock"},
+          {"say": "I don't deserve cake", "feel": 0.02, "then": "Nobody asked what you deserve. Drive"},
+          {"say": "Hold it an hour", "feel": -0.15, "then": "It's ice cream cake"}
+        ]},
+        {"id": "lucymad", "from": "marisol", "say": "She isn't mad. Mad was two years ago. Now she's careful.", "replies": [
+          {"say": "Careful is worse", "feel": 0.1, "then": "Yes. So show up"},
+          {"say": "What do I say to her", "feel": 0.12, "then": "Less than you think. Just sit by her"},
+          {"say": "She gets that from you", "feel": -0.02, "then": "She gets it from YOU"},
+          {"say": "I'll fix it tonight", "feel": 0.06, "then": "You can't fix it tonight. You can start"},
+          {"say": "I know. I did that", "feel": 0.18, "then": "...Well. That's new. Drive safe"}
+        ]},
+        {"id": "lastyear", "from": "marisol", "say": "Last year you said that from Georgia, Ray. GEORGIA.", "replies": [
+          {"say": "Dania this time. Look at the map", "feel": 0.12, "then": "I am looking. Hm. Alright"},
+          {"say": "I should have called", "feel": 0.12, "then": "You should have. She slept with the phone"},
+          {"say": "The load ran late", "feel": -0.2, "then": "The load. Always the load"},
+          {"say": "You're right", "feel": 0.15, "then": "I wasn't ready for that one. Alright. Come"},
+          {"say": "Do we have to do this now", "feel": -0.1, "then": "No. We did it last year"}
+        ]},
+        {"id": "want", "from": "lucy", "say": "i want you here. i just don't say it because then you feel bad", "replies": [
+          {"say": "I feel bad anyway. Say it", "feel": 0.25, "then": "ok. come to my birthday dad"},
+          {"say": "I want to be there too", "feel": 0.25, "then": "then we're good. drive"},
+          {"say": "You get that from me", "feel": 0.15, "then": "don't blame me on you"},
+          {"say": "You can always say it", "feel": 0.28, "then": "ok. noted. hurry up safely"},
+          {"say": "ok", "feel": -0.1, "then": "ok. ha"}
+        ]},
+        {"id": "gift", "from": "lucy", "say": "you got me something?? from where. a truck stop?", "replies": [
+          {"say": "A truck stop, yes", "feel": 0.12, "then": "please be a wolf shirt"},
+          {"say": "From your grandmother", "feel": 0.2, "then": "dad what is it. dad"},
+          {"say": "You'll see", "feel": 0.1, "then": "i hate that. ok i love that"},
+          {"say": "It's wrapped in a map", "feel": 0.18, "then": "thats the most you thing i ever heard"},
+          {"say": "It's a gift card", "feel": -0.04, "then": "ok that's useful actually"}
+        ]},
+        {"id": "plate", "from": "marisol", "say": "Nineteen years, Ray. It's a habit, not a message.", "replies": [
+          {"say": "It's a good habit", "feel": 0.12, "then": "Mm. Keep your eyes on the road"},
+          {"say": "Understood", "feel": 0.06, "then": "Good"},
+          {"say": "I'd take a message too", "feel": 0.05, "then": "Don't push it"},
+          {"say": "What's on it", "feel": 0.05, "then": "Pork. Rice. The corner piece"},
+          {"say": "I kept the thermos you gave me", "feel": 0.18, "then": "That old thing? ...Does it still leak"}
+        ]}
       ],
       "endings": [
-        { "with": "lucy", "when": "intime", "feel": "good", "say": "Five birthdays. She only counts this one." },
-        { "with": "lucy", "when": "late", "feel": "good", "say": "The cake was cut. She'd kept the piece with your name on it." },
-        { "with": "lucy", "when": "intime", "feel": "bad", "say": "You were on time. She was polite about it. That was worse." },
-        { "with": "lucy", "feel": "lied", "say": "\"You always say a time,\" Lucy said. \"You could just say you're coming.\"" },
-        { "with": "lucy", "when": "late", "feel": "bad", "say": "\"It's fine, Dad.\" She said it the way she's said it five times." }
+        {"with": "lucy", "when": "intime", "feel": "good", "say": "Five birthdays. She only counts this one."},
+        {"with": "lucy", "when": "late", "feel": "good", "say": "The cake was cut. She'd kept the piece with your name on it."},
+        {"with": "lucy", "when": "intime", "feel": "bad", "say": "You were on time. She was polite about it. That was worse."},
+        {"with": "lucy", "feel": "lied", "say": "\"You always say a time,\" Lucy said. \"You could just say you're coming.\""},
+        {"with": "lucy", "when": "late", "feel": "bad", "say": "\"It's fine, Dad.\" She said it the way she's said it five times."}
       ]
     },
     {
       "driver": "tee", "typing": 1.35, "tickets": 2,
       "contacts": [
-        { "id": "mom", "name": "MOM", "who": "Her mother. She can see where Tee's phone is", "group": "family", "feel": 0.2, "weight": 1.6, "sees": true,
-          "worried": ["TASHA", "PICK UP YOUR PHONE. no wait are you driving. do NOT pick up your phone"],
-          "ignored": ["I see the little blue check Tasha"],
-          "kept": ["Thank you baby"], "broke": ["you told me \"{said}\" and I told your SISTER"],
-          "caught": ["\"{said}\" I am LOOKING at the map Tasha. you are by {place}"],
-          "enough": ["We will talk about this when that baby is asleep"],
-          "texting": ["WHY ARE YOU ANSWERING ME", "I said DO NOT text me and you TEXTED me"],
-          "sam": ["who is this. put my daughter on", "well at least somebody in that car has sense"],
-          "gossip": ["your sister's best friend says you are not answering her. ANSWER HER. not now. when you stop"],
-          "curt": ["do not \"k\" me"],
-          "dial": [ { "say": "Tasha! Is this hands free? Tell me this is hands free.", "replies": [ { "say": "It's hands free, Mom.", "feel": 0.15 }, { "say": "Mom. How is she?", "feel": 0.2 } ] }, { "say": "She's fine. The baby's fine. I am NOT fine. Drive slow. Hurry up." } ] },
-        { "id": "keisha", "name": "KEISHA", "who": "Her sister's best friend, in the room", "group": "family", "feel": 0.25, "weight": 3,
-          "worried": ["girl where are you", "TEE. hello"],
-          "ignored": ["ok so you're just reading these", "left on read by my own aunt-to-be"],
-          "kept": ["SHE SAID IT AND SHE DID IT"], "broke": ["\"{said}\" you said", "she keeps asking and I keep saying \"she said {said}\""],
-          "caught": ["your mom has you on the map Tee. \"{said}\"??"],
-          "enough": ["I'm putting my phone down. I'm the one holding her hand rn"],
-          "texting": ["wait are you texting while driving"],
-          "sam": ["who is SAM", "ok Sam tell her to HURRY"],
-          "gossip": ["your mom is losing it. answer your mom"],
-          "curt": ["k?? KAY???"],
-          "dial": [ { "say": "TEE. Okay hold on, I'm putting you by her ear. Go.", "replies": [ { "say": "I'm coming! Don't you push yet!", "feel": 0.35 }, { "say": "You're doing so good. I'm on 95.", "feel": 0.4 } ] }, { "say": "She laughed. She actually laughed. Okay. Drive." } ] },
-        { "id": "dre", "name": "UNCLE DRE", "who": "Her uncle", "group": "family", "feel": 0.2, "weight": 0.5, "easy": true,
-          "worried": ["niece"], "ignored": ["so nobody has ice"], "kept": ["my favorite niece"], "enough": ["ok I'll get it myself"], "sam": ["Sam bring ice"], "gossip": ["your mother says answer your phone"] },
-        { "id": "group", "name": "BABY WATCH", "who": "The family group chat, 14 people", "feel": 0, "weight": 0, "noCalls": true, "easy": true }
+        {"id": "mom", "name": "MOM", "who": "Her mother. She can see where Tee's phone is", "group": "family", "feel": 0.2, "weight": 1.6, "sees": true, "worried": ["TASHA", "PICK UP YOUR PHONE. no wait are you driving. do NOT pick up your phone"], "ignored": ["I see the little blue check Tasha"], "kept": ["Thank you baby"], "broke": ["you told me \"{said}\" and I told your SISTER"], "caught": ["\"{said}\" I am LOOKING at the map Tasha. you are by {place}"], "enough": ["We will talk about this when that baby is asleep"], "texting": ["WHY ARE YOU ANSWERING ME", "I said DO NOT text me and you TEXTED me"], "sam": ["who is this. put my daughter on", "well at least somebody in that car has sense"], "gossip": ["your sister's best friend says you are not answering her. ANSWER HER. not now. when you stop"], "curt": ["do not \"k\" me"], "dial": [
+          {"say": "Tasha! Is this hands free? Tell me this is hands free.", "replies": [{"say": "It's hands free, Mom.", "feel": 0.15}, {"say": "Mom. How is she?", "feel": 0.2}]},
+          {"say": "She's fine. The baby's fine. I am NOT fine. Drive slow. Hurry up."}
+        ]},
+        {"id": "keisha", "name": "KEISHA", "who": "Her sister's best friend, in the room", "group": "family", "feel": 0.25, "weight": 3, "worried": ["girl where are you", "TEE. hello"], "ignored": ["ok so you're just reading these", "left on read by my own aunt-to-be"], "kept": ["SHE SAID IT AND SHE DID IT"], "broke": ["\"{said}\" you said", "she keeps asking and I keep saying \"she said {said}\""], "caught": ["your mom has you on the map Tee. \"{said}\"??"], "enough": ["I'm putting my phone down. I'm the one holding her hand rn"], "texting": ["wait are you texting while driving"], "sam": ["who is SAM", "ok Sam tell her to HURRY"], "gossip": ["your mom is losing it. answer your mom"], "curt": ["k?? KAY???"], "dial": [
+          {"say": "TEE. Okay hold on, I'm putting you by her ear. Go.", "replies": [{"say": "I'm coming! Don't you push yet!", "feel": 0.35}, {"say": "You're doing so good. I'm on 95.", "feel": 0.4}]},
+          {"say": "She laughed. She actually laughed. Okay. Drive."}
+        ]},
+        {"id": "dre", "name": "UNCLE DRE", "who": "Her uncle", "group": "family", "feel": 0.2, "weight": 0.5, "easy": true, "worried": ["niece"], "ignored": ["so nobody has ice"], "kept": ["my favorite niece"], "enough": ["ok I'll get it myself"], "sam": ["Sam bring ice"], "gossip": ["your mother says answer your phone"]},
+        {"id": "group", "name": "BABY WATCH", "who": "The family group chat, 14 people", "feel": 0, "weight": 0, "noCalls": true, "easy": true}
       ],
-      "rivals": [ {"who": "dre", "best": 31, "beaten": "HOW. I have been playing that in this chair for 6 hrs"}, {"who": "keisha", "best": 18, "beaten": "you are PLAYING GAMES right now??? ...good score tho"} ],
+      "rivals": [
+        {"who": "dre", "best": 31, "beaten": "HOW. I have been playing that in this chair for 6 hrs"},
+        {"who": "keisha", "best": 18, "beaten": "you are PLAYING GAMES right now??? ...good score tho"}
+      ],
       "openers": [
-        {"to": "keisha", "say": "tell me what's happening. all of it", "back": "ok so the nurse has a tattoo of a flamingo. your sister hates the music. thats all of it", "replies": [{"say": "change the MUSIC", "feel": 0.1, "then": "she picked it"}, {"say": "I love the nurse", "feel": 0.08}]},
-        {"to": "keisha", "say": "put the phone by her for a sec", "back": "she says quote where is she unquote", "replies": [{"say": "4 lanes of parked cars. tell her I'm yelling", "feel": 0.1, "then": "I told her. she's yelling too"}, {"say": "CLOSE", "feel": 0.02}]},
-        {"to": "mom", "say": "I'm stopped mom. fully stopped", "back": "Then why are you TEXTING. Look around you.", "replies": [{"say": "at what. it's all brake lights", "feel": 0.06, "then": "At the BRAKE LIGHTS, Tasha"}, {"say": "love you", "feel": 0.12}]},
-        {"to": "dre", "say": "what's your high score", "back": "31. don't even try", "replies": [{"say": "watch me", "feel": 0.05}, {"say": "on what", "feel": 0.03, "then": "the car one. where you're the traffic. it's art"}]}
+        {"to": "keisha", "say": "tell me what's happening. all of it", "back": "ok so the nurse has a tattoo of a flamingo. your sister hates the music. thats all of it", "replies": [
+          {"say": "change the MUSIC", "feel": 0.1, "then": "she picked it"},
+          {"say": "I love the nurse", "feel": 0.08},
+          {"say": "is she being brave", "feel": 0.12, "go": "scared"},
+          {"say": "take a picture of the nurse", "feel": 0.05, "go": "flamingo"},
+          {"say": "WHAT music", "feel": 0.05, "then": "whales. it's whales tee"}
+        ]},
+        {"to": "keisha", "say": "put the phone by her for a sec", "back": "she says quote where is she unquote", "replies": [
+          {"say": "4 lanes of parked cars. tell her I'm yelling", "feel": 0.1, "then": "I told her. she's yelling too"},
+          {"say": "CLOSE", "feel": 0.02},
+          {"say": "tell her a joke for me", "feel": 0.12, "then": "I told the elevator one. she threw a cup"},
+          {"say": "I'm coming. say it slow", "feel": 0.15, "then": "I said it slow. she nodded"},
+          {"say": "is she using bad words", "feel": 0.08, "then": "NEW ones. creative ones"}
+        ]},
+        {"to": "mom", "say": "I'm stopped mom. fully stopped", "back": "Then why are you TEXTING. Look around you.", "replies": [
+          {"say": "at what. it's all brake lights", "feel": 0.06, "then": "At the BRAKE LIGHTS, Tasha"},
+          {"say": "love you", "feel": 0.12},
+          {"say": "nobody is moving mom", "feel": 0.04, "go": "slowdown"},
+          {"say": "I'm bored and scared", "feel": 0.12, "then": "I know baby. Count the trucks. I used to have you do that"},
+          {"say": "how's HER blood pressure", "feel": 0.05, "then": "Fine. Mine you don't want to know"}
+        ]},
+        {"to": "dre", "say": "what's your high score", "back": "31. don't even try", "replies": [
+          {"say": "watch me", "feel": 0.05},
+          {"say": "on what", "feel": 0.03, "then": "the car one. where you're the traffic. it's art"},
+          {"say": "I'm beating that today", "feel": 0.05, "go": "dreking"},
+          {"say": "that's sad Dre", "feel": 0.0, "then": "it's a CAREER"},
+          {"say": "who taught you", "feel": 0.04, "go": "dreking"}
+        ]}
       ],
       "messages": [
-        {"id": "tjam", "from": "keisha", "on": "jam", "delay": 6, "say": "why is your dot not moving TEE", "replies": [{"say": "it's a PARKING LOT out here", "feel": 0.08, "then": "omg ok. breathe. she's ok"}, {"say": "everybody is stopped. everybody", "feel": 0.06}, {"say": "get out and walk??", "feel": 0.05}]},
-        { "id": "t1", "from": "mom", "minute": 1, "say": "WHERE ARE YOU", "replies": [ { "say": "on 95", "wrong": "on fire", "feel": 0.1 }, { "say": "leaving now", "wrong": "leaving town", "feel": -0.05, "then": "NOW??" }, { "say": "close!!", "promise": "near", "value": 5, "feel": 0.1 } ] },
-        { "id": "t2", "from": "keisha", "minute": 3.5, "say": "7 centimeters!!! hurry UP", "replies": [ { "say": "OMG", "feel": 0 }, { "say": "20 min, promise", "wrong": "20 men, promise", "promise": "arrive", "value": 20, "feel": 0.2 }, { "say": "{eta} min. tell her to HOLD IT", "promise": "arrive", "feel": 0.25 } ] },
-        { "id": "t3", "from": "mom", "minute": 6.5, "say": "are you driving. do NOT text me if you are driving", "quiet": true, "replies": [ { "say": "at a red light", "promise": "stopped", "feel": 0 }, { "say": "ok", "feel": 0 } ] },
-        { "id": "t4", "from": "dre", "minute": 10.5, "say": "who is bringing the ice", "replies": [ { "say": "not me", "feel": 0 }, { "say": "ask Mom", "feel": 0, "then": "I did. she said ask you" } ] },
-        { "id": "t5", "from": "keisha", "on": "county", "delay": 4, "say": "she keeps asking for you", "replies": [ { "say": "tell her I just hit Broward", "wrong": "tell her I just hit a board", "feel": 0.25, "then": "she said \"finally\" and then a word I can't type" }, { "say": "can't talk", "feel": -0.2 } ] },
-        { "id": "t6", "from": "keisha", "call": true, "after": "t5", "delay": 70, "needs": "t5:any", "voicemail": "It's me. She wanted to hear your voice. It's fine. Just get here.",
-          "lines": [
-            { "say": "Tee? Hold on. Say something to her.", "replies": [ { "say": "I'm almost there. Squeeze Keisha's hand, not mine.", "feel": 0.35 }, { "say": "Girl, breathe. You know how. I showed you.", "feel": 0.3 } ] },
-            { "say": "She says you showed her wrong. How long?", "replies": [ { "say": "{eta} minutes. I swear.", "promise": "arrive", "feel": 0.15 }, { "say": "As fast as I can without dying.", "feel": 0.2 } ] },
-            { "say": "Okay. Okay. Hurry safe." }
-          ] },
-        { "id": "t7", "from": "keisha", "minute": 17, "say": "she says if you miss this shes naming it after me", "replies": [ { "say": "NO", "feel": 0.15 }, { "say": "I'm almost there I swear", "promise": "near", "value": 9, "feel": 0.2 }, { "say": "Keisha is a nice name", "feel": 0, "then": "she heard that. she is NOT laughing" } ] },
-        { "id": "t8", "from": "mom", "left": 2.2, "say": "Room 4. Slow down. We are not going anywhere.", "replies": [ { "say": "love you", "wrong": "I'm new", "feel": 0.3 }, { "say": "k", "feel": -0.1 } ] },
-        { "id": "t9", "from": "keisha", "minute": 27.5, "say": "Baby is here.", "photo": false, "replies": [ { "say": "I'm so sorry. {eta} min", "promise": "arrive", "feel": 0.1, "then": "just come. she wants you" }, { "say": "is she ok??", "feel": 0.2, "then": "they both are. come see" } ] },
-        { "id": "t10", "from": "mom", "on": "crash", "delay": 40, "say": "TASHA WHY DID YOUR DOT STOP", "replies": [ { "say": "tiny bump. I'm ok", "feel": 0.05, "then": "TINY??" }, { "say": "traffic", "promise": "stopped", "feel": 0 } ] },
-        { "id": "t11", "from": "keisha", "on": "late", "say": "you said you'd be here by now", "needs": "t2:any", "replies": [ { "say": "traffic is insane. {eta} min", "promise": "arrive", "feel": 0.05 }, { "say": "I KNOW", "feel": -0.1 } ] },
-        { "id": "c1", "from": "group", "chatter": true, "photo": true, "say": "Uncle Dre in a hairnet" },
-        { "id": "c2", "from": "group", "chatter": true, "say": "AUNT B: 6 lb 10. I am never wrong" },
-        { "id": "c3", "from": "group", "chatter": true, "say": "COUSIN JAY: 8 lb. look at the size of her" },
-        { "id": "c4", "from": "dre", "chatter": true, "say": "they have ice at the hospital. false alarm" },
-        { "id": "c5", "from": "group", "chatter": true, "say": "AUNT B: did somebody feed the cat" },
-        { "id": "c6", "from": "group", "chatter": true, "photo": true, "say": "the waiting room, 11 people asleep" },
-        { "id": "c7", "from": "group", "chatter": true, "say": "COUSIN JAY: names?? I say Jay" },
-        { "id": "c8", "from": "group", "chatter": true, "say": "GRANDMA: How do I turn off the sound" },
-        { "id": "c9", "from": "group", "chatter": true, "say": "GRANDMA: How do I turn off the sound" },
-        { "id": "c10", "from": "dre", "chatter": true, "say": "they ran out of ice", "replies": [ { "say": "lol", "feel": 0.05 }, { "say": "DRE", "feel": 0.05 } ] },
-        { "id": "c11", "from": "group", "chatter": true, "say": "AUNT B: the vending machine took my dollar" },
-        { "id": "c12", "from": "group", "chatter": true, "say": "COUSIN JAY: is Tee here yet" },
-        { "id": "c13", "from": "group", "chatter": true, "photo": true, "say": "a very small hat" },
-        { "id": "c14", "from": "group", "chatter": true, "say": "AUNT B: got my dollar back" },
-        { "id": "c15", "from": "group", "chatter": true, "say": "GRANDMA: 👍" }
+        {"id": "tjam", "from": "keisha", "on": "jam", "delay": 6, "say": "why is your dot not moving TEE", "replies": [
+          {"say": "it's a PARKING LOT out here", "feel": 0.08, "then": "omg ok. breathe. she's ok", "go": "flamingo"},
+          {"say": "everybody is stopped. everybody", "feel": 0.06, "go": "howlong"},
+          {"say": "get out and walk??", "feel": 0.05},
+          {"say": "I am SCREAMING in here", "feel": 0.08, "go": "flamingo"},
+          {"say": "is she scared", "feel": 0.1, "go": "scared"}
+        ]},
+        {"id": "t1", "from": "mom", "minute": 1, "say": "WHERE ARE YOU", "replies": [
+          {"say": "on 95", "wrong": "on fire", "feel": 0.1, "go": "slowdown"},
+          {"say": "leaving now", "wrong": "leaving town", "feel": -0.05, "then": "NOW??", "go": "slowdown"},
+          {"say": "close!!", "promise": "near", "value": 5, "feel": 0.1},
+          {"say": "in the CAR mom", "feel": -0.02, "then": "WHICH car on WHICH road Tasha"},
+          {"say": "I'm coming I'm COMING", "feel": 0.08, "go": "slowdown"}
+        ]},
+        {"id": "t2", "from": "keisha", "minute": 3.5, "say": "7 centimeters!!! hurry UP", "replies": [
+          {"say": "OMG", "feel": 0},
+          {"say": "20 min, promise", "wrong": "20 men, promise", "promise": "arrive", "value": 20, "feel": 0.2, "go": "howlong"},
+          {"say": "{eta} min. tell her to HOLD IT", "promise": "arrive", "feel": 0.25},
+          {"say": "is that a lot??", "feel": 0.05, "go": "seven"},
+          {"say": "tell her I love her", "feel": 0.2, "go": "scared"}
+        ]},
+        {"id": "t3", "from": "mom", "minute": 6.5, "say": "are you driving. do NOT text me if you are driving", "quiet": true, "replies": [
+          {"say": "at a red light", "promise": "stopped", "feel": 0},
+          {"say": "ok", "feel": 0},
+          {"say": "Sam is typing this", "feel": 0.0, "then": "Then tell SAM to put it down too"},
+          {"say": "I'm stopped I promise", "feel": 0.0, "promise": "stopped"},
+          {"say": "mom you texted ME", "feel": -0.1, "then": "I am your MOTHER. I can text"}
+        ]},
+        {"id": "t4", "from": "dre", "minute": 10.5, "say": "who is bringing the ice", "replies": [
+          {"say": "not me", "feel": 0, "go": "ice"},
+          {"say": "ask Mom", "feel": 0, "then": "I did. she said ask you", "go": "ice"},
+          {"say": "what is the ice FOR", "feel": 0.05, "go": "ice"},
+          {"say": "I'm on 95 Dre", "feel": 0.02, "go": "dreking"},
+          {"say": "bring it yourself", "feel": -0.05, "then": "wow. ok. on a day like today"}
+        ]},
+        {"id": "t5", "from": "keisha", "on": "county", "delay": 4, "say": "she keeps asking for you", "replies": [
+          {"say": "tell her I just hit Broward", "wrong": "tell her I just hit a board", "feel": 0.25, "then": "she said \"finally\" and then a word I can't type", "go": "howlong"},
+          {"say": "can't talk", "feel": -0.2},
+          {"say": "hold the phone by her", "feel": 0.2, "go": "scared"},
+          {"say": "is she ok", "feel": 0.15, "go": "scared"},
+          {"say": "I'm doing my BEST Keisha", "feel": -0.05, "then": "I know. I know. we're all yelling"}
+        ]},
+        {"id": "t6", "from": "keisha", "call": true, "after": "t5", "delay": 70, "needs": "t5:any", "voicemail": "It's me. She wanted to hear your voice. It's fine. Just get here.", "lines": [
+          {"say": "Tee? Hold on. Say something to her.", "replies": [{"say": "I'm almost there. Squeeze Keisha's hand, not mine.", "feel": 0.35}, {"say": "Girl, breathe. You know how. I showed you.", "feel": 0.3}]},
+          {"say": "She says you showed her wrong. How long?", "replies": [{"say": "{eta} minutes. I swear.", "promise": "arrive", "feel": 0.15}, {"say": "As fast as I can without dying.", "feel": 0.2}]},
+          {"say": "Okay. Okay. Hurry safe."}
+        ]},
+        {"id": "t7", "from": "keisha", "minute": 17, "say": "she says if you miss this shes naming it after me", "replies": [
+          {"say": "NO", "feel": 0.15},
+          {"say": "I'm almost there I swear", "promise": "near", "value": 9, "feel": 0.2},
+          {"say": "Keisha is a nice name", "feel": 0, "then": "she heard that. she is NOT laughing", "go": "named"},
+          {"say": "what's the middle name", "feel": 0.08, "go": "named"},
+          {"say": "is that a threat", "feel": 0.05, "go": "named"}
+        ]},
+        {"id": "t8", "from": "mom", "left": 2.2, "say": "Room 4. Slow down. We are not going anywhere.", "replies": [
+          {"say": "love you", "wrong": "I'm new", "feel": 0.3, "go": "hand"},
+          {"say": "k", "feel": -0.1},
+          {"say": "ARE THEY OK", "feel": 0.15, "then": "They are GOOD. It's you I'm watching. Drive"},
+          {"say": "do I need a badge", "feel": 0.05, "then": "You need SHOES. Last time you came in slippers"},
+          {"say": "slowing down", "feel": 0.18, "promise": "slow", "value": 3.0, "then": "I see it. Thank you baby"}
+        ]},
+        {"id": "t9", "from": "keisha", "minute": 27.5, "say": "Baby is here.", "photo": false, "replies": [
+          {"say": "I'm so sorry. {eta} min", "promise": "arrive", "feel": 0.1, "then": "just come. she wants you"},
+          {"say": "is she ok??", "feel": 0.2, "then": "they both are. come see"},
+          {"say": "who does she look like", "feel": 0.2, "then": "nobody yet. a potato. a perfect potato"},
+          {"say": "I missed it", "feel": 0.1, "then": "you missed the yelling. the good part is now"},
+          {"say": "PICTURE. NOW", "feel": 0.15, "then": "no. you come LOOK at her"}
+        ]},
+        {"id": "t10", "from": "mom", "on": "crash", "delay": 40, "say": "TASHA WHY DID YOUR DOT STOP", "replies": [
+          {"say": "tiny bump. I'm ok", "feel": 0.05, "then": "TINY??"},
+          {"say": "traffic", "promise": "stopped", "feel": 0},
+          {"say": "someone hit ME", "feel": 0.05, "go": "slowdown"},
+          {"say": "I'm ok. I'm ok", "feel": 0.12, "then": "Breathe. Then drive like I'm in the back seat"},
+          {"say": "it's just a scratch mom", "feel": 0.05, "then": "The CAR or YOU"}
+        ]},
+        {"id": "t11", "from": "keisha", "on": "late", "say": "you said you'd be here by now", "needs": "t2:any", "replies": [
+          {"say": "traffic is insane. {eta} min", "promise": "arrive", "feel": 0.05, "go": "scared"},
+          {"say": "I KNOW", "feel": -0.1},
+          {"say": "I know what I said", "feel": 0.05, "then": "then say it AGAIN and MEAN it"},
+          {"say": "don't be mad at me", "feel": -0.05, "then": "I'm not mad. I'm holding her hand and the phone"},
+          {"say": "almost. ALMOST", "feel": 0.02, "promise": "near", "value": 4.0, "then": "she heard. she said almost isn't here"}
+        ]},
+        {"id": "c1", "from": "group", "chatter": true, "photo": true, "say": "Uncle Dre in a hairnet"},
+        {"id": "c2", "from": "group", "chatter": true, "say": "AUNT B: 6 lb 10. I am never wrong"},
+        {"id": "c3", "from": "group", "chatter": true, "say": "COUSIN JAY: 8 lb. look at the size of her"},
+        {"id": "c4", "from": "dre", "chatter": true, "say": "they have ice at the hospital. false alarm"},
+        {"id": "c5", "from": "group", "chatter": true, "say": "AUNT B: did somebody feed the cat"},
+        {"id": "c6", "from": "group", "chatter": true, "photo": true, "say": "the waiting room, 11 people asleep"},
+        {"id": "c7", "from": "group", "chatter": true, "say": "COUSIN JAY: names?? I say Jay"},
+        {"id": "c8", "from": "group", "chatter": true, "say": "GRANDMA: How do I turn off the sound"},
+        {"id": "c9", "from": "group", "chatter": true, "say": "GRANDMA: How do I turn off the sound"},
+        {"id": "c10", "from": "dre", "chatter": true, "say": "they ran out of ice", "replies": [
+          {"say": "lol", "feel": 0.05},
+          {"say": "DRE", "feel": 0.05},
+          {"say": "who is eating it", "feel": 0.04, "then": "mostly me"},
+          {"say": "I'm not stopping for ice", "feel": 0.03, "then": "nobody asked. ...are you passing a store tho"},
+          {"say": "is this an emergency", "feel": 0.04, "then": "it's a warm soda situation"}
+        ]},
+        {"id": "c11", "from": "group", "chatter": true, "say": "AUNT B: the vending machine took my dollar"},
+        {"id": "c12", "from": "group", "chatter": true, "say": "COUSIN JAY: is Tee here yet"},
+        {"id": "c13", "from": "group", "chatter": true, "photo": true, "say": "a very small hat"},
+        {"id": "c14", "from": "group", "chatter": true, "say": "AUNT B: got my dollar back"},
+        {"id": "c15", "from": "group", "chatter": true, "say": "GRANDMA: 👍"},
+        {"id": "tc1", "from": "keisha", "chatter": true, "say": "random but did you eat today", "replies": [
+          {"say": "a gas station croissant", "feel": 0.05, "then": "that's not a croissant that's a dare"},
+          {"say": "nerves", "feel": 0.05, "go": "scared"},
+          {"say": "save me something", "feel": 0.06, "then": "there's half a pudding with your name on it"},
+          {"say": "did YOU", "feel": 0.1, "then": "...no. ok we're both getting tacos after"},
+          {"say": "yes MOTHER", "feel": 0.0, "then": "your mother is right here and she wants the real answer"}
+        ]},
+        {"id": "tc2", "from": "mom", "chatter": true, "say": "Do you remember what your sister said when YOU had yours?", "replies": [
+          {"say": "\"is it over\"", "feel": 0.1, "then": "And you said NO and threw the remote"},
+          {"say": "she sang to me", "feel": 0.2, "go": "hand"},
+          {"say": "I remember the drugs", "feel": 0.02, "then": "TASHA"},
+          {"say": "not while I'm driving", "feel": 0.05, "then": "You are right. Later. Eyes up"},
+          {"say": "she was late too", "feel": 0.05, "then": "She was. And you forgave her in one minute"}
+        ]},
+        {"id": "tc3", "from": "dre", "chatter": true, "say": "is it weird if I hold the baby first", "replies": [
+          {"say": "YES. it's my turn first", "feel": 0.03, "then": "I'll arm wrestle you"},
+          {"say": "ask her mama", "feel": 0.05, "then": "she said wash my hands. twice"},
+          {"say": "wash your hands", "feel": 0.06, "then": "why does everyone say that to me"},
+          {"say": "you earned it Dre", "feel": 0.12, "then": "don't make me cry by the vending machine"},
+          {"say": "you're gonna drop her", "feel": -0.05, "then": "I have NEVER dropped a baby. or a phone"}
+        ]},
+        {"id": "tc4", "from": "keisha", "chatter": true, "say": "be honest. is your car making the noise", "replies": [
+          {"say": "what noise", "feel": 0.03, "then": "THE noise. the whale noise"},
+          {"say": "it's fine it's FINE", "feel": 0.02, "then": "that's what you said about the last one"},
+          {"say": "it sings. that's its thing", "feel": 0.06, "then": "play it for the baby then"},
+          {"say": "the radio covers it", "feel": 0.05, "then": "mechanics hate this one trick"},
+          {"say": "don't jinx me Keisha", "feel": 0.02, "then": "knocking on wood. it's plastic. sorry"}
+        ]}
+      ],
+      "talks": [
+        {"id": "howlong", "from": "keisha", "say": "she wants a NUMBER tee. a real one", "replies": [
+          {"say": "{eta}. real number", "feel": 0.2, "promise": "arrive", "then": "ok I'm writing it on the whiteboard. IN PEN"},
+          {"say": "it was moving and it stopped", "feel": 0.05, "then": "I'll tell her the road is being rude"},
+          {"say": "tell her I'm at the door", "feel": -0.05, "promise": "near", "value": 1.0, "then": "she just looked at the door"},
+          {"say": "less than a movie", "feel": 0.08, "then": "she said what KIND of movie"},
+          {"say": "I don't know. truly", "feel": 0.12, "then": "ok. thank you for not lying to her"}
+        ]},
+        {"id": "flamingo", "from": "keisha", "say": "UPDATE the flamingo nurse has a SECOND flamingo", "replies": [
+          {"say": "are they friends", "feel": 0.1, "then": "she says they're divorced"},
+          {"say": "WHERE is it", "feel": 0.08, "then": "other arm. they face away from each other"},
+          {"say": "I need to meet her", "feel": 0.1, "then": "she's on til midnight so MOVE"},
+          {"say": "keisha focus", "feel": 0.02, "then": "I am FOCUSED. I'm multitasking"},
+          {"say": "how is my sister tho", "feel": 0.12, "go": "scared"}
+        ]},
+        {"id": "seven", "from": "keisha", "say": "ten is baby. seven is ALMOST ALMOST", "replies": [
+          {"say": "so there's time", "feel": 0.05, "then": "there's SOME time. don't get comfortable"},
+          {"say": "ok ok ok ok", "feel": 0.05, "then": "breathe. one of us has to"},
+          {"say": "what happens at eight", "feel": 0.05, "then": "more yelling"},
+          {"say": "tell her to wait at nine", "feel": 0.1, "then": "I told her. she made a sound"},
+          {"say": "why do you know this", "feel": 0.05, "then": "there's a poster. it's a BAD poster"}
+        ]},
+        {"id": "scared", "from": "keisha", "say": "she's scared tee. she won't say it but she keeps looking at the door", "replies": [
+          {"say": "tell her I was scared for mine", "feel": 0.25, "then": "I told her. she's crying the good way"},
+          {"say": "put me on speaker", "feel": 0.2, "then": "ok say it when I call. be ready"},
+          {"say": "she's the strong one", "feel": 0.15, "then": "that's what she says about YOU"},
+          {"say": "hold her hand for me", "feel": 0.2, "then": "already. I can't feel my fingers"},
+          {"say": "don't tell me that I'm driving", "feel": -0.08, "then": "ok. ok sorry. eyes up"}
+        ]},
+        {"id": "named", "from": "keisha", "say": "options so far. Keisha. Keisha Marie. Big Keisha", "replies": [
+          {"say": "how about Tasha", "feel": 0.1, "then": "she said there can only be one and she meant it nicely"},
+          {"say": "Big Keisha has range", "feel": 0.12, "then": "THANK you"},
+          {"say": "what does the dad say", "feel": 0.08, "then": "he says whatever she says. smart man"},
+          {"say": "not until I'm there", "feel": 0.08, "go": "howlong"},
+          {"say": "that poor baby", "feel": -0.02, "then": "rude. accurate but rude"}
+        ]},
+        {"id": "slowdown", "from": "mom", "say": "I am looking at your dot. Your dot is FAST.", "replies": [
+          {"say": "that's just the map mom", "feel": -0.05, "promise": "slow", "value": 3.0, "then": "The map does not lie to me. PEOPLE lie to me"},
+          {"say": "slowing down right now", "feel": 0.18, "promise": "slow", "value": 4.0, "then": "Thank you. See? The dot is nicer already"},
+          {"say": "she's having the baby MOM", "feel": 0.02, "then": "And she will still have it if you go the limit"},
+          {"say": "you're watching a DOT?", "feel": 0.02, "then": "I have watched that dot since you were sixteen"},
+          {"say": "love you. bye", "feel": 0.12, "then": "Love you. Slow."}
+        ]},
+        {"id": "hand", "from": "mom", "say": "When you came I was alone in that room. She is not going to be.", "replies": [
+          {"say": "mom.", "feel": 0.2, "then": "I know. Drive."},
+          {"say": "I didn't know that", "feel": 0.22, "then": "Now you know. Come sit with us"},
+          {"say": "where was daddy", "feel": 0.08, "then": "In traffic, Tasha. He was in TRAFFIC."},
+          {"say": "I'm not missing it", "feel": 0.2, "then": "No you're not"},
+          {"say": "are you crying", "feel": 0.1, "then": "It is the AIR in here"}
+        ]},
+        {"id": "ice", "from": "dre", "say": "your mom says ice is for later. what is later. nobody tells me anything", "replies": [
+          {"say": "later is when I get there", "feel": 0.05, "then": "then get here. bring ice"},
+          {"say": "just sit down Dre", "feel": 0.02, "then": "I been sitting 6 hours. I have a shape now"},
+          {"say": "it's for the cooler", "feel": 0.05, "then": "who brought a cooler to a birth. respect"},
+          {"say": "ask the nurse", "feel": 0.05, "then": "she has flamingos on her. I'm intimidated"},
+          {"say": "there's no ice. there never was", "feel": 0.06, "then": "deep. ok"}
+        ]},
+        {"id": "dreking", "from": "dre", "say": "you know I hold the RECORD in this waiting room", "replies": [
+          {"say": "against who", "feel": 0.05, "then": "a kid named Tyler. he's nine. he cried"},
+          {"say": "I'll take it when I get there", "feel": 0.06, "then": "come get it niece"},
+          {"say": "are you ok over there", "feel": 0.1, "then": "I'm nervous. the game helps. don't tell your mother"},
+          {"say": "teach the baby", "feel": 0.12, "then": "first thing she's gonna learn. after eating"},
+          {"say": "proud of you", "feel": 0.05, "then": "finally. somebody"}
+        ]}
       ],
       "endings": [
-        { "with": "keisha", "when": "intime", "feel": "good", "say": "You held your sister's hand. She nearly broke it." },
-        { "with": "keisha", "when": "intime", "feel": "bad", "say": "You made it. Nobody had told her you were coming." },
-        { "with": "keisha", "when": "late", "feel": "good", "say": "\"She waited as long as she could.\" The baby is wearing the hat." },
-        { "with": "keisha", "feel": "lied", "say": "The baby has a nickname already. It's \"Twenty Minutes\"." },
-        { "with": "keisha", "when": "late", "feel": "bad", "say": "The baby is named Keisha." },
-        { "with": "mom", "when": "intime", "feel": "good", "say": "Mom hugged you before she yelled at you." },
-        { "with": "mom", "when": "intime", "feel": "bad", "say": "Mom didn't yell. She just held out her hand for the phone." },
-        { "with": "mom", "when": "late", "feel": "good", "say": "\"You drove slow,\" Mom said. \"Good.\"" },
-        { "with": "mom", "feel": "lied", "say": "Mom had a list of every time you lied. With maps." },
-        { "with": "mom", "when": "late", "feel": "bad", "say": "Mom was asleep in the chair with her phone in her hand, open to you." }
+        {"with": "keisha", "when": "intime", "feel": "good", "say": "You held your sister's hand. She nearly broke it."},
+        {"with": "keisha", "when": "intime", "feel": "bad", "say": "You made it. Nobody had told her you were coming."},
+        {"with": "keisha", "when": "late", "feel": "good", "say": "\"She waited as long as she could.\" The baby is wearing the hat."},
+        {"with": "keisha", "feel": "lied", "say": "The baby has a nickname already. It's \"Twenty Minutes\"."},
+        {"with": "keisha", "when": "late", "feel": "bad", "say": "The baby is named Keisha."},
+        {"with": "mom", "when": "intime", "feel": "good", "say": "Mom hugged you before she yelled at you."},
+        {"with": "mom", "when": "intime", "feel": "bad", "say": "Mom didn't yell. She just held out her hand for the phone."},
+        {"with": "mom", "when": "late", "feel": "good", "say": "\"You drove slow,\" Mom said. \"Good.\""},
+        {"with": "mom", "feel": "lied", "say": "Mom had a list of every time you lied. With maps."},
+        {"with": "mom", "when": "late", "feel": "bad", "say": "Mom was asleep in the chair with her phone in her hand, open to you."}
       ]
     },
     {
       "driver": "nico", "typing": 1.1, "tickets": 0,
       "contacts": [
-        { "id": "javi", "name": "JAVI", "who": "Friend, already at the table", "group": "crew", "feel": 0.2, "weight": 2, "easy": true,
-          "worried": ["bro"], "ignored": ["he read it lol"], "kept": ["damn. on time. are you sick"], "broke": ["\"{said}\" bro"], "caught": ["\"{said}\" lol sure"], "enough": ["ordering without you"], "sam": ["who's sam"], "gossip": ["{who} says you ghosted"] },
-        { "id": "dani", "name": "DANI", "who": "His sister", "group": "crew", "feel": 0.1, "weight": 3,
-          "worried": ["Nico. call me when you stop"], "ignored": ["you always read it and say nothing when it's a yes"], "kept": ["Thank you. Really."], "broke": ["\"{said}\". I vouched for you, Nico."], "caught": ["\"{said}\"? I can hear the engine from here"], "enough": ["Don't call me from jail."], "texting": ["PHONE. DOWN."],
-          "dial": [ { "say": "You're driving. On a suspended license. And you called me.", "replies": [ { "say": "I'm doing the limit. I swear.", "promise": "slow", "value": 5, "feel": 0.15 }, { "say": "Missed your voice.", "feel": -0.05 } ] }, { "say": "Mom's lighting a candle for you. The big one." } ] },
-        { "id": "unknown", "name": "954 555 0148", "who": "Nobody in his contacts", "feel": 0, "weight": 1.2, "unknown": true, "easy": true,
-          "ignored": ["scared? ok"], "worried": ["tint shop. i know you see this"], "enough": ["heard you were fast. heard wrong"], "kept": ["see you there"], "broke": ["you said you'd be there"], "sam": ["put the driver on"], "curt": ["short answer. i like it"] }
+        {"id": "javi", "name": "JAVI", "who": "Friend, already at the table", "group": "crew", "feel": 0.2, "weight": 2, "easy": true, "worried": ["bro"], "ignored": ["he read it lol"], "kept": ["damn. on time. are you sick"], "broke": ["\"{said}\" bro"], "caught": ["\"{said}\" lol sure"], "enough": ["ordering without you"], "sam": ["who's sam"], "gossip": ["{who} says you ghosted"]},
+        {"id": "dani", "name": "DANI", "who": "His sister", "group": "crew", "feel": 0.1, "weight": 3, "worried": ["Nico. call me when you stop"], "ignored": ["you always read it and say nothing when it's a yes"], "kept": ["Thank you. Really."], "broke": ["\"{said}\". I vouched for you, Nico."], "caught": ["\"{said}\"? I can hear the engine from here"], "enough": ["Don't call me from jail."], "texting": ["PHONE. DOWN."], "dial": [
+          {"say": "You're driving. On a suspended license. And you called me.", "replies": [{"say": "I'm doing the limit. I swear.", "promise": "slow", "value": 5, "feel": 0.15}, {"say": "Missed your voice.", "feel": -0.05}]},
+          {"say": "Mom's lighting a candle for you. The big one."}
+        ]},
+        {"id": "unknown", "name": "954 555 0148", "who": "Nobody in his contacts", "feel": 0, "weight": 1.2, "unknown": true, "easy": true, "ignored": ["scared? ok"], "worried": ["tint shop. i know you see this"], "enough": ["heard you were fast. heard wrong"], "kept": ["see you there"], "broke": ["you said you'd be there"], "sam": ["put the driver on"], "curt": ["short answer. i like it"]}
       ],
-      "rivals": [ {"who": "javi", "best": 27, "beaten": "delete it. nobody has to know"}, {"who": "dani", "best": 12, "beaten": "At least you're parked. Good score."} ],
+      "rivals": [
+        {"who": "javi", "best": 27, "beaten": "delete it. nobody has to know"},
+        {"who": "dani", "best": 12, "beaten": "At least you're parked. Good score."}
+      ],
       "openers": [
-        {"to": "javi", "say": "I'm in a 400 horsepower chair", "back": "does it recline", "replies": [{"say": "yes", "feel": 0.05}, {"say": "it does nothing. NOTHING is moving", "feel": 0.05, "then": "poetic"}]},
-        {"to": "javi", "say": "who's there tonight", "back": "me, your sister's friend, a guy who says he knows you", "replies": [{"say": "what guy", "feel": 0.02, "then": "drives something loud. says you owe him a race"}, {"say": "which friend", "feel": 0.04, "then": "the one who doesn't like you"}]},
-        {"to": "dani", "say": "for the record I'm going zero miles an hour", "back": "Screenshot it. I want to frame that.", "replies": [{"say": "sending it to my judge", "feel": 0.1, "then": "Send it to MOM"}, {"say": "proud of me?", "feel": 0.1, "then": "A little. Don't ruin it"}]},
-        {"to": "dani", "say": "do you think I can keep the license", "back": "I think you want to. That's new.", "replies": [{"say": "yeah", "feel": 0.1}, {"say": "don't make it weird", "feel": 0.05, "then": "Too late. Drive like Mom's in the back"}]}
+        {"to": "javi", "say": "I'm in a 400 horsepower chair", "back": "does it recline", "replies": [
+          {"say": "yes", "feel": 0.05},
+          {"say": "it does nothing. NOTHING is moving", "feel": 0.05, "then": "poetic"},
+          {"say": "I'm paying for this gas", "feel": 0.04, "then": "you're paying to sit. like a movie. a bad one"},
+          {"say": "a guy next to me is shaving", "feel": 0.05, "then": "respect. ask him how he keeps the line"},
+          {"say": "save me bread", "feel": 0.05, "go": "plate"}
+        ]},
+        {"to": "javi", "say": "who's there tonight", "back": "me, your sister's friend, a guy who says he knows you", "replies": [
+          {"say": "what guy", "feel": 0.02, "then": "drives something loud. says you owe him a race"},
+          {"say": "which friend", "feel": 0.04, "then": "the one who doesn't like you"},
+          {"say": "is he outside or inside", "feel": 0.04, "then": "outside. looking at your parking spot"},
+          {"say": "tell him I sold it", "feel": 0.06, "go": "behind2"},
+          {"say": "who invited him", "feel": 0.03, "then": "he invited HIM"}
+        ]},
+        {"to": "dani", "say": "for the record I'm going zero miles an hour", "back": "Screenshot it. I want to frame that.", "replies": [
+          {"say": "sending it to my judge", "feel": 0.1, "then": "Send it to MOM"},
+          {"say": "proud of me?", "feel": 0.1, "then": "A little. Don't ruin it"},
+          {"say": "this is my personal best", "feel": 0.08, "go": "promise"},
+          {"say": "I got passed by a duck", "feel": 0.1, "then": "I needed that today. thank you"},
+          {"say": "boring is good right", "feel": 0.12, "then": "Boring is GREAT. Boring is my favorite brother"}
+        ]},
+        {"to": "dani", "say": "do you think I can keep the license", "back": "I think you want to. That's new.", "replies": [
+          {"say": "yeah", "feel": 0.1},
+          {"say": "don't make it weird", "feel": 0.05, "then": "Too late. Drive like Mom's in the back"},
+          {"say": "yes. scared to say it", "feel": 0.18, "go": "whatthen"},
+          {"say": "ask me in three months", "feel": 0.03, "then": "I will. I put it in my calendar"},
+          {"say": "what if I'm bad at slow", "feel": 0.1, "go": "car"}
+        ]}
       ],
       "messages": [
-        {"id": "njam", "from": "javi", "on": "jam", "delay": 6, "say": "bro the bread is gone. where are you", "replies": [{"say": "parked on 95. with everybody", "feel": 0.05, "then": "rip"}, {"say": "order more bread", "feel": 0.05}, {"say": "k", "feel": 0.05}]},
-        { "id": "n1", "from": "javi", "minute": 1.5, "say": "you coming or not", "replies": [ { "say": "yea", "feel": 0.1 }, { "say": "k", "feel": 0 }, { "say": "{eta} min. order me a beer", "wrong": "{eta} min. order me a deer", "promise": "arrive", "feel": 0.15 } ] },
-        { "id": "n2", "from": "unknown", "minute": 4.5, "say": "you still got the V8? somebody here says it's all noise", "replies": [ { "say": "who is this", "feel": 0, "then": "somebody behind you soon enough" }, { "say": "tell them to come look", "feel": 0.3 }, { "say": "wrong number", "feel": -0.4 } ] },
-        { "id": "n3", "from": "dani", "minute": 9, "say": "Tell me you're not racing tonight.", "replies": [ { "say": "just dinner. doing the limit", "wrong": "just dinner. doing the limbo", "promise": "slow", "value": 6, "feel": 0.2 }, { "say": "define racing", "feel": -0.2 }, { "say": "no", "feel": 0.05 } ] },
-        { "id": "n4", "from": "unknown", "minute": 13, "needs": "n2:any,!n2:3", "call": true, "voicemail": "Hollywood to Griffin. Tonight. Or don't, and I'll tell everybody why.",
-          "lines": [
-            { "say": "Hollywood to Griffin Road. Four miles. Loser buys the winner's tint.", "replies": [ { "say": "I own the tint shop.", "feel": 0.2 }, { "say": "I'm driving to dinner, man.", "feel": -0.3 } ] },
-            { "say": "Then it's cheap for you. In or out?", "replies": [ { "say": "Out. My sister would know.", "feel": -0.5 }, { "say": "I'll be the one you can't see.", "feel": 0.4 } ] },
-            { "say": "Drive careful." }
-          ] },
-        { "id": "n5", "from": "dani", "minute": 18, "say": "Three months, Nico. That's all. Then you get the license back.", "replies": [ { "say": "I know. I'm being good", "promise": "slow", "value": 5, "feel": 0.25 }, { "say": "k", "feel": -0.1 } ] },
-        { "id": "n6", "from": "javi", "on": "late", "say": "food's here. you're not", "replies": [ { "say": "eat", "feel": 0 }, { "say": "touch my plate and die", "wrong": "touch my plate and dye", "feel": 0.15 } ] },
-        { "id": "n7", "from": "dani", "on": "crash", "delay": 35, "say": "Javi says you stopped answering. What happened?", "replies": [ { "say": "nothing. scratch", "feel": -0.1 }, { "say": "bumped somebody. I'm ok. I'm sorry", "feel": 0.2 } ] }
+        {"id": "njam", "from": "javi", "on": "jam", "delay": 6, "say": "bro the bread is gone. where are you", "replies": [
+          {"say": "parked on 95. with everybody", "feel": 0.05, "then": "rip"},
+          {"say": "order more bread", "feel": 0.05},
+          {"say": "k", "feel": 0.05},
+          {"say": "is the good waiter there", "feel": 0.05, "go": "waiter"},
+          {"say": "start without me", "feel": 0.02, "go": "plate"}
+        ]},
+        {"id": "n1", "from": "javi", "minute": 1.5, "say": "you coming or not", "replies": [
+          {"say": "yea", "feel": 0.1, "go": "plate"},
+          {"say": "k", "feel": 0},
+          {"say": "{eta} min. order me a beer", "wrong": "{eta} min. order me a deer", "promise": "arrive", "feel": 0.15},
+          {"say": "who's asking", "feel": 0.05, "go": "whoelse"},
+          {"say": "depends who's there", "feel": 0.03, "go": "whoelse"}
+        ]},
+        {"id": "n2", "from": "unknown", "minute": 4.5, "say": "you still got the V8? somebody here says it's all noise", "replies": [
+          {"say": "who is this", "feel": 0, "then": "somebody behind you soon enough"},
+          {"say": "tell them to come look", "feel": 0.3, "go": "behind"},
+          {"say": "wrong number", "feel": -0.4},
+          {"say": "it's ALL engine", "feel": 0.2, "go": "behind"},
+          {"say": "I got a dinner tonight", "feel": -0.25, "then": "dinner. cute. enjoy the bread"}
+        ]},
+        {"id": "n3", "from": "dani", "minute": 9, "say": "Tell me you're not racing tonight.", "replies": [
+          {"say": "just dinner. doing the limit", "wrong": "just dinner. doing the limbo", "promise": "slow", "value": 6, "feel": 0.2},
+          {"say": "define racing", "feel": -0.2, "go": "promise"},
+          {"say": "no", "feel": 0.05},
+          {"say": "who said racing", "feel": -0.08, "go": "heard"},
+          {"say": "did Mom ask you to ask", "feel": 0.02, "go": "mom"}
+        ]},
+        {"id": "n4", "from": "unknown", "minute": 13, "needs": "n2:any,!n2:3", "call": true, "voicemail": "Hollywood to Griffin. Tonight. Or don't, and I'll tell everybody why.", "lines": [
+          {"say": "Hollywood to Griffin Road. Four miles. Loser buys the winner's tint.", "replies": [{"say": "I own the tint shop.", "feel": 0.2}, {"say": "I'm driving to dinner, man.", "feel": -0.3}]},
+          {"say": "Then it's cheap for you. In or out?", "replies": [{"say": "Out. My sister would know.", "feel": -0.5}, {"say": "I'll be the one you can't see.", "feel": 0.4}]},
+          {"say": "Drive careful."}
+        ]},
+        {"id": "n5", "from": "dani", "minute": 18, "say": "Three months, Nico. That's all. Then you get the license back.", "replies": [
+          {"say": "I know. I'm being good", "promise": "slow", "value": 5, "feel": 0.25, "go": "whatthen"},
+          {"say": "k", "feel": -0.1},
+          {"say": "three months is forever", "feel": 0.05, "go": "whatthen"},
+          {"say": "why do you care so much", "feel": 0.02, "go": "car"},
+          {"say": "I miss third gear", "feel": 0.03, "then": "Third gear doesn't miss you. The judge does"}
+        ]},
+        {"id": "n6", "from": "javi", "on": "late", "say": "food's here. you're not", "replies": [
+          {"say": "eat", "feel": 0, "go": "waiter"},
+          {"say": "touch my plate and die", "wrong": "touch my plate and dye", "feel": 0.15},
+          {"say": "box mine up", "feel": 0.05, "then": "it's already in a box. my stomach"},
+          {"say": "{eta} min. guard it", "feel": 0.12, "promise": "arrive", "then": "I'll guard it from the others. not from me"},
+          {"say": "is Dani mad", "feel": 0.05, "go": "heard"}
+        ]},
+        {"id": "n7", "from": "dani", "on": "crash", "delay": 35, "say": "Javi says you stopped answering. What happened?", "replies": [
+          {"say": "nothing. scratch", "feel": -0.1, "go": "heard"},
+          {"say": "bumped somebody. I'm ok. I'm sorry", "feel": 0.2},
+          {"say": "I'm ok. car's not", "feel": 0.12, "go": "car"},
+          {"say": "don't tell Mom", "feel": 0.02, "go": "mom"},
+          {"say": "it wasn't my fault", "feel": -0.05, "then": "It's never. Are you HURT is what I asked"}
+        ]},
+        {"id": "nc1", "from": "javi", "chatter": true, "say": "if you had to eat one thing forever go", "replies": [
+          {"say": "bread from there", "feel": 0.05, "then": "they should put you on the sign"},
+          {"say": "Mom's rice", "feel": 0.1, "go": "mom2"},
+          {"say": "whatever you're NOT eating", "feel": 0.04, "then": "so vegetables"},
+          {"say": "gas station taquitos", "feel": 0.02, "then": "and that's why we don't share food"},
+          {"say": "I'm driving Javi", "feel": 0.02, "then": "forever fries. locked in for you"}
+        ]},
+        {"id": "nc2", "from": "dani", "chatter": true, "say": "The judge's office sent your paper to MY house.", "replies": [
+          {"say": "what does it say", "feel": 0.08, "then": "That you're doing well. I read it twice"},
+          {"say": "I moved, that's why", "feel": 0.02, "then": "You moved to my couch, Nico"},
+          {"say": "throw it out", "feel": -0.12, "then": "It's the good kind of paper. I put it on the fridge"},
+          {"say": "am I in trouble", "feel": 0.05, "go": "whatthen"},
+          {"say": "open it for me", "feel": 0.1, "then": "I did. Eleven weeks. No tickets. Look at you"}
+        ]},
+        {"id": "nc3", "from": "unknown", "chatter": true, "say": "your taillight's out", "replies": [
+          {"say": "no it isn't", "feel": 0.05, "then": "checked though. didn't you"},
+          {"say": "which one", "feel": 0.02, "then": "the one i'm looking at"},
+          {"say": "who IS this", "feel": 0.0, "then": "a fan. of taillights"},
+          {"say": "stop following me", "feel": -0.15, "then": "can't. we're all going the same way. one road"},
+          {"say": "keep looking at it", "feel": 0.2, "then": "that's the spirit. there he is"}
+        ]}
+      ],
+      "talks": [
+        {"id": "whoelse", "from": "javi", "say": "the usual. and tasha's cousin. she asked if you still drive like that", "replies": [
+          {"say": "like what", "feel": 0.03, "then": "don't make me do the hands"},
+          {"say": "tell her I drive like a dad now", "feel": 0.08, "then": "I told her. she said \"whose\""},
+          {"say": "what did you say", "feel": 0.04, "then": "I said you're reformed. was that a lie"},
+          {"say": "tell her I'm bringing dessert", "feel": 0.08, "then": "now you gotta bring dessert"},
+          {"say": "not tonight man", "feel": 0.0, "then": "copy. seating you by the wall"}
+        ]},
+        {"id": "plate", "from": "javi", "say": "ordering. you want the usual or you want to be a person", "replies": [
+          {"say": "the usual", "feel": 0.05, "then": "one plate of nothing green. got it"},
+          {"say": "surprise me", "feel": 0.05, "then": "you're getting the fish with the face"},
+          {"say": "whatever Dani's having", "feel": 0.08, "then": "she's having water and worry"},
+          {"say": "order two. I'm stressed", "feel": 0.05, "then": "two plates of nothing green"},
+          {"say": "I'll order when I sit", "feel": 0.03, "then": "with what table bro. people are circling"}
+        ]},
+        {"id": "waiter", "from": "javi", "say": "he said and I quote \"is the loud one coming\"", "replies": [
+          {"say": "tell him yes", "feel": 0.05, "then": "he moved the glasses"},
+          {"say": "I'm quiet now", "feel": 0.05, "then": "he laughed. he's still laughing"},
+          {"say": "tip him early", "feel": 0.08, "then": "already did. with your name on it"},
+          {"say": "who's the loud one", "feel": 0.04, "then": "bro"},
+          {"say": "I should apologize", "feel": 0.1, "then": "growth. he says you owe him a chair"}
+        ]},
+        {"id": "behind", "from": "unknown", "say": "so come find out. griffin road. midnight empty", "replies": [
+          {"say": "what do you drive", "feel": 0.12, "then": "something that doesn't talk this much"},
+          {"say": "I got three months left", "feel": -0.3, "then": "ah. a paper problem"},
+          {"say": "maybe", "feel": 0.1, "then": "maybe is a yes that's scared"},
+          {"say": "do I know you", "feel": 0.02, "then": "you passed me once. i didn't like it"},
+          {"say": "lose this number", "feel": -0.35, "then": "lost. see you out there anyway"}
+        ]},
+        {"id": "behind2", "from": "unknown", "say": "javi says you sold it. i can hear you from here", "replies": [
+          {"say": "that's a bus", "feel": 0.05, "then": "nice bus"},
+          {"say": "hear what", "feel": 0.03, "then": "four hundred horses standing still. sad sound"},
+          {"say": "where are you", "feel": 0.03, "then": "closer than your sister"},
+          {"say": "it's not for sale", "feel": 0.12, "then": "everything's for sale. bring the title"},
+          {"say": "leave Javi out of it", "feel": -0.1, "then": "relax. he had the bread. i had the bread"}
+        ]},
+        {"id": "promise", "from": "dani", "say": "Say it like you mean it. I'll know.", "replies": [
+          {"say": "I'm doing the limit. I swear", "feel": 0.2, "promise": "slow", "value": 5.0, "then": "Okay. I believed that one"},
+          {"say": "I'm doing the limit-ish", "feel": -0.02, "then": "Ish got you here, Nico"},
+          {"say": "the car is bored, I'm not", "feel": 0.12, "then": "Good. Let it be bored"},
+          {"say": "you sound like Mom", "feel": 0.0, "go": "mom"},
+          {"say": "I'm trying. it's hard", "feel": 0.25, "then": "That's the first true thing you've said all year"}
+        ]},
+        {"id": "heard", "from": "dani", "say": "People talk. They like talking to me about you.", "replies": [
+          {"say": "what do they say", "feel": 0.04, "then": "That you're good. That's the problem"},
+          {"say": "people should eat", "feel": 0.03, "then": "They are. Your chair is empty"},
+          {"say": "somebody called me out", "feel": 0.2, "then": "I know. Thank you for telling me. Now let it go"},
+          {"say": "ignore them", "feel": 0.0, "then": "I've been ignoring them since you were 17"},
+          {"say": "are you ashamed of me", "feel": 0.12, "then": "Never. Tired, sometimes. Never that"}
+        ]},
+        {"id": "mom", "from": "dani", "say": "Mom lit the big candle. The BIG one, Nico.", "replies": [
+          {"say": "the wedding one??", "feel": 0.08, "then": "THE WEDDING ONE"},
+          {"say": "blow it out I'm fine", "feel": 0.0, "then": "You blow it out. In person. Slowly"},
+          {"say": "tell her I'm at the limit", "feel": 0.12, "promise": "slow", "value": 4.0, "then": "She says the candle knows"},
+          {"say": "she worries too much", "feel": -0.02, "then": "She worries the exact right amount"},
+          {"say": "I'll call her tomorrow", "feel": 0.15, "then": "Call her tonight. From a chair. Not a car seat"}
+        ]},
+        {"id": "whatthen", "from": "dani", "say": "And after the three months? What do you want?", "replies": [
+          {"say": "to drive and not look back", "feel": 0.15, "then": "Then drive like nobody's behind you"},
+          {"say": "same thing, but legal", "feel": 0.05, "then": "There's a track in Homestead. I looked it up"},
+          {"say": "I don't know", "feel": 0.1, "then": "That's okay. You have three months"},
+          {"say": "a boring car", "feel": 0.05, "then": "Liar. But thank you"},
+          {"say": "to quit scaring you", "feel": 0.28, "then": "...Okay. Now I need a minute. Drive"}
+        ]},
+        {"id": "car", "from": "dani", "say": "You know Dad picked that car. Not you.", "replies": [
+          {"say": "I know", "feel": 0.15, "then": "I know you know"},
+          {"say": "he'd hate me selling it", "feel": 0.08, "then": "He'd hate visiting you in jail more"},
+          {"say": "it still smells like him", "feel": 0.25, "then": "Coffee and WD whatever. I know. I sit in it too"},
+          {"say": "he drove it slow", "feel": 0.18, "then": "Every Sunday. Forty miles an hour. Everyone hated him"},
+          {"say": "don't do that", "feel": -0.12, "then": "Okay. Sorry. Too much. Eyes up"}
+        ]},
+        {"id": "mom2", "from": "javi", "say": "your mom's rice changed my life. does she adopt", "replies": [
+          {"say": "she has a waiting list", "feel": 0.06, "then": "I'll wait"},
+          {"say": "you'd have to be nice", "feel": 0.04, "then": "then I'm out"},
+          {"say": "she likes you more than me", "feel": 0.06, "then": "she told me that. at easter"},
+          {"say": "ask Dani", "feel": 0.04, "then": "I asked Dani a lot of things. she says no"},
+          {"say": "bring your own bowl", "feel": 0.05, "then": "I HAVE one. it lives at her house"}
+        ]}
       ],
       "endings": [
-        { "with": "dani", "when": "intime", "feel": "good", "say": "Dani checked the hood. Barely warm. She didn't say anything. She smiled." },
-        { "with": "dani", "when": "late", "feel": "good", "say": "Late, legal, and Dani saved you a chair." },
-        { "with": "dani", "feel": "lied", "say": "\"The limit,\" said Dani. The engine was still ticking." },
-        { "with": "dani", "when": "", "feel": "bad", "say": "Dani felt the hood, looked at you, and went back inside." },
-        { "with": "unknown", "when": "", "feel": "good", "say": "One new message. \"Next time, then.\"" },
-        { "with": "unknown", "when": "", "feel": "bad", "say": "Somebody is telling people you're scared. You're eating dinner." },
-        { "with": "javi", "when": "intime", "feel": "good", "say": "\"He's EARLY,\" said Javi, to everyone in the restaurant." },
-        { "with": "javi", "when": "late", "feel": "good", "say": "Javi ate your plate. He says he was worried." },
-        { "with": "javi", "when": "", "feel": "bad", "say": "They'd ordered, eaten and paid. Your share was still on the table." }
+        {"with": "dani", "when": "intime", "feel": "good", "say": "Dani checked the hood. Barely warm. She didn't say anything. She smiled."},
+        {"with": "dani", "when": "late", "feel": "good", "say": "Late, legal, and Dani saved you a chair."},
+        {"with": "dani", "feel": "lied", "say": "\"The limit,\" said Dani. The engine was still ticking."},
+        {"with": "dani", "when": "", "feel": "bad", "say": "Dani felt the hood, looked at you, and went back inside."},
+        {"with": "unknown", "when": "", "feel": "good", "say": "One new message. \"Next time, then.\""},
+        {"with": "unknown", "when": "", "feel": "bad", "say": "Somebody is telling people you're scared. You're eating dinner."},
+        {"with": "javi", "when": "intime", "feel": "good", "say": "\"He's EARLY,\" said Javi, to everyone in the restaurant."},
+        {"with": "javi", "when": "late", "feel": "good", "say": "Javi ate your plate. He says he was worried."},
+        {"with": "javi", "when": "", "feel": "bad", "say": "They'd ordered, eaten and paid. Your share was still on the table."}
       ]
     },
     {
       "driver": "walt", "typing": 0.45, "tickets": 0,
       "contacts": [
-        { "id": "june", "name": "JUNE HALLORAN", "who": "The woman he is having dinner with", "feel": 0.3, "weight": 3, "easy": true,
-          "worried": ["Walter, I hope the traffic is not too awful. June"], "ignored": ["I see that you have read this. I am new at this also. June"], "kept": ["You are a man of your word. June"], "broke": ["You did say \"{said}\". June"], "caught": ["I may be old, Walter, but \"{said}\"? June"], "enough": ["I will put the roast away. Drive carefully. June"], "texting": ["Please do not write while you are driving. June"], "sam": ["How nice that you have company. June"], "curt": ["Is that an abbreviation? June"],
-          "dial": [
-            { "say": "Hello? Walter? Is something the matter?", "replies": [ { "say": "Not a thing. I thought I'd call. I'm slow at the letters.", "feel": 0.35 }, { "say": "I'm on the highway. I'll be there at dinnertime.", "promise": "arrive", "feel": 0.25 } ] },
-            { "say": "Well, I'm glad you did. Do you eat onions?", "replies": [ { "say": "I eat whatever you're making.", "feel": 0.25 }, { "say": "I carried mail past your house nine years. I know about the onions.", "feel": 0.45 } ] },
-            { "say": "Oh, Walter. Drive safely." }
-          ] }
+        {"id": "june", "name": "JUNE HALLORAN", "who": "The woman he is having dinner with", "feel": 0.3, "weight": 3, "easy": true, "worried": ["Walter, I hope the traffic is not too awful. June"], "ignored": ["I see that you have read this. I am new at this also. June"], "kept": ["You are a man of your word. June"], "broke": ["You did say \"{said}\". June"], "caught": ["I may be old, Walter, but \"{said}\"? June"], "enough": ["I will put the roast away. Drive carefully. June"], "texting": ["Please do not write while you are driving. June"], "sam": ["How nice that you have company. June"], "curt": ["Is that an abbreviation? June"], "dial": [
+          {"say": "Hello? Walter? Is something the matter?", "replies": [{"say": "Not a thing. I thought I'd call. I'm slow at the letters.", "feel": 0.35}, {"say": "I'm on the highway. I'll be there at dinnertime.", "promise": "arrive", "feel": 0.25}]},
+          {"say": "Well, I'm glad you did. Do you eat onions?", "replies": [{"say": "I eat whatever you're making.", "feel": 0.25}, {"say": "I carried mail past your house nine years. I know about the onions.", "feel": 0.45}]},
+          {"say": "Oh, Walter. Drive safely."}
+        ]}
       ],
-      "rivals": [ {"who": "june", "best": 44, "beaten": "Dear Walter, you have beaten me. I shall have to practice. June"} ],
+      "rivals": [
+        {"who": "june", "best": 44, "beaten": "Dear Walter, you have beaten me. I shall have to practice. June"}
+      ],
       "openers": [
-        {"to": "june", "say": "Dear June, we are standing still. Walt", "back": "Then look out the window for me and tell me one thing you see. June", "replies": [{"say": "A man eating a sandwich on his hood", "feel": 0.14, "then": "Good for him. June"}, {"say": "A very fine sunset", "feel": 0.14, "then": "I am looking at the same one. June"}]},
-        {"to": "june", "say": "Do you play games on this thing? Walt", "back": "I am 44 at the traffic one. My grandson is furious. June", "replies": [{"say": "I will try it. Walt", "feel": 0.1}, {"say": "What is the traffic one. Walt", "feel": 0.08, "then": "You are the traffic, Walter. June"}]}
+        {"to": "june", "say": "Dear June, we are standing still. Walt", "back": "Then look out the window for me and tell me one thing you see. June", "replies": [
+          {"say": "A man eating a sandwich on his hood", "feel": 0.14, "then": "Good for him. June"},
+          {"say": "A very fine sunset", "feel": 0.14, "then": "I am looking at the same one. June"},
+          {"say": "The back of a mattress truck. Walt", "feel": 0.1, "then": "Then you may rest if you need to. June"},
+          {"say": "A dog in a car, very happy. Walt", "feel": 0.16, "go": "dog"},
+          {"say": "I am looking at the clock. Walt", "feel": 0.08, "then": "Do not look at that. It only goes one way. June"}
+        ]},
+        {"to": "june", "say": "Do you play games on this thing? Walt", "back": "I am 44 at the traffic one. My grandson is furious. June", "replies": [
+          {"say": "I will try it. Walt", "feel": 0.1},
+          {"say": "What is the traffic one. Walt", "feel": 0.08, "then": "You are the traffic, Walter. June"},
+          {"say": "My granddaughter does. Walt", "feel": 0.08, "go": "family"},
+          {"say": "I play checkers. Walt", "feel": 0.12, "then": "I have a board. I will not go easy on you. June"},
+          {"say": "44 sounds like a lot. Walt", "feel": 0.08, "then": "It is, Walter. It is a great many cars. June"}
+        ]}
       ],
       "messages": [
-        {"id": "wjam", "from": "june", "on": "jam", "delay": 6, "say": "The radio says the highway has stopped. Take your time. The roast doesn't mind. June", "replies": [{"say": "Thank you June. All stopped here. Walt", "feel": 0.12}, {"say": "OK", "feel": 0.05}]},
-        { "id": "w1", "from": "june", "minute": 7, "say": "Dear Walter, the roast goes in at five. There is no hurry at all. Yours, June", "replies": [ { "say": "Thank you June. Walt", "wrong": "Thank you June. Wilt", "feel": 0.25 }, { "say": "OK", "feel": -0.08 } ] },
-        { "id": "w2", "from": "june", "left": 5, "say": "I have put the porch light on. It is the yellow house. June", "replies": [ { "say": "I know the house", "feel": 0.35 }, { "say": "OK", "feel": -0.08 } ] }
+        {"id": "wjam", "from": "june", "on": "jam", "delay": 6, "say": "The radio says the highway has stopped. Take your time. The roast doesn't mind. June", "replies": [
+          {"say": "Thank you June. All stopped here. Walt", "feel": 0.12},
+          {"say": "OK", "feel": 0.05},
+          {"say": "Is the oven on low, June? Walt", "feel": 0.15, "go": "oven"},
+          {"say": "I have a good book on tape. Walt", "feel": 0.12, "go": "book"},
+          {"say": "Traffic is not my fault. Walt", "feel": 0.02, "then": "Nobody said that it was, Walter. June"}
+        ]},
+        {"id": "w1", "from": "june", "minute": 7, "say": "Dear Walter, the roast goes in at five. There is no hurry at all. Yours, June", "replies": [
+          {"say": "Thank you June. Walt", "wrong": "Thank you June. Wilt", "feel": 0.25, "go": "onions"},
+          {"say": "OK", "feel": -0.08},
+          {"say": "May I bring something? Walt", "feel": 0.2, "go": "bring"},
+          {"say": "I will be there at {due}. Walt", "feel": 0.2, "promise": "arrive", "then": "Then I shall listen for the car. June"},
+          {"say": "Which roast. Walt", "feel": 0.1, "go": "onions"}
+        ]},
+        {"id": "w2", "from": "june", "left": 5, "say": "I have put the porch light on. It is the yellow house. June", "replies": [
+          {"say": "I know the house", "feel": 0.35, "go": "route"},
+          {"say": "OK", "feel": -0.08},
+          {"say": "Leave it on, please. Walt", "feel": 0.25, "then": "It is staying on until you are under it. June"},
+          {"say": "Yellow since 1988, I believe", "feel": 0.35, "go": "route"},
+          {"say": "I may be a little nervous. Walt", "feel": 0.4, "then": "So am I. I have changed my shoes twice. June"}
+        ]}
+      ],
+      "talks": [
+        {"id": "onions", "from": "june", "say": "I have put onions in it. I hope that is all right. June", "replies": [
+          {"say": "I like onions very much. Walt", "feel": 0.2, "then": "Oh good. I put in all of them. June"},
+          {"say": "I remember your onions. Walt", "feel": 0.4, "go": "route"},
+          {"say": "A few is plenty. Walt", "feel": 0.02, "then": "Then you may eat around them. June"},
+          {"say": "They make me cry. Walt", "feel": 0.08, "then": "Then we shall both have an excuse. June"},
+          {"say": "Whatever you make. Walt", "feel": 0.15, "then": "That is a very safe answer, Walter. June"}
+        ]},
+        {"id": "oven", "from": "june", "say": "On low, with the lid. Do you know, I have not cooked for two in some time. June", "replies": [
+          {"say": "Nor have I eaten for two. Walt", "feel": 0.2, "then": "I believe that we will manage it. June"},
+          {"say": "I am honored. Walt", "feel": 0.25, "then": "Oh, it is only a roast. But thank you. June"},
+          {"say": "How long is some time. Walt", "feel": 0.12, "then": "Six years in March. You carried the cards. June"},
+          {"say": "Four minutes a pound. Walt", "feel": 0.0, "then": "It is twenty, Walter. Please do not cook. June"},
+          {"say": "I have the good jacket on. Walt", "feel": 0.25, "then": "And I have the good plates out. June"}
+        ]},
+        {"id": "bring", "from": "june", "say": "Only yourself. Though the lemons at the market are very nice just now. June", "replies": [
+          {"say": "Lemons it is. Walt", "feel": 0.2, "then": "I was hinting. You are quick. June"},
+          {"say": "I have flowers in the car. Walt", "feel": 0.35, "then": "Oh. Well. I shall find the vase. June"},
+          {"say": "Myself it is. Walt", "feel": 0.12, "then": "That is what I hoped for. June"},
+          {"say": "I do not know the market. Walt", "feel": 0.02, "then": "Then never mind the lemons. June"},
+          {"say": "I have a bottle of something. Walt", "feel": 0.12, "then": "So have I. Dear me. June"}
+        ]},
+        {"id": "route", "from": "june", "say": "You walked past this gate for nine years and never once came in. June", "replies": [
+          {"say": "It was against regulations. Walt", "feel": 0.25, "then": "You are retired now, Walter. June"},
+          {"say": "You had the dog. Walt", "feel": 0.18, "go": "dog"},
+          {"say": "I wanted to. Walt", "feel": 0.45, "then": "I know. I used to be at the window at ten past eleven. June"},
+          {"say": "I had two hundred houses. Walt", "feel": 0.05, "then": "And I had one mailman. June"},
+          {"say": "I am coming in tonight. Walt", "feel": 0.4, "then": "The gate sticks. Lift it a little. June"}
+        ]},
+        {"id": "dog", "from": "june", "say": "Biscuit always barked at you. I think now that he was only saying hello. June", "replies": [
+          {"say": "I kept a treat in my bag for him. Walt", "feel": 0.35, "then": "So THAT is why he got fat. June"},
+          {"say": "He bit me once. Walt", "feel": 0.1, "then": "I am sorry. He was sorry also. June"},
+          {"say": "He was a good dog. Walt", "feel": 0.3, "then": "He was. I will show you his picture. June"},
+          {"say": "I was afraid of him. Walt", "feel": 0.12, "then": "He weighed nine pounds, Walter. June"},
+          {"say": "What happened to him. Walt", "feel": 0.18, "then": "He got very old and very spoiled. It is a good way to go. June"}
+        ]},
+        {"id": "book", "from": "june", "say": "What is the book? I am between books. June", "replies": [
+          {"say": "A detective one. Walt", "feel": 0.1, "then": "Then you will tell me who did it. June"},
+          {"say": "About the sea. Walt", "feel": 0.12, "then": "I should like to hear the end of it. June"},
+          {"say": "A love story, I think. Walt", "feel": 0.3, "then": "You think? Walter. June"},
+          {"say": "My granddaughter chose it. Walt", "feel": 0.12, "go": "family"},
+          {"say": "I have lost the thread of it. Walt", "feel": 0.08, "then": "Begin it again. We are not in a hurry. June"}
+        ]},
+        {"id": "family", "from": "june", "say": "How old is she now? You used to show me the pictures. June", "replies": [
+          {"say": "Eleven, and very bossy. Walt", "feel": 0.2, "then": "Good. The world is short of those. June"},
+          {"say": "She taught me to do this. Walt", "feel": 0.25, "then": "Then please thank her from me. June"},
+          {"say": "She thinks I should wear a tie. Walt", "feel": 0.25, "then": "I am sure that she is right. June"},
+          {"say": "She says hello. Walt", "feel": 0.15, "then": "Hello to her. Tell her that you are on time. June"},
+          {"say": "She worries when I drive. Walt", "feel": 0.12, "then": "So do I. Eyes on the road, please. June"}
+        ]}
       ],
       "endings": [
-        { "with": "june", "when": "intime", "feel": "good", "say": "The porch light was on. She'd put out the good plates." },
-        { "with": "june", "when": "late", "feel": "good", "say": "The roast was dry. Neither of you mentioned it for two hours." },
-        { "with": "june", "feel": "lied", "say": "She had set the kitchen clock by you. She'd had to set it back." },
-        { "with": "june", "when": "", "feel": "bad", "say": "She'd turned the porch light off. She turned it back on when you knocked." }
+        {"with": "june", "when": "intime", "feel": "good", "say": "The porch light was on. She'd put out the good plates."},
+        {"with": "june", "when": "late", "feel": "good", "say": "The roast was dry. Neither of you mentioned it for two hours."},
+        {"with": "june", "feel": "lied", "say": "She had set the kitchen clock by you. She'd had to set it back."},
+        {"with": "june", "when": "", "feel": "bad", "say": "She'd turned the porch light off. She turned it back on when you knocked."}
       ]
     },
     {
       "driver": "carla", "typing": 1.1, "tickets": 0,
       "contacts": [
-        { "id": "office", "name": "OFFICE (BRENT)", "who": "Her associate, second year", "feel": 0, "weight": 1.5,
-          "worried": ["Ms. Whitfield? Just confirming you got this"], "ignored": ["OK I'll use my judgment", "I see you've read it. I'll... decide"], "kept": ["Thank you!! Filing now"], "broke": ["You said \"{said}\" so I waited"], "caught": ["Understood. (You said \"{said}\")"], "enough": ["I've decided to handle it. I hope that's OK"], "sam": ["Is this privileged? Who is Sam?"], "curt": ["Is \"k\" a yes?"],
-          "dial": [ { "say": "Ms. Whitfield! Oh, thank God.", "replies": [ { "say": "Brent. Handle it. I trust you.", "feel": 0.5 }, { "say": "What did you do?", "feel": -0.2 } ] }, { "say": "Yes. Okay. Yes. I'm handling it." } ] },
-        { "id": "client", "name": "G. FAIRBANKS", "who": "Client. Divorce number three", "feel": -0.1, "weight": 1.2,
-          "worried": ["Hello? I am paying for this silence"], "ignored": ["I can see you're reading these. At $600 an hour"], "kept": ["Finally."], "broke": ["You told me \"{said}\""], "caught": ["\"{said}\"? I hear a car horn"], "enough": ["I'll be calling another firm."], "sam": ["Who is Sam and what is Sam's hourly rate"], "curt": ["Am I being billed for that letter"] },
-        { "id": "jess", "name": "JESS", "who": "Dinner", "feel": 0.2, "weight": 2.5,
-          "worried": ["still coming?"], "ignored": ["busy, I get it"], "kept": ["you're ON TIME"], "broke": ["you said \"{said}\" 🙂"], "enough": ["we'll do it another time"], "curt": ["ok counselor"] }
+        {"id": "office", "name": "OFFICE (BRENT)", "who": "Her associate, second year", "feel": 0, "weight": 1.5, "worried": ["Ms. Whitfield? Just confirming you got this"], "ignored": ["OK I'll use my judgment", "I see you've read it. I'll... decide"], "kept": ["Thank you!! Filing now"], "broke": ["You said \"{said}\" so I waited"], "caught": ["Understood. (You said \"{said}\")"], "enough": ["I've decided to handle it. I hope that's OK"], "sam": ["Is this privileged? Who is Sam?"], "curt": ["Is \"k\" a yes?"], "dial": [
+          {"say": "Ms. Whitfield! Oh, thank God.", "replies": [{"say": "Brent. Handle it. I trust you.", "feel": 0.5}, {"say": "What did you do?", "feel": -0.2}]},
+          {"say": "Yes. Okay. Yes. I'm handling it."}
+        ]},
+        {"id": "client", "name": "G. FAIRBANKS", "who": "Client. Divorce number three", "feel": -0.1, "weight": 1.2, "worried": ["Hello? I am paying for this silence"], "ignored": ["I can see you're reading these. At $600 an hour"], "kept": ["Finally."], "broke": ["You told me \"{said}\""], "caught": ["\"{said}\"? I hear a car horn"], "enough": ["I'll be calling another firm."], "sam": ["Who is Sam and what is Sam's hourly rate"], "curt": ["Am I being billed for that letter"]},
+        {"id": "jess", "name": "JESS", "who": "Dinner", "feel": 0.2, "weight": 2.5, "worried": ["still coming?"], "ignored": ["busy, I get it"], "kept": ["you're ON TIME"], "broke": ["you said \"{said}\" 🙂"], "enough": ["we'll do it another time"], "curt": ["ok counselor"]}
       ],
-      "rivals": [ {"who": "jess", "best": 22, "beaten": "you're supposed to be DRIVING, counselor"}, {"who": "office", "best": 35, "beaten": "Ms. Whitfield, I'm so sorry, I didn't know you played. I'll stop at 35."} ],
+      "rivals": [
+        {"who": "jess", "best": 22, "beaten": "you're supposed to be DRIVING, counselor"},
+        {"who": "office", "best": 35, "beaten": "Ms. Whitfield, I'm so sorry, I didn't know you played. I'll stop at 35."}
+      ],
       "openers": [
-        {"to": "jess", "say": "I have nothing to do and no one to sue", "back": "write that on your card", "replies": [{"say": "What are you drinking", "feel": 0.08, "then": "waiting. it's called waiting. it has gin in it"}, {"say": "I left early, for the record", "feel": 0.08, "then": "noted for the record"}]},
-        {"to": "jess", "say": "Order for me", "back": "you'll complain", "replies": [{"say": "I will. Order anyway", "feel": 0.12, "then": "done. you're having the thing you hate less"}, {"say": "No complaints. In writing", "feel": 0.12}]},
-        {"to": "office", "say": "Brent. Go home", "back": "Is this a test?", "replies": [{"say": "No. Go home", "feel": 0.15, "then": "Thank you!! Going!! Unless you need anything"}, {"say": "Yes. You're failing", "feel": 0.02, "then": "I'm still here if that's good"}]}
+        {"to": "jess", "say": "I have nothing to do and no one to sue", "back": "write that on your card", "replies": [
+          {"say": "What are you drinking", "feel": 0.08, "then": "waiting. it's called waiting. it has gin in it"},
+          {"say": "I left early, for the record", "feel": 0.08, "then": "noted for the record"},
+          {"say": "I could sue the bridge", "feel": 0.06, "then": "on what grounds. it's a bridge"},
+          {"say": "Talk to me, then", "feel": 0.15, "go": "table"},
+          {"say": "This is what calm people do?", "feel": 0.1, "go": "offclock"}
+        ]},
+        {"to": "jess", "say": "Order for me", "back": "you'll complain", "replies": [
+          {"say": "I will. Order anyway", "feel": 0.12, "then": "done. you're having the thing you hate less"},
+          {"say": "No complaints. In writing", "feel": 0.12},
+          {"say": "Nothing with a foam", "feel": 0.06, "then": "there goes page two of the menu"},
+          {"say": "You know me too well", "feel": 0.15, "go": "offclock"},
+          {"say": "What are you having", "feel": 0.1, "then": "the last nice table in this place"}
+        ]},
+        {"to": "office", "say": "Brent. Go home", "back": "Is this a test?", "replies": [
+          {"say": "No. Go home", "feel": 0.15, "then": "Thank you!! Going!! Unless you need anything"},
+          {"say": "Yes. You're failing", "feel": 0.02, "then": "I'm still here if that's good"},
+          {"say": "Are you still in a tie", "feel": 0.05, "then": "I have a spare tie. For the tie"},
+          {"say": "What are you working on", "feel": 0.05, "go": "brave"},
+          {"say": "It's an order, counselor", "feel": 0.2, "then": "You called me counselor. I'm printing this"}
+        ]}
       ],
       "messages": [
-        {"id": "cjam", "from": "jess", "on": "jam", "delay": 6, "say": "the map shows a very long red line and I think you're in it", "replies": [{"say": "I am the red line. {eta} minutes", "feel": 0.1, "then": "I'll keep the table, red line"}, {"say": "I'm billing the state for this", "feel": 0.1, "then": "what's your rate for standing still"}, {"say": "yes", "feel": 0.05}]},
-        { "id": "a1", "from": "client", "minute": 2, "call": true, "voicemail": "It's Gerald. He's in the house. He's taking the boat. Call me.",
-          "lines": [
-            { "say": "He is IN the house, Carla. He is TAKING. The BOAT.", "replies": [ { "say": "Gerald, the boat is in the agreement. He gets the boat.", "feel": -0.2 }, { "say": "Take a picture and go inside.", "feel": 0.15 }, { "say": "I'm hanging up now, Gerald.", "feel": -0.35 } ] },
-            { "say": "I want it stopped TONIGHT. That's what I pay you for.", "replies": [ { "say": "You pay me so I can say no. No.", "feel": -0.2 }, { "say": "Brent will call you in ten minutes.", "feel": 0.2 } ] },
-            { "say": "He's got the flag off it. He's got my FLAG." }
-          ] },
-        { "id": "a2", "from": "office", "minute": 6, "say": "Mr. Fairbanks has called 4 times. He says it's an emergency. Is it an emergency?", "replies": [ { "say": "It is a boat", "wrong": "It is a goat", "feel": 0.2, "then": "Understood. It's a boat" }, { "say": "Handle it", "feel": 0.1 }, { "say": "no", "feel": 0 } ] },
-        { "id": "a3", "from": "jess", "minute": 10, "say": "are you working in the car", "replies": [ { "say": "I am off the clock", "wrong": "I am off the dock", "feel": 0.25 }, { "say": "two more minutes", "feel": -0.15 }, { "say": "{eta} minutes away", "promise": "arrive", "feel": 0.2 } ] },
-        { "id": "a4", "from": "client", "minute": 15, "say": "HE HAS DRIVEN AWAY WITH THE BOAT", "replies": [ { "say": "Good for him", "feel": -0.5 }, { "say": "Monday, Gerald", "wrong": "Mundane, Gerald", "feel": 0 } ] },
-        { "id": "a5", "from": "office", "minute": 20, "say": "I told him Monday. He yelled. I said Monday again. Was that right?", "replies": [ { "say": "That was perfect", "wrong": "That was purple", "feel": 0.5, "then": "Oh! Thank you. Have a good dinner" }, { "say": "yes", "feel": 0.1 } ] },
-        { "id": "a6", "from": "jess", "on": "late", "say": "should I start without you", "replies": [ { "say": "Don't you dare. {eta} minutes", "promise": "arrive", "feel": 0.15 }, { "say": "yes", "feel": -0.1 } ] }
+        {"id": "cjam", "from": "jess", "on": "jam", "delay": 6, "say": "the map shows a very long red line and I think you're in it", "replies": [
+          {"say": "I am the red line. {eta} minutes", "feel": 0.1, "then": "I'll keep the table, red line", "go": "table"},
+          {"say": "I'm billing the state for this", "feel": 0.1, "then": "what's your rate for standing still"},
+          {"say": "yes", "feel": 0.05},
+          {"say": "I'm drafting a complaint to the sky", "feel": 0.12, "go": "offclock"},
+          {"say": "Is anyone at the bar flirting with you", "feel": 0.08, "go": "table"}
+        ]},
+        {"id": "a1", "from": "client", "minute": 2, "call": true, "voicemail": "It's Gerald. He's in the house. He's taking the boat. Call me.", "lines": [
+          {"say": "He is IN the house, Carla. He is TAKING. The BOAT.", "replies": [{"say": "Gerald, the boat is in the agreement. He gets the boat.", "feel": -0.2}, {"say": "Take a picture and go inside.", "feel": 0.15}, {"say": "I'm hanging up now, Gerald.", "feel": -0.35}]},
+          {"say": "I want it stopped TONIGHT. That's what I pay you for.", "replies": [{"say": "You pay me so I can say no. No.", "feel": -0.2}, {"say": "Brent will call you in ten minutes.", "feel": 0.2}]},
+          {"say": "He's got the flag off it. He's got my FLAG."}
+        ]},
+        {"id": "a2", "from": "office", "minute": 6, "say": "Mr. Fairbanks has called 4 times. He says it's an emergency. Is it an emergency?", "replies": [
+          {"say": "It is a boat", "wrong": "It is a goat", "feel": 0.2, "then": "Understood. It's a boat"},
+          {"say": "Handle it", "feel": 0.1, "go": "brave"},
+          {"say": "no", "feel": 0},
+          {"say": "Is anyone bleeding? Then no", "feel": 0.08, "go": "brave"},
+          {"say": "Tell him I said \"file it\"", "feel": 0.05, "go": "boat"}
+        ]},
+        {"id": "a3", "from": "jess", "minute": 10, "say": "are you working in the car", "replies": [
+          {"say": "I am off the clock", "wrong": "I am off the dock", "feel": 0.25},
+          {"say": "two more minutes", "feel": -0.15, "go": "offclock"},
+          {"say": "{eta} minutes away", "promise": "arrive", "feel": 0.2},
+          {"say": "Define working", "feel": 0.05, "go": "offclock"},
+          {"say": "Tell me something not legal", "feel": 0.18, "go": "table"}
+        ]},
+        {"id": "a4", "from": "client", "minute": 15, "say": "HE HAS DRIVEN AWAY WITH THE BOAT", "replies": [
+          {"say": "Good for him", "feel": -0.5, "go": "flag"},
+          {"say": "Monday, Gerald", "wrong": "Mundane, Gerald", "feel": 0, "go": "flag"},
+          {"say": "Is he at least wearing a life vest", "feel": 0.02, "go": "flag"},
+          {"say": "Do not follow him, Gerald", "feel": 0.12, "then": "I am ALREADY following him"},
+          {"say": "Breathe. You have three houses", "feel": 0.05, "then": "TWO. He is IN the third one"}
+        ]},
+        {"id": "a5", "from": "office", "minute": 20, "say": "I told him Monday. He yelled. I said Monday again. Was that right?", "replies": [
+          {"say": "That was perfect", "wrong": "That was purple", "feel": 0.5, "then": "Oh! Thank you. Have a good dinner", "go": "brave"},
+          {"say": "yes", "feel": 0.1},
+          {"say": "I'd have said Tuesday", "feel": 0.08, "then": "Should I call him back and say Tuesday"},
+          {"say": "How do you feel", "feel": 0.35, "go": "brave"},
+          {"say": "Never say it twice", "feel": -0.2, "then": "Understood. Once. Got it. Sorry"}
+        ]},
+        {"id": "a6", "from": "jess", "on": "late", "say": "should I start without you", "replies": [
+          {"say": "Don't you dare. {eta} minutes", "promise": "arrive", "feel": 0.15, "go": "table"},
+          {"say": "yes", "feel": -0.1},
+          {"say": "Start with the bread", "feel": 0.08, "go": "table"},
+          {"say": "Work ran over", "feel": -0.22, "then": "it always does, counselor"},
+          {"say": "I'm sorry, Jess. I mean it", "feel": 0.18, "then": "ok. that one counted"}
+        ]},
+        {"id": "cc1", "from": "jess", "chatter": true, "say": "what did you want to be before all this", "replies": [
+          {"say": "A marine biologist", "feel": 0.12, "then": "and now you fight over boats. poetic"},
+          {"say": "Taller", "feel": 0.08, "then": "objection sustained"},
+          {"say": "This, actually", "feel": 0.06, "go": "offclock"},
+          {"say": "Someone who leaves at five", "feel": 0.18, "then": "tonight you did"},
+          {"say": "Not in traffic", "feel": 0.05, "then": "dream big"}
+        ]},
+        {"id": "cc2", "from": "client", "chatter": true, "say": "Hypothetically. If a man were to swim out to a boat.", "replies": [
+          {"say": "No", "feel": 0.02, "then": "You don't know what I was going to ask"},
+          {"say": "Hypothetically he'd be arrested", "feel": 0.05, "then": "Hypothetically he can't swim that far"},
+          {"say": "Hypothetically, whose boat", "feel": 0.03, "go": "flag"},
+          {"say": "I'm not reading this", "feel": -0.1, "go": "hourly"},
+          {"say": "Go home, Gerald", "feel": 0.12, "then": "He's IN it, Carla"}
+        ]},
+        {"id": "cc3", "from": "office", "chatter": true, "say": "I found a comma that might save the Delgado case. Is that a real thing?", "replies": [
+          {"say": "It's the only real thing", "feel": 0.35, "then": "I KNEW it"},
+          {"say": "Show me Monday", "feel": 0.08, "then": "I'll frame it"},
+          {"say": "Go home, Brent", "feel": 0.12, "then": "One more comma"},
+          {"say": "You found it? Good", "feel": 0.3, "go": "brave"},
+          {"say": "Commas don't win cases", "feel": -0.15, "then": "Oh. OK. I'll put it back"}
+        ]},
+        {"id": "cc4", "from": "client", "chatter": true, "say": "Do you have any idea what I pay you?", "replies": [
+          {"say": "To the cent", "feel": 0.02, "go": "hourly"},
+          {"say": "Not enough", "feel": -0.08, "then": "HA. ...No"},
+          {"say": "Enough for good advice. Sleep", "feel": 0.15, "then": "I slept Tuesday"},
+          {"say": "Do you want it in boats", "feel": 0.05, "go": "flag"},
+          {"say": "I know. I send the bills", "feel": 0.0, "then": "They arrive very quickly"}
+        ]}
+      ],
+      "talks": [
+        {"id": "table", "from": "jess", "say": "they moved me to the small table. it's romantic. or it's a punishment", "replies": [
+          {"say": "Romantic. Obviously", "feel": 0.18, "then": "noted. it wobbles"},
+          {"say": "I'll fix it with a napkin", "feel": 0.12, "then": "your best legal work"},
+          {"say": "{eta} minutes. Hold the line", "feel": 0.12, "promise": "arrive", "then": "holding. I've got a breadstick and I'm not afraid"},
+          {"say": "Ask for the manager", "feel": -0.02, "then": "no. tonight you're not a lawyer"},
+          {"say": "Is there a window", "feel": 0.06, "then": "there's a painting of a window"}
+        ]},
+        {"id": "offclock", "from": "jess", "say": "quick test. how many tabs do you have open in your head right now", "replies": [
+          {"say": "One. You", "feel": 0.3, "then": "...ok that worked. damn"},
+          {"say": "Eleven", "feel": 0.05, "then": "down from forty. I'm proud"},
+          {"say": "Objection, relevance", "feel": 0.1, "then": "overruled"},
+          {"say": "Does Gerald count", "feel": 0.02, "then": "Gerald is a virus"},
+          {"say": "I'm closing them", "feel": 0.18, "then": "I'll wait. close the boat one first"}
+        ]},
+        {"id": "brave", "from": "office", "say": "Can I ask you something? Were you ever scared of clients?", "replies": [
+          {"say": "Every day for two years", "feel": 0.4, "then": "That... helps. More than you know"},
+          {"say": "Still am. Don't tell anyone", "feel": 0.35, "then": "It's privileged"},
+          {"say": "No", "feel": -0.12, "then": "Right. Of course. Me neither"},
+          {"say": "They can smell it, Brent", "feel": 0.05, "then": "Oh no"},
+          {"say": "Scared people prepare", "feel": 0.3, "then": "I'm going to put that on my monitor"}
+        ]},
+        {"id": "boat", "from": "office", "say": "He would like to file it. He'd like to file it TONIGHT. And he's outside the office.", "replies": [
+          {"say": "Which office", "feel": 0.02, "then": "Ours. He's waving"},
+          {"say": "Turn the lights off", "feel": 0.08, "then": "They're off. I'm texting from under the desk"},
+          {"say": "Let him in. Offer him water", "feel": 0.25, "then": "He took the water. He's crying a little"},
+          {"say": "Lock the door, go home", "feel": 0.1, "then": "Leaving by the kitchen. I feel like a spy"},
+          {"say": "Put him on speaker, then hang up", "feel": 0.0, "then": "Is that... ethical? OK. Done. It felt good"}
+        ]},
+        {"id": "flag", "from": "client", "say": "It's my FLAG, Carla. It's from the regatta. The '09 regatta.", "replies": [
+          {"say": "Did you win", "feel": 0.15, "then": "THIRD. We came third. It was glorious"},
+          {"say": "I'll get your flag back", "feel": 0.2, "then": "That is the first thing you've said that I'd pay for"},
+          {"say": "It's a flag, Gerald", "feel": -0.2, "then": "It is NOT \"a flag\""},
+          {"say": "Put it in the letter", "feel": 0.05, "then": "Page ONE"},
+          {"say": "What do you miss, really", "feel": 0.25, "then": "...The boat was hers too. Never mind. Monday"}
+        ]},
+        {"id": "hourly", "from": "client", "say": "Am I being charged for you reading this?", "replies": [
+          {"say": "In six minute slices", "feel": -0.05, "then": "I'm going to write shorter"},
+          {"say": "This one's free", "feel": 0.2, "then": "...Thank you. Nobody says that"},
+          {"say": "Only if it's about the boat", "feel": 0.03, "then": "It is always about the boat"},
+          {"say": "Yes", "feel": -0.1, "then": "Then read SLOWLY"},
+          {"say": "Go eat something, Gerald", "feel": 0.12, "then": "I had soup"}
+        ]}
       ],
       "endings": [
-        { "with": "jess", "when": "intime", "feel": "good", "say": "Your phone rang twice at dinner. You didn't look. Jess noticed." },
-        { "with": "jess", "when": "late", "feel": "good", "say": "Late, and you put the phone in the glove box. Jess poured you a big one." },
-        { "with": "jess", "feel": "lied", "say": "\"Objection,\" said Jess, handing you a cold plate. \"You said a time.\"" },
-        { "with": "jess", "when": "", "feel": "bad", "say": "Jess had set your place and then un-set it." },
-        { "with": "client", "when": "", "feel": "bad", "say": "Gerald has hired someone else. You ordered dessert." },
-        { "with": "client", "when": "", "feel": "good", "say": "Gerald sent a photo of an empty dock, and a thank-you." },
-        { "with": "office", "when": "", "feel": "good", "say": "Brent has never sounded so tall." },
-        { "with": "office", "when": "", "feel": "bad", "say": "Brent used his judgment. There are now two lawsuits." }
+        {"with": "jess", "when": "intime", "feel": "good", "say": "Your phone rang twice at dinner. You didn't look. Jess noticed."},
+        {"with": "jess", "when": "late", "feel": "good", "say": "Late, and you put the phone in the glove box. Jess poured you a big one."},
+        {"with": "jess", "feel": "lied", "say": "\"Objection,\" said Jess, handing you a cold plate. \"You said a time.\""},
+        {"with": "jess", "when": "", "feel": "bad", "say": "Jess had set your place and then un-set it."},
+        {"with": "client", "when": "", "feel": "bad", "say": "Gerald has hired someone else. You ordered dessert."},
+        {"with": "client", "when": "", "feel": "good", "say": "Gerald sent a photo of an empty dock, and a thank-you."},
+        {"with": "office", "when": "", "feel": "good", "say": "Brent has never sounded so tall."},
+        {"with": "office", "when": "", "feel": "bad", "say": "Brent used his judgment. There are now two lawsuits."}
       ]
     },
     {
       "driver": "eddie", "typing": 0.9, "tickets": 0,
       "contacts": [
-        { "id": "marcus", "name": "MARCUS", "who": "From the kitchen. He did the inviting", "feel": 0.2, "weight": 3,
-          "worried": ["you good man?", "no pressure if you changed your mind"], "ignored": ["it's cool. just let me know"], "kept": ["my man"], "broke": ["you said \"{said}\". it's cool"], "caught": ["you don't gotta do that. \"{said}\". just say where you are"], "enough": ["another time then"], "texting": ["bro don't text and drive, not with your luck"], "sam": ["who's sam. you bring somebody? there's food"], "curt": ["you alright?"],
-          "dial": [ { "say": "Eddie! You lost?", "replies": [ { "say": "Not yet. I got a pie.", "feel": 0.35 }, { "say": "Is it still okay if I come?", "feel": 0.25 } ] }, { "say": "Man. My mom already put your name on a plate. Come eat." } ] },
-        { "id": "broward", "name": "954 555 0121", "who": "An unknown Broward number", "feel": 0, "weight": 0, "unknown": true, "noCalls": true }
+        {"id": "marcus", "name": "MARCUS", "who": "From the kitchen. He did the inviting", "feel": 0.2, "weight": 3, "worried": ["you good man?", "no pressure if you changed your mind"], "ignored": ["it's cool. just let me know"], "kept": ["my man"], "broke": ["you said \"{said}\". it's cool"], "caught": ["you don't gotta do that. \"{said}\". just say where you are"], "enough": ["another time then"], "texting": ["bro don't text and drive, not with your luck"], "sam": ["who's sam. you bring somebody? there's food"], "curt": ["you alright?"], "dial": [
+          {"say": "Eddie! You lost?", "replies": [{"say": "Not yet. I got a pie.", "feel": 0.35}, {"say": "Is it still okay if I come?", "feel": 0.25}]},
+          {"say": "Man. My mom already put your name on a plate. Come eat."}
+        ]},
+        {"id": "broward", "name": "954 555 0121", "who": "An unknown Broward number", "feel": 0, "weight": 0, "unknown": true, "noCalls": true}
       ],
-      "rivals": [ {"who": "marcus", "best": 19, "beaten": "chef AND gamer. mom says bring the phone in"} ],
+      "rivals": [
+        {"who": "marcus", "best": 19, "beaten": "chef AND gamer. mom says bring the phone in"}
+      ],
       "openers": [
-        {"to": "marcus", "say": "What do I call your mom", "back": "she'll tell you. don't fight it", "replies": [{"say": "I'd never", "feel": 0.08}, {"say": "What if she asks where I've been", "feel": 0.08, "then": "then you say you're here now"}]},
-        {"to": "marcus", "say": "I haven't been to a dinner in a while", "back": "it's just chairs and rice bro", "replies": [{"say": "Good. I know chairs", "feel": 0.12, "then": "lol. see you soon"}, {"say": "Thank you for asking me", "feel": 0.14, "then": "thank you for the pie"}]}
+        {"to": "marcus", "say": "What do I call your mom", "back": "she'll tell you. don't fight it", "replies": [
+          {"say": "I'd never", "feel": 0.08},
+          {"say": "What if she asks where I've been", "feel": 0.08, "then": "then you say you're here now"},
+          {"say": "Does she hug people", "feel": 0.08, "then": "she doesn't ask first"},
+          {"say": "Is she scary", "feel": 0.05, "go": "mom"},
+          {"say": "Ma'am. I'll go with ma'am", "feel": 0.1, "then": "she's gonna LOVE ma'am"}
+        ]},
+        {"to": "marcus", "say": "I haven't been to a dinner in a while", "back": "it's just chairs and rice bro", "replies": [
+          {"say": "Good. I know chairs", "feel": 0.12, "then": "lol. see you soon"},
+          {"say": "Thank you for asking me", "feel": 0.14, "then": "thank you for the pie"},
+          {"say": "What if I say something dumb", "feel": 0.12, "then": "my cousin's gonna be there. you'll be fine"},
+          {"say": "I forgot how it goes", "feel": 0.1, "go": "chair"},
+          {"say": "I used to be good at it", "feel": 0.12, "go": "talk"}
+        ]}
       ],
       "messages": [
-        {"id": "ejam", "from": "marcus", "on": "jam", "delay": 6, "say": "95 is a mess, it's on the news. you in that?", "replies": [{"say": "Right in the middle of it. Pie's fine", "feel": 0.12, "then": "PROTECT THE PIE"}, {"say": "Yeah. I'm sorry", "feel": 0.05, "then": "man stop. you didn't build the road"}]},
-        { "id": "e1", "from": "marcus", "minute": 2.5, "say": "you still coming? mom's asking", "replies": [ { "say": "Yes. I got a pie", "wrong": "Yes. I got a tie", "feel": 0.3, "then": "HE GOT A PIE. ok she loves you already" }, { "say": "be there in {eta}", "promise": "arrive", "feel": 0.2 }, { "say": "if that's ok", "feel": 0.05, "then": "bro. I invited you" } ] },
-        { "id": "e2", "from": "broward", "minute": 7, "call": true, "voicemail": "This is the clerk's office in Broward County for Edward Bascombe. There is an open warrant for a missed court date in March. You can clear it by coming in with a lawyer, before you're stopped. The number is on your caller ID.",
-          "lines": [
-            { "say": "This is the clerk's office in Broward County. Is this Edward Bascombe?", "replies": [ { "say": "...Who's asking?", "feel": 0 }, { "say": "Yes. What did I do?", "feel": 0 } ] },
-            { "say": "You missed a court date in March, sir. There's an open warrant. If an officer stops you tonight, you'll be arrested.", "replies": [ { "say": "Nobody told me there was a date.", "feel": 0 }, { "say": "How do I fix it?", "feel": 0 } ] },
-            { "say": "Come in with a lawyer, on your own, before you're stopped. People do it every day. Drive carefully, Mr. Bascombe." }
-          ] },
-        { "id": "e3", "from": "marcus", "minute": 12, "say": "random question. do you eat fish", "replies": [ { "say": "I eat everything", "wrong": "I meet everything", "feel": 0.2 }, { "say": "yes thank you", "feel": 0.2 } ] },
-        { "id": "e4", "from": "marcus", "minute": 18, "say": "just so you know nobody here is gonna ask about it. unless you want to talk about it", "replies": [ { "say": "Thank you. For real", "feel": 0.4 }, { "say": "ok", "feel": 0.05 } ] },
-        { "id": "e5", "from": "marcus", "on": "late", "say": "we're waiting on you. not mad", "replies": [ { "say": "{eta} minutes. please don't wait", "promise": "arrive", "feel": 0.15 }, { "say": "sorry sorry sorry", "feel": 0.05 } ] },
-        { "id": "e6", "from": "marcus", "on": "crash", "delay": 45, "say": "you good? you went quiet", "replies": [ { "say": "somebody hit me. of course they did", "feel": 0.15, "then": "of COURSE they did. you ok?" }, { "say": "I'm fine", "feel": 0 } ] }
+        {"id": "ejam", "from": "marcus", "on": "jam", "delay": 6, "say": "95 is a mess, it's on the news. you in that?", "replies": [
+          {"say": "Right in the middle of it. Pie's fine", "feel": 0.12, "then": "PROTECT THE PIE", "go": "pie"},
+          {"say": "Yeah. I'm sorry", "feel": 0.05, "then": "man stop. you didn't build the road"},
+          {"say": "Somebody's playing trumpet", "feel": 0.1, "then": "on 95?? live your life"},
+          {"say": "It's always me, huh", "feel": 0.0, "go": "luck"},
+          {"say": "Start without me", "feel": 0.02, "go": "chair"}
+        ]},
+        {"id": "e1", "from": "marcus", "minute": 2.5, "say": "you still coming? mom's asking", "replies": [
+          {"say": "Yes. I got a pie", "wrong": "Yes. I got a tie", "feel": 0.3, "then": "HE GOT A PIE. ok she loves you already"},
+          {"say": "be there in {eta}", "promise": "arrive", "feel": 0.2, "go": "chair"},
+          {"say": "if that's ok", "feel": 0.05, "then": "bro. I invited you"},
+          {"say": "I'm nervous", "feel": 0.15, "go": "luck"},
+          {"say": "What do I wear", "feel": 0.08, "go": "wear"}
+        ]},
+        {"id": "e2", "from": "broward", "minute": 7, "call": true, "voicemail": "This is the clerk's office in Broward County for Edward Bascombe. There is an open warrant for a missed court date in March. You can clear it by coming in with a lawyer, before you're stopped. The number is on your caller ID.", "lines": [
+          {"say": "This is the clerk's office in Broward County. Is this Edward Bascombe?", "replies": [{"say": "...Who's asking?", "feel": 0}, {"say": "Yes. What did I do?", "feel": 0}]},
+          {"say": "You missed a court date in March, sir. There's an open warrant. If an officer stops you tonight, you'll be arrested.", "replies": [{"say": "Nobody told me there was a date.", "feel": 0}, {"say": "How do I fix it?", "feel": 0}]},
+          {"say": "Come in with a lawyer, on your own, before you're stopped. People do it every day. Drive carefully, Mr. Bascombe."}
+        ]},
+        {"id": "e3", "from": "marcus", "minute": 12, "say": "random question. do you eat fish", "replies": [
+          {"say": "I eat everything", "wrong": "I meet everything", "feel": 0.2, "go": "mom"},
+          {"say": "yes thank you", "feel": 0.2},
+          {"say": "is that a trick question", "feel": 0.08, "go": "mom"},
+          {"say": "I'm allergic to nothing", "feel": 0.1, "then": "write that down. no wait I'm writing it down"},
+          {"say": "I can bring my own", "feel": -0.05, "then": "bro. no. NO. she'd cry"}
+        ]},
+        {"id": "e4", "from": "marcus", "minute": 18, "say": "just so you know nobody here is gonna ask about it. unless you want to talk about it", "replies": [
+          {"say": "Thank you. For real", "feel": 0.4, "go": "talk"},
+          {"say": "ok", "feel": 0.05},
+          {"say": "Did you tell them", "feel": 0.0, "go": "talk"},
+          {"say": "I might want to", "feel": 0.25, "go": "talk"},
+          {"say": "Ask about what", "feel": -0.05, "then": "ok. ok. forget I said it. there's rice"}
+        ]},
+        {"id": "e5", "from": "marcus", "on": "late", "say": "we're waiting on you. not mad", "replies": [
+          {"say": "{eta} minutes. please don't wait", "promise": "arrive", "feel": 0.15, "go": "chair"},
+          {"say": "sorry sorry sorry", "feel": 0.05},
+          {"say": "I could just go home", "feel": -0.1, "then": "could. but there's a chair and it's mad at you"},
+          {"say": "Is your mom mad", "feel": 0.05, "go": "mom"},
+          {"say": "Eat. I'll do the dishes", "feel": 0.18, "then": "she heard that. you're family now"}
+        ]},
+        {"id": "e6", "from": "marcus", "on": "crash", "delay": 45, "say": "you good? you went quiet", "replies": [
+          {"say": "somebody hit me. of course they did", "feel": 0.15, "then": "of COURSE they did. you ok?", "go": "luck"},
+          {"say": "I'm fine", "feel": 0},
+          {"say": "Pie's ok. I checked it first", "feel": 0.15, "go": "pie"},
+          {"say": "I'm shaking a little", "feel": 0.12, "then": "pull over if you gotta. food's not going anywhere"},
+          {"say": "don't worry about me", "feel": -0.05, "then": "too late man"}
+        ]},
+        {"id": "ec1", "from": "marcus", "chatter": true, "say": "dave says hi. he says the fryer says hi", "replies": [
+          {"say": "Tell the fryer I'm sorry", "feel": 0.1, "then": "it forgives you. the ceiling doesn't"},
+          {"say": "Hi Dave", "feel": 0.05, "then": "he said \"HI EDDIE\" out loud, alone"},
+          {"say": "Is my apron still up", "feel": 0.15, "then": "on the hook. nobody touches it"},
+          {"say": "I don't miss that fryer", "feel": 0.04, "then": "it misses you"},
+          {"say": "Are they hiring", "feel": 0.2, "then": "...lemme talk to somebody monday. for real"}
+        ]},
+        {"id": "ec2", "from": "marcus", "chatter": true, "say": "what's the first thing you wanna do when things get normal", "replies": [
+          {"say": "This, I think", "feel": 0.25, "then": "dang. ok. pass the tissues"},
+          {"say": "Fix the bumper", "feel": 0.08, "then": "I know a guy. he's bad but he's cheap"},
+          {"say": "Get a dog", "feel": 0.12, "then": "a dog with your luck. a LUCKY dog. do it"},
+          {"say": "What's normal", "feel": 0.05, "go": "luck"},
+          {"say": "Sleep", "feel": 0.05, "then": "I respect it"}
+        ]},
+        {"id": "ec3", "from": "marcus", "chatter": true, "say": "my niece wants to know if you're the guy from the story", "replies": [
+          {"say": "Which story", "feel": 0.05, "then": "the one with the mop and the raccoon"},
+          {"say": "Depends on the ending", "feel": 0.1, "then": "you won. the raccoon retired"},
+          {"say": "I'm a legend?", "feel": 0.12, "then": "to a six year old. so yes"},
+          {"say": "Not me", "feel": -0.03, "then": "ok I'll tell her it was a different raccoon"},
+          {"say": "Tell her I'm bringing pie", "feel": 0.15, "go": "pie"}
+        ]}
+      ],
+      "talks": [
+        {"id": "mom", "from": "marcus", "say": "she made three kinds because she doesn't know you yet", "replies": [
+          {"say": "Three??", "feel": 0.1, "then": "four now. she saw your text"},
+          {"say": "I'll eat all of them", "feel": 0.18, "then": "that's the right answer. that's the only answer"},
+          {"say": "She didn't have to", "feel": 0.08, "then": "nobody HAS to man. that's the point"},
+          {"say": "Tell her thank you", "feel": 0.2, "then": "she says tell her yourself with your mouth full"},
+          {"say": "What does she like", "feel": 0.15, "go": "pie"}
+        ]},
+        {"id": "pie", "from": "marcus", "say": "what kind of pie. there's a debate", "replies": [
+          {"say": "Key lime", "feel": 0.12, "then": "half the table just stood up"},
+          {"say": "Apple. Is apple ok", "feel": 0.1, "then": "apple is ALWAYS ok"},
+          {"say": "I made it myself", "feel": 0.25, "then": "YOU made it. ok now I'm nervous"},
+          {"say": "It's a little dented", "feel": 0.08, "then": "so are we man"},
+          {"say": "It's a surprise", "feel": 0.05, "then": "my mom doesn't do surprises. she's guessing. loudly"}
+        ]},
+        {"id": "chair", "from": "marcus", "say": "ok they're fighting over who sits by you", "replies": [
+          {"say": "Why", "feel": 0.08, "then": "because you're new and they're nosy"},
+          {"say": "The corner's fine", "feel": 0.05, "go": "luck"},
+          {"say": "By you, if that's ok", "feel": 0.18, "then": "already put my hat on it"},
+          {"say": "By your mom", "feel": 0.2, "then": "brave. bravest man in broward"},
+          {"say": "{eta} minutes and we'll see", "feel": 0.15, "promise": "arrive", "then": "setting the odds"}
+        ]},
+        {"id": "luck", "from": "marcus", "say": "your luck's not bad man. it's just loud", "replies": [
+          {"say": "A bird got me AND the car", "feel": 0.1, "then": "both?? that's a sign. a gross one"},
+          {"say": "It followed me from the kitchen", "feel": 0.08, "then": "the kitchen misses you. dave burned soup"},
+          {"say": "Maybe it changes tonight", "feel": 0.2, "then": "that's what I'm saying"},
+          {"say": "Don't say that out loud", "feel": 0.06, "then": "knocking on the table. everybody's knocking now"},
+          {"say": "I should turn around", "feel": -0.15, "then": "nah. keep coming. that's how it changes"}
+        ]},
+        {"id": "talk", "from": "marcus", "say": "nobody here knows anything except you make good eggs", "replies": [
+          {"say": "That's the best thing I do", "feel": 0.12, "then": "there's more. but yeah the eggs"},
+          {"say": "I did eleven months, Marcus", "feel": 0.3, "then": "I know. I did the schedule. I kept your spot"},
+          {"say": "Thank you for that", "feel": 0.25, "then": "for what. eggs are eggs"},
+          {"say": "They'll find out", "feel": -0.02, "then": "then they'll find out you came"},
+          {"say": "Can we talk after", "feel": 0.2, "then": "on the porch. after dessert. always"}
+        ]},
+        {"id": "wear", "from": "marcus", "say": "a shirt", "replies": [
+          {"say": "Got it. A shirt", "feel": 0.08, "then": "nailed it"},
+          {"say": "With buttons?", "feel": 0.08, "then": "look at this guy"},
+          {"say": "Mine has a stain", "feel": 0.06, "then": "mine has two. we're a set"},
+          {"say": "Is it fancy", "feel": 0.05, "then": "there's a folding chair with a towel on it"},
+          {"say": "I'm wearing the interview one", "feel": 0.12, "then": "the lucky one?? you didn't get that job. wear it anyway"}
+        ]}
       ],
       "endings": [
-        { "with": "marcus", "when": "intime", "feel": "good", "say": "They'd saved you the chair at the corner. The pie survived." },
-        { "with": "marcus", "when": "late", "feel": "good", "say": "They waited. Nobody has waited for you in a long time." },
-        { "with": "marcus", "feel": "lied", "say": "\"You didn't have to say you were close,\" Marcus said. \"We'd have waited.\"" },
-        { "with": "marcus", "when": "", "feel": "bad", "say": "They'd eaten. You left the pie on the step and rang the bell anyway." }
+        {"with": "marcus", "when": "intime", "feel": "good", "say": "They'd saved you the chair at the corner. The pie survived."},
+        {"with": "marcus", "when": "late", "feel": "good", "say": "They waited. Nobody has waited for you in a long time."},
+        {"with": "marcus", "feel": "lied", "say": "\"You didn't have to say you were close,\" Marcus said. \"We'd have waited.\""},
+        {"with": "marcus", "when": "", "feel": "bad", "say": "They'd eaten. You left the pie on the step and rang the bell anyway."}
       ]
     },
     {
       "driver": "roxy", "typing": 1.25, "typos": true, "tickets": 1,
       "contacts": [
-        { "id": "lawyer", "name": "DENISE (LAWYER)", "who": "Her lawyer", "group": "deal", "feel": 0.1, "weight": 2.5,
-          "worried": ["Roxanne, I need an answer."], "ignored": ["Your silence is not a negotiating position. Usually."], "kept": ["Good. That's how it's done."], "broke": ["You told me \"{said}\". I told HIM that."], "caught": ["\"{said}\"? I'm looking at the parking lot."], "enough": ["Sign it or don't. I bill either way."], "texting": ["Are you driving? Then this can wait. Almost."], "sam": ["Is Sam a notary?"], "gossip": ["{who} says you've gone quiet. He's nervous. Good."], "curt": ["I need words, Roxanne."],
-          "dial": [ { "say": "Tell me you haven't agreed to anything.", "replies": [ { "say": "I'm wearing the good shoes. I haven't agreed to anything.", "feel": 0.3 }, { "say": "How high would you go?", "feel": 0.15 } ] }, { "say": "He's bluffing about the other buyer. There's no other buyer. There's his cousin." } ] },
-        { "id": "sal", "name": "SAL", "who": "Owns the club, until tonight", "group": "deal", "feel": 0, "weight": 1.8,
-          "worried": ["sweetheart you there"], "ignored": ["ok play it cool. I can play it cool"], "kept": ["now THAT is a professional"], "broke": ["\"{said}\". uh huh"], "caught": ["\"{said}\" and I'm the pope"], "enough": ["maybe I sell to my cousin"], "sam": ["who's Sam. is Sam buying"], "gossip": ["your lawyer scares me"], "curt": ["cold. I respect it"] },
-        { "id": "bri", "name": "BRI", "who": "Works the door", "feel": 0.3, "weight": 1.2, "easy": true, "worried": ["ROX"], "ignored": ["ok boss lady"], "kept": ["YES"], "enough": ["k I'm on shift"] }
+        {"id": "lawyer", "name": "DENISE (LAWYER)", "who": "Her lawyer", "group": "deal", "feel": 0.1, "weight": 2.5, "worried": ["Roxanne, I need an answer."], "ignored": ["Your silence is not a negotiating position. Usually."], "kept": ["Good. That's how it's done."], "broke": ["You told me \"{said}\". I told HIM that."], "caught": ["\"{said}\"? I'm looking at the parking lot."], "enough": ["Sign it or don't. I bill either way."], "texting": ["Are you driving? Then this can wait. Almost."], "sam": ["Is Sam a notary?"], "gossip": ["{who} says you've gone quiet. He's nervous. Good."], "curt": ["I need words, Roxanne."], "dial": [
+          {"say": "Tell me you haven't agreed to anything.", "replies": [{"say": "I'm wearing the good shoes. I haven't agreed to anything.", "feel": 0.3}, {"say": "How high would you go?", "feel": 0.15}]},
+          {"say": "He's bluffing about the other buyer. There's no other buyer. There's his cousin."}
+        ]},
+        {"id": "sal", "name": "SAL", "who": "Owns the club, until tonight", "group": "deal", "feel": 0, "weight": 1.8, "worried": ["sweetheart you there"], "ignored": ["ok play it cool. I can play it cool"], "kept": ["now THAT is a professional"], "broke": ["\"{said}\". uh huh"], "caught": ["\"{said}\" and I'm the pope"], "enough": ["maybe I sell to my cousin"], "sam": ["who's Sam. is Sam buying"], "gossip": ["your lawyer scares me"], "curt": ["cold. I respect it"]},
+        {"id": "bri", "name": "BRI", "who": "Works the door", "feel": 0.3, "weight": 1.2, "easy": true, "worried": ["ROX"], "ignored": ["ok boss lady"], "kept": ["YES"], "enough": ["k I'm on shift"]}
       ],
-      "rivals": [ {"who": "bri", "best": 29, "beaten": "RUDE. I had one thing"}, {"who": "sal", "best": 16, "beaten": "You want the club AND my record"} ],
+      "rivals": [
+        {"who": "bri", "best": 29, "beaten": "RUDE. I had one thing"},
+        {"who": "sal", "best": 16, "beaten": "You want the club AND my record"}
+      ],
       "openers": [
-        {"to": "bri", "say": "what do we name it", "back": "you're keeping the name?? sal cried", "replies": [{"say": "I'm keeping the name", "feel": 0.14, "then": "he's crying again"}, {"say": "What would you call it", "feel": 0.08, "then": "BRI'S. just putting it out there"}]},
-        {"to": "bri", "say": "Rate tonight's crowd", "back": "4 guys and a birthday. the birthday is winning", "replies": [{"say": "Cake on the house", "feel": 0.12, "then": "on YOUR house. YOUR HOUSE boss"}, {"say": "Is it a good birthday", "feel": 0.06}]},
-        {"to": "lawyer", "say": "Stuck in traffic. Anything I should read?", "back": "Page nine. He moved a comma.", "replies": [{"say": "Move it back", "feel": 0.1, "then": "Already done"}, {"say": "A comma?", "feel": 0.05, "then": "A comma is how you end up owning his roof"}]},
-        {"to": "sal", "say": "Sal, what was the best night in there", "back": "'06. Power went out. Nobody left.", "replies": [{"say": "I'll keep the candles", "feel": 0.16, "then": "...Okay. That's good. Keep the candles"}, {"say": "Sounds like a fire code thing", "feel": 0.02, "then": "You sound like your lawyer"}]}
+        {"to": "bri", "say": "what do we name it", "back": "you're keeping the name?? sal cried", "replies": [
+          {"say": "I'm keeping the name", "feel": 0.14, "then": "he's crying again"},
+          {"say": "What would you call it", "feel": 0.08, "then": "BRI'S. just putting it out there"},
+          {"say": "Keep the name, fix the S", "feel": 0.12, "then": "the S has been out since 2011. it's part of it"},
+          {"say": "ROXY'S, but smaller", "feel": 0.06, "then": "sal says over his dead body. then he said fine"},
+          {"say": "Put it to a vote", "feel": 0.08, "go": "door"}
+        ]},
+        {"to": "bri", "say": "Rate tonight's crowd", "back": "4 guys and a birthday. the birthday is winning", "replies": [
+          {"say": "Cake on the house", "feel": 0.12, "then": "on YOUR house. YOUR HOUSE boss"},
+          {"say": "Is it a good birthday", "feel": 0.06},
+          {"say": "Is Sal behaving", "feel": 0.08, "go": "nervous"},
+          {"say": "Any trouble", "feel": 0.05, "go": "door"},
+          {"say": "Who's the birthday", "feel": 0.08, "then": "a lady named Dot. she's 81. she's winning everything"}
+        ]},
+        {"to": "lawyer", "say": "Stuck in traffic. Anything I should read?", "back": "Page nine. He moved a comma.", "replies": [
+          {"say": "Move it back", "feel": 0.1, "then": "Already done"},
+          {"say": "A comma?", "feel": 0.05, "then": "A comma is how you end up owning his roof"},
+          {"say": "What's a comma worth", "feel": 0.08, "go": "clause"},
+          {"say": "Is he sweating", "feel": 0.08, "then": "Through the good shirt."},
+          {"say": "Read me the whole thing", "feel": 0.05, "then": "It's 41 pages, Roxanne. You're in traffic, not prison."}
+        ]},
+        {"to": "sal", "say": "Sal, what was the best night in there", "back": "'06. Power went out. Nobody left.", "replies": [
+          {"say": "I'll keep the candles", "feel": 0.16, "then": "...Okay. That's good. Keep the candles"},
+          {"say": "Sounds like a fire code thing", "feel": 0.02, "then": "You sound like your lawyer"},
+          {"say": "Tell me about the first one", "feel": 0.18, "go": "firstnight"},
+          {"say": "Was my mother there", "feel": 0.12, "go": "mother"},
+          {"say": "Bet the roof leaked", "feel": 0.02, "then": "it still leaks. page eleven"}
+        ]}
       ],
       "messages": [
-        {"id": "rjam", "from": "bri", "on": "jam", "delay": 6, "say": "sal keeps looking at the door. where are you boss", "replies": [{"say": "Parked on 95. Give him a drink", "feel": 0.08, "then": "on whose tab"}, {"say": "Tell him I'm making an entrance", "feel": 0.1, "then": "I told him. he said he's got nowhere to be since 1998"}, {"say": "traffic", "feel": 0.05}]},
-        { "id": "x1", "from": "sal", "minute": 2, "say": "small thing. price went up 40", "replies": [ { "say": "No it didn't", "wrong": "No, a kitten", "feel": 0.05, "then": "worth a try" }, { "say": "I'll be there in {eta}. We'll talk", "promise": "arrive", "feel": 0.1 }, { "say": "no", "feel": -0.05 } ] },
-        { "id": "x2", "from": "lawyer", "minute": 5, "say": "Did Sal just text you a number? Don't answer it with a number.", "replies": [ { "say": "I said no", "feel": 0.25 }, { "say": "What would you do", "feel": 0.15, "then": "Nothing. Loudly." } ] },
-        { "id": "x3", "from": "bri", "minute": 9, "say": "sal is measuring the bar. he looks sad", "replies": [ { "say": "Get me a picture", "feel": 0.1 }, { "say": "Be nice to him", "wrong": "Bee knife to him", "feel": 0.15 } ] },
-        { "id": "x4", "from": "sal", "minute": 13, "call": true, "voicemail": "Roxanne, it's Sal. Twenty. Final. Unless you call back.",
-          "lines": [
-            { "say": "Twenty over. That's me being nice, because I knew your mother.", "replies": [ { "say": "You did not know my mother.", "feel": -0.05 }, { "say": "Ten, and the sign stays up a year with your name on it.", "feel": 0.5 }, { "say": "Zero, Sal. Like we shook on.", "feel": -0.15 } ] },
-            { "say": "Twenty-six years I had that place. You know what the first night took in? Ninety dollars.", "replies": [ { "say": "Frame me one of those dollars.", "feel": 0.45 }, { "say": "I know what it took in last night.", "feel": -0.1 } ] },
-            { "say": "...You're gonna do fine. Get here before I change my mind." }
-          ] },
-        { "id": "x5", "from": "lawyer", "minute": 19, "say": "Papers are on the table. He has a pen in his hand. What's your time?", "replies": [ { "say": "{eta} minutes. Nobody touches the pen", "wrong": "{eta} minutes. Nobody touches the hen", "promise": "arrive", "feel": 0.2 }, { "say": "Soon", "feel": -0.1 } ] },
-        { "id": "x6", "from": "sal", "on": "late", "say": "getting cold feet over here. bring a sweater", "replies": [ { "say": "Sit down, Sal. {eta} minutes", "promise": "arrive", "feel": 0.15 }, { "say": "Traffic", "feel": -0.05 } ] },
-        { "id": "x7", "from": "lawyer", "on": "crash", "delay": 45, "say": "You've stopped. Are you hurt? Do not admit fault to anyone.", "replies": [ { "say": "I'm fine. It's a bumper", "wrong": "I'm fine. It's a bummer", "feel": 0.15 }, { "say": "Admitting nothing", "feel": 0.25 } ] }
+        {"id": "rjam", "from": "bri", "on": "jam", "delay": 6, "say": "sal keeps looking at the door. where are you boss", "replies": [
+          {"say": "Parked on 95. Give him a drink", "feel": 0.08, "then": "on whose tab", "go": "nervous"},
+          {"say": "Tell him I'm making an entrance", "feel": 0.1, "then": "I told him. he said he's got nowhere to be since 1998"},
+          {"say": "traffic", "feel": 0.05},
+          {"say": "How's the door", "feel": 0.08, "go": "door"},
+          {"say": "Is Denise there", "feel": 0.05, "then": "she's in the corner. nobody will sit near her"}
+        ]},
+        {"id": "x1", "from": "sal", "minute": 2, "say": "small thing. price went up 40", "replies": [
+          {"say": "No it didn't", "wrong": "No, a kitten", "feel": 0.05, "then": "worth a try", "go": "sister"},
+          {"say": "I'll be there in {eta}. We'll talk", "promise": "arrive", "feel": 0.1},
+          {"say": "no", "feel": -0.05, "go": "sister"},
+          {"say": "Forty what, Sal. Forty dollars?", "feel": 0.15, "go": "sister"},
+          {"say": "Then I want the jukebox", "feel": 0.2, "go": "jukebox"}
+        ]},
+        {"id": "x2", "from": "lawyer", "minute": 5, "say": "Did Sal just text you a number? Don't answer it with a number.", "replies": [
+          {"say": "I said no", "feel": 0.25, "go": "clause"},
+          {"say": "What would you do", "feel": 0.15, "then": "Nothing. Loudly."},
+          {"say": "I sent him a laugh", "feel": 0.15, "go": "clause"},
+          {"say": "He wants forty", "feel": 0.1, "then": "He wants to be begged. Don't."},
+          {"say": "What if he means it", "feel": 0.0, "go": "clause"}
+        ]},
+        {"id": "x3", "from": "bri", "minute": 9, "say": "sal is measuring the bar. he looks sad", "replies": [
+          {"say": "Get me a picture", "feel": 0.1, "go": "nervous"},
+          {"say": "Be nice to him", "wrong": "Bee knife to him", "feel": 0.15},
+          {"say": "Is he crying", "feel": 0.06, "go": "nervous"},
+          {"say": "Tell him the bar stays", "feel": 0.18, "go": "firstnight"},
+          {"say": "Hide the tape measure", "feel": 0.08, "then": "it's in my boot. he's looking for it"}
+        ]},
+        {"id": "x4", "from": "sal", "minute": 13, "call": true, "voicemail": "Roxanne, it's Sal. Twenty. Final. Unless you call back.", "lines": [
+          {"say": "Twenty over. That's me being nice, because I knew your mother.", "replies": [{"say": "You did not know my mother.", "feel": -0.05}, {"say": "Ten, and the sign stays up a year with your name on it.", "feel": 0.5}, {"say": "Zero, Sal. Like we shook on.", "feel": -0.15}]},
+          {"say": "Twenty-six years I had that place. You know what the first night took in? Ninety dollars.", "replies": [{"say": "Frame me one of those dollars.", "feel": 0.45}, {"say": "I know what it took in last night.", "feel": -0.1}]},
+          {"say": "...You're gonna do fine. Get here before I change my mind."}
+        ]},
+        {"id": "x5", "from": "lawyer", "minute": 19, "say": "Papers are on the table. He has a pen in his hand. What's your time?", "replies": [
+          {"say": "{eta} minutes. Nobody touches the pen", "wrong": "{eta} minutes. Nobody touches the hen", "promise": "arrive", "feel": 0.2, "go": "clause"},
+          {"say": "Soon", "feel": -0.1},
+          {"say": "Take the pen from him", "feel": 0.15, "then": "I have it. He's asked for it twice. Wonderful."},
+          {"say": "Did he move anything", "feel": 0.12, "go": "clause"},
+          {"say": "Read me the last line", "feel": 0.1, "then": "It says it's yours. Now drive like someone who owns things."}
+        ]},
+        {"id": "x6", "from": "sal", "on": "late", "say": "getting cold feet over here. bring a sweater", "replies": [
+          {"say": "Sit down, Sal. {eta} minutes", "promise": "arrive", "feel": 0.15, "go": "firstnight"},
+          {"say": "Traffic", "feel": -0.05},
+          {"say": "Have a drink. On me", "feel": 0.12, "go": "nervous"},
+          {"say": "Cold feet cost ten a minute", "feel": 0.05, "then": "now you sound like me"},
+          {"say": "Then walk, Sal", "feel": -0.2, "then": "easy, sweetheart. it's a sweater joke"}
+        ]},
+        {"id": "x7", "from": "lawyer", "on": "crash", "delay": 45, "say": "You've stopped. Are you hurt? Do not admit fault to anyone.", "replies": [
+          {"say": "I'm fine. It's a bumper", "wrong": "I'm fine. It's a bummer", "feel": 0.15},
+          {"say": "Admitting nothing", "feel": 0.25},
+          {"say": "I'm ok. Shaken", "feel": 0.15, "then": "Then sit a minute. The building isn't going anywhere. I checked."},
+          {"say": "Can I sue", "feel": 0.12, "then": "I've already started typing."},
+          {"say": "Don't tell Sal", "feel": 0.12, "go": "clause"}
+        ]},
+        {"id": "xc1", "from": "bri", "chatter": true, "say": "customer asked if we do a senior discount. he's like 40", "replies": [
+          {"say": "Give it to him", "feel": 0.1, "then": "he's devastated"},
+          {"say": "Only on Tuesdays", "feel": 0.06, "then": "he's writing it down"},
+          {"say": "Is he cute", "feel": 0.05, "then": "he brought a book to a club. so. maybe"},
+          {"say": "We do a rude discount. It's more", "feel": 0.08, "then": "I'm stealing that"},
+          {"say": "Not tonight", "feel": 0.02, "then": "copy. crushing his dreams"}
+        ]},
+        {"id": "xc2", "from": "lawyer", "chatter": true, "say": "For the record: did you ever sign anything with Sal? A napkin counts.", "replies": [
+          {"say": "A birthday card", "feel": 0.12, "then": "Did it contain the words \"forever\" or \"half\"?"},
+          {"say": "A napkin, in 2016", "feel": 0.05, "then": "Of course you did. Find the napkin."},
+          {"say": "Never", "feel": 0.2, "then": "Music to my ears. Both of them."},
+          {"say": "Does a cast count", "feel": 0.1, "then": "Whose cast. Never mind. No."},
+          {"say": "Why are you asking NOW", "feel": 0.0, "go": "clause"}
+        ]},
+        {"id": "xc3", "from": "sal", "chatter": true, "say": "you gonna keep the fish tank", "replies": [
+          {"say": "What fish", "feel": 0.08, "then": "EXACTLY. he's shy"},
+          {"say": "Of course", "feel": 0.22, "then": "his name's Frank. he's older than bri"},
+          {"say": "Does he come with the price", "feel": 0.15, "then": "he comes with ME honestly. take care of him"},
+          {"say": "No", "feel": -0.12, "then": "I'll ask my cousin. ...he hates fish"},
+          {"say": "I'll get him a friend", "feel": 0.3, "go": "firstnight"}
+        ]},
+        {"id": "xc4", "from": "lawyer", "chatter": true, "say": "Unrelated. Do your feet hurt?", "replies": [
+          {"say": "The good shoes are killing me", "feel": 0.15, "then": "Then you'll stand still. Good. Standing still is power."},
+          {"say": "I drive barefoot", "feel": 0.02, "then": "I didn't read that."},
+          {"say": "Always. Eleven years", "feel": 0.18, "then": "After tonight you own the chairs."},
+          {"say": "Is this billable", "feel": 0.08, "then": "This is friendship. It's half rate."},
+          {"say": "No", "feel": -0.02, "then": "Then you're not wearing the right ones."}
+        ]}
+      ],
+      "talks": [
+        {"id": "sister", "from": "sal", "say": "my cousin says I'm giving it away", "replies": [
+          {"say": "Your cousin sells mattresses", "feel": 0.2, "then": "GOOD mattresses. ...okay fair"},
+          {"say": "Then sell it to him", "feel": 0.02, "then": "I'd rather burn it. don't quote me"},
+          {"say": "We shook on it, Sal", "feel": 0.18, "then": "we did. I got a weak handshake. bad wrist"},
+          {"say": "Put him on", "feel": 0.05, "then": "he left when I said your name"},
+          {"say": "What do YOU say", "feel": 0.25, "then": "...I say you're the only one who ever swept the floor without me asking"}
+        ]},
+        {"id": "jukebox", "from": "sal", "say": "not the jukebox. anything but the jukebox", "replies": [
+          {"say": "Then not the forty", "feel": 0.25, "then": "you're good. God help me you're good"},
+          {"say": "What's on it", "feel": 0.12, "then": "mostly heartbreak. some disco"},
+          {"say": "I'll let you visit it", "feel": 0.25, "then": "sundays?"},
+          {"say": "It doesn't even work", "feel": -0.08, "then": "it works if you hit it. like my brother in law"},
+          {"say": "Deal. Keep it", "feel": 0.18, "then": "now I feel like I lost something. how'd you do that"}
+        ]},
+        {"id": "firstnight", "from": "sal", "say": "first night I had six chairs. four if nobody leaned", "replies": [
+          {"say": "What did you play", "feel": 0.18, "then": "one record. all night. nobody complained. they were scared of me"},
+          {"say": "Why'd you do it", "feel": 0.2, "then": "a lady said I couldn't"},
+          {"say": "I'll keep one chair", "feel": 0.35, "then": "...keep the one that wobbles. that's the real one"},
+          {"say": "And now you've got forty", "feel": 0.05, "then": "thirty eight. the bachelor party"},
+          {"say": "Focus, Sal. The papers", "feel": -0.08, "then": "always business. good. you'll last"}
+        ]},
+        {"id": "mother", "from": "sal", "say": "your mother? she came in once to tell me off", "replies": [
+          {"say": "About what", "feel": 0.12, "then": "about you. you were nineteen and you were tired"},
+          {"say": "Sounds like her", "feel": 0.18, "then": "she tipped twenty and slammed the door. what a woman"},
+          {"say": "You never told me", "feel": 0.2, "then": "she made me swear. I'm seventy one. swears run out"},
+          {"say": "What did you do", "feel": 0.15, "then": "I gave you sundays off. you thought it was me being nice"},
+          {"say": "Don't use her tonight", "feel": -0.05, "then": "you're right. that's not a price thing. sorry kid"}
+        ]},
+        {"id": "clause", "from": "lawyer", "say": "One rule for tonight. Whoever fills the silence, pays.", "replies": [
+          {"say": "So I say nothing", "feel": 0.25, "then": "Exactly. Say it slowly."},
+          {"say": "I'm not good at quiet", "feel": 0.12, "then": "Count the ceiling tiles. There are 212."},
+          {"say": "What if he cries", "feel": 0.12, "then": "He will. Hand him a napkin. Not a number."},
+          {"say": "You're enjoying this", "feel": 0.2, "then": "It's this or a zoning hearing."},
+          {"say": "I'll just sign it", "feel": -0.2, "then": "You'll sign it when I nod. I nod slowly."}
+        ]},
+        {"id": "nervous", "from": "bri", "say": "he just asked me if you're gonna repaint", "replies": [
+          {"say": "Tell him the walls stay red", "feel": 0.15, "then": "he hugged me. I don't know what to do"},
+          {"say": "Everything goes pink", "feel": 0.05, "then": "he sat down. he's just sitting there"},
+          {"say": "Ask him what HE'D paint", "feel": 0.15, "go": "door"},
+          {"say": "Give him the good whiskey", "feel": 0.1, "then": "he brought his own good whiskey. he labels it"},
+          {"say": "That's my problem now", "feel": 0.06, "then": "yes it is BOSS. how's it feel"}
+        ]},
+        {"id": "door", "from": "bri", "say": "ok but real question. am I still on the door when you're the boss", "replies": [
+          {"say": "You're running the floor", "feel": 0.3, "then": "ROX. ROX. I'm yelling. people are looking"},
+          {"say": "As long as you want", "feel": 0.18, "then": "forever then. or until my knees go"},
+          {"say": "You ARE the door", "feel": 0.2, "then": "I'm getting that on a shirt"},
+          {"say": "We'll talk about money", "feel": 0.1, "then": "I love talking about money"},
+          {"say": "Depends. Are you late tonight", "feel": 0.03, "then": "I have been here since FOUR"}
+        ]}
       ],
       "endings": [
-        { "with": "lawyer", "when": "intime", "feel": "good", "say": "You signed. Denise almost smiled. It's on the security camera." },
-        { "with": "lawyer", "when": "late", "feel": "good", "say": "You signed, late, in the parking lot, on Denise's briefcase." },
-        { "with": "lawyer", "feel": "lied", "say": "\"Next time,\" said Denise, \"lie to him. Not to me.\"" },
-        { "with": "lawyer", "when": "", "feel": "bad", "say": "Denise had already packed the pen." },
-        { "with": "sal", "when": "", "feel": "good", "say": "Sal handed you the keys, and then a framed one-dollar bill." },
-        { "with": "sal", "feel": "lied", "say": "Sal had added five for every time you said a time." },
-        { "with": "sal", "when": "", "feel": "bad", "say": "His cousin was sitting in your chair." },
-        { "with": "bri", "when": "", "feel": "", "say": "Bri was at the door. \"Evening, boss.\"" }
+        {"with": "lawyer", "when": "intime", "feel": "good", "say": "You signed. Denise almost smiled. It's on the security camera."},
+        {"with": "lawyer", "when": "late", "feel": "good", "say": "You signed, late, in the parking lot, on Denise's briefcase."},
+        {"with": "lawyer", "feel": "lied", "say": "\"Next time,\" said Denise, \"lie to him. Not to me.\""},
+        {"with": "lawyer", "when": "", "feel": "bad", "say": "Denise had already packed the pen."},
+        {"with": "sal", "when": "", "feel": "good", "say": "Sal handed you the keys, and then a framed one-dollar bill."},
+        {"with": "sal", "feel": "lied", "say": "Sal had added five for every time you said a time."},
+        {"with": "sal", "when": "", "feel": "bad", "say": "His cousin was sitting in your chair."},
+        {"with": "bri", "when": "", "feel": "", "say": "Bri was at the door. \"Evening, boss.\""}
+      ]
+    }
+  ],
+  "strangers": [
+    {
+      "contacts": [
+        {"id": "bingo", "name": "305 555 0162", "who": "Nobody you know", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "bingo1", "from": "bingo", "chatter": true, "say": "Hi Linda its Dot. Are we still on for bingo", "replies": [
+          {"say": "Wrong number, Dot", "feel": 0.1, "go": "bingo.sorry"},
+          {"say": "Yes. I'm bringing snacks", "feel": 0.15, "go": "bingo.snacks"},
+          {"say": "This is Linda", "feel": 0.05, "go": "bingo.snacks"},
+          {"say": "What time is bingo", "feel": 0.15, "go": "bingo.sorry"},
+          {"say": "Stop texting me", "feel": -0.3, "then": "Well. Linda would never."}
+        ]}
+      ],
+      "talks": [
+        {"id": "bingo.sorry", "from": "bingo", "say": "Oh dear. You seem nice. Do you play?", "replies": [
+          {"say": "Every week", "feel": 0.15, "then": "Then you know about table six. Stay away from table six"},
+          {"say": "I'm in traffic on 95", "feel": 0.12, "then": "Oh I'm praying for you honey"},
+          {"say": "I could learn", "feel": 0.2, "then": "Thursday 6 pm. Bring a dauber and your own chair cushion"},
+          {"say": "Not really", "feel": 0.02, "then": "It's not for everyone. It's for winners"},
+          {"say": "What do you win", "feel": 0.1, "then": "A ham. Twice I won the ham"}
+        ]},
+        {"id": "bingo.snacks", "from": "bingo", "say": "Not the egg ones. You remember what happened with the egg ones", "replies": [
+          {"say": "I remember", "feel": 0.12, "then": "We all remember, Linda"},
+          {"say": "What happened", "feel": 0.1, "then": "Harold. Harold happened"},
+          {"say": "Chips then", "feel": 0.08, "then": "Quiet chips please. Not the bag that yells"},
+          {"say": "The egg ones are perfect", "feel": -0.05, "then": "You are not my Linda. My Linda knows"},
+          {"say": "I have to confess something", "feel": 0.12, "then": "You're not Linda are you. I knew at \"yes\". You can still come"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "toll", "name": "TOLLS-PAY FL", "who": "A number you don't know", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "toll1", "from": "toll", "chatter": true, "say": "FINAL NOTICE: you owe $6.99 in unpaid tolls. Pay in 2 hours or lose your license. tolls-pay-fl.example", "replies": [
+          {"say": "Pay it. $6.99", "feel": -0.1, "cost": 6.99, "go": "toll.more"},
+          {"say": "Nice try", "feel": 0.05, "go": "toll.angry"},
+          {"say": "What toll", "feel": 0.0, "go": "toll.angry"},
+          {"say": "STOP", "feel": 0.0, "then": "You have been unsubscribed from: 1 of 46 lists"},
+          {"say": "I drive a boat", "feel": 0.05, "then": "Boat toll: $8.99"}
+        ]}
+      ],
+      "talks": [
+        {"id": "toll.more", "from": "toll", "say": "Thank you customer. A small problem. Processing fee is now $49. Reply YES", "replies": [
+          {"say": "YES", "feel": -0.2, "cost": 49.0, "then": "Thank you valued customer!! Your number was added to our friends"},
+          {"say": "NO", "feel": 0.05, "go": "toll.angry"},
+          {"say": "Give me my $6.99 back", "feel": 0.0, "then": "Refund fee is $12.99"},
+          {"say": "I'm calling the real toll people", "feel": 0.05, "then": "They are also us (they are not)"},
+          {"say": "Is this a scam", "feel": 0.05, "then": "Sir this is a very official text message"}
+        ]},
+        {"id": "toll.angry", "from": "toll", "say": "Officer John Police is on the way to your location", "replies": [
+          {"say": "Which officer", "feel": 0.05, "then": "John. Of the police"},
+          {"say": "Tell John I'm on 95", "feel": 0.08, "then": "John is also on 95. John is not moving"},
+          {"say": "Real tolls come by mail", "feel": 0.1, "then": "Who told you that"},
+          {"say": "lol", "feel": 0.03, "then": "Do not lol the police"},
+          {"say": "Does your mom know you do this", "feel": 0.08, "then": "please don't bring her into it"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "pizza", "name": "954 555 0110", "who": "Some pizza place", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "pizza1", "from": "pizza", "chatter": true, "say": "Your order (4 large, extra pineapple) is ready! Reply 1 for pickup, 2 for delivery", "replies": [
+          {"say": "I didn't order this", "feel": 0.05, "go": "pizza.who"},
+          {"say": "2. I'm on 95, mile 14", "feel": 0.1, "go": "pizza.car"},
+          {"say": "Who eats pineapple", "feel": 0.02, "go": "pizza.who"},
+          {"say": "1", "feel": 0.05, "then": "See you in 5! You are the 1 who said 1!"},
+          {"say": "Cancel it", "feel": -0.1, "then": "He already put the pineapple on. By hand"}
+        ]}
+      ],
+      "talks": [
+        {"id": "pizza.who", "from": "pizza", "say": "It says Kevin. Are you Kevin", "replies": [
+          {"say": "I'm Kevin", "feel": 0.05, "then": "Kevin you still owe us from last time"},
+          {"say": "No Kevin here", "feel": 0.03, "then": "He always says that"},
+          {"say": "What did Kevin do", "feel": 0.08, "then": "Four larges. Every Friday. Eats in the car. Alone. We worry"},
+          {"say": "Tell Kevin I said hi", "feel": 0.08, "then": "He's here now. He waved at the phone"},
+          {"say": "Give them to somebody hungry", "feel": 0.25, "then": "...ok. that's a really good idea actually. the shelter's on our corner"}
+        ]},
+        {"id": "pizza.car", "from": "pizza", "say": "lol the driver says he's ALSO on 95. he's in a green hatchback", "replies": [
+          {"say": "Tell him to honk", "feel": 0.12, "then": "he honked. did you hear it"},
+          {"say": "I see like nine of those", "feel": 0.08, "then": "he's the one crying"},
+          {"say": "What's the smell", "feel": 0.05, "then": "pineapple. he's losing it in there"},
+          {"say": "Meet me at the next exit", "feel": 0.05, "then": "he says which century"},
+          {"say": "Keep it", "feel": 0.0, "then": "he already started"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "dentist", "name": "SUNNY SMILES", "who": "Somebody's dentist", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "dentist1", "from": "dentist", "chatter": true, "say": "Hi! It's been 847 days since your last cleaning. Reply YES to book!", "replies": [
+          {"say": "YES", "feel": 0.1, "go": "dentist.time"},
+          {"say": "It has not", "feel": 0.0, "go": "dentist.floss"},
+          {"say": "Who's counting", "feel": 0.05, "then": "Barb. Barb is counting"},
+          {"say": "NO", "feel": -0.05, "then": "You replied YES! See you Tuesday at 7 AM"},
+          {"say": "My teeth are fine", "feel": 0.0, "go": "dentist.floss"}
+        ]}
+      ],
+      "talks": [
+        {"id": "dentist.time", "from": "dentist", "say": "Great! We have 7:00 AM or 7:05 AM", "replies": [
+          {"say": "7:05", "feel": 0.05, "then": "Sleeping in! We love it"},
+          {"say": "Something later", "feel": 0.0, "then": "7:10. That's basically night"},
+          {"say": "7:00", "feel": 0.08, "then": "Barb will be so happy. Barb cried a little"},
+          {"say": "Never mind", "feel": -0.05, "then": "You are booked for both"},
+          {"say": "Is there a lollipop", "feel": 0.06, "then": "Sugar free. We're not monsters"}
+        ]},
+        {"id": "dentist.floss", "from": "dentist", "say": "When did you last floss? Be honest! (This is Barb)", "replies": [
+          {"say": "This morning", "feel": 0.0, "then": "Barb knows"},
+          {"say": "Does a receipt count", "feel": 0.06, "then": "...what kind of receipt"},
+          {"say": "847 days ago", "feel": 0.12, "then": "Thank you for your honesty. There's a discount for honesty"},
+          {"say": "What is floss", "feel": 0.02, "then": "Barb has to go sit down"},
+          {"say": "I'm driving, Barb", "feel": 0.08, "then": "Then smile at the cars! Practice!"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "kid", "name": "LOUIS (PLUMBER)", "who": "You had a leak once", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "kid1", "from": "kid", "chatter": true, "say": "hi this is not louis this is mia. do you have games on ur phone", "replies": [
+          {"say": "Hi Mia. How old are you", "feel": 0.1, "go": "kid.six"},
+          {"say": "One with cars", "feel": 0.1, "go": "kid.game"},
+          {"say": "Give the phone to Louis", "feel": 0.02, "then": "he's under a sink"},
+          {"say": "No games. I'm a grown up", "feel": 0.02, "then": "my dad is a grown up and he has 4"},
+          {"say": "Are you ok", "feel": 0.1, "then": "ya im bored. are u"}
+        ]}
+      ],
+      "talks": [
+        {"id": "kid.six", "from": "kid", "say": "six and a half. what do u do", "replies": [
+          {"say": "I drive", "feel": 0.08, "then": "like a bus???"},
+          {"say": "Right now? Nothing", "feel": 0.06, "then": "same"},
+          {"say": "Secret stuff", "feel": 0.06, "then": "i wont tell. i will tell my dad tho"},
+          {"say": "I'm stuck in traffic", "feel": 0.08, "go": "kid.game"},
+          {"say": "Go play outside", "feel": 0.0, "then": "its NIGHT TIME silly"}
+        ]},
+        {"id": "kid.game", "from": "kid", "say": "can u honk", "replies": [
+          {"say": "Honking now", "feel": 0.15, "then": "I DIDNT HEAR IT. DO IT LOUDER"},
+          {"say": "That's rude in traffic", "feel": 0.05, "then": "my dad does it all the time. he says words too"},
+          {"say": "Only for you", "feel": 0.12, "then": ":D"},
+          {"say": "You honk", "feel": 0.05, "then": "BEEEEEEEP. dad got scared. he hit his head. bye"},
+          {"say": "Tell your dad the sink's fine", "feel": 0.06, "then": "he says its not"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "survey", "name": "FLORIDA TALKS", "who": "A survey", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "survey1", "from": "survey", "chatter": true, "say": "1-question survey! On a scale of 1 to 5, how is traffic today?", "replies": [
+          {"say": "1", "feel": 0.02, "go": "survey.why"},
+          {"say": "5", "feel": 0.02, "go": "survey.why"},
+          {"say": "0", "feel": 0.02, "then": "0 is not a number we have. Marked as \"loves it\""},
+          {"say": "That's not a question", "feel": 0.02, "then": "Marked as \"yes\""},
+          {"say": "STOP", "feel": 0.0, "then": "Marked as \"traffic is stopped\". Thank you!"}
+        ]}
+      ],
+      "talks": [
+        {"id": "survey.why", "from": "survey", "say": "Thanks! 1 more question. Which is worse?", "replies": [
+          {"say": "Traffic", "feel": 0.02, "then": "You and 100% of people"},
+          {"say": "Humidity", "feel": 0.02, "then": "Correct"},
+          {"say": "Mosquitoes", "feel": 0.02, "then": "The mosquitoes disagree"},
+          {"say": "Surveys", "feel": 0.05, "then": "Ouch. 14 questions left"},
+          {"say": "People who don't signal", "feel": 0.05, "then": "We are putting you on the board of directors"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "ex", "name": "(no name)", "who": "You deleted this one", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "ex1", "from": "ex", "chatter": true, "say": "u up", "replies": [
+          {"say": "It's 5 pm", "feel": 0.05, "go": "ex.who"},
+          {"say": "Who is this", "feel": 0.02, "go": "ex.who"},
+          {"say": "Driving", "feel": 0.02, "then": "cool cool. me too. not a car just. in life"},
+          {"say": "No", "feel": 0.0, "then": "ok. good night. at 5"},
+          {"say": "Lose my number", "feel": -0.3, "then": "i did. twice. it keeps finding me"}
+        ]}
+      ],
+      "talks": [
+        {"id": "ex.who", "from": "ex", "say": "its me. from the boat thing", "replies": [
+          {"say": "What boat thing", "feel": 0.05, "then": "you were wearing a hat that said CAPTAIN. you were not the captain"},
+          {"say": "That was you??", "feel": 0.08, "then": "still got the scar"},
+          {"say": "You owe me a cooler", "feel": 0.1, "then": "i have it. it has a turtle in it now. he's happy"},
+          {"say": "I've changed", "feel": 0.05, "then": "i havent. respect tho"},
+          {"say": "Wrong person", "feel": 0.02, "then": "thats what u said on the boat"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "hoa", "name": "PALM COURT HOA", "who": "Your neighbors, apparently", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "hoa1", "from": "hoa", "chatter": true, "say": "Reminder: your trash can has been visible from the street for 11 minutes", "replies": [
+          {"say": "I'm not home", "feel": 0.02, "go": "hoa.fine"},
+          {"say": "It's a nice can", "feel": 0.05, "then": "We've seen nicer"},
+          {"say": "Whose window is this from", "feel": 0.05, "go": "hoa.fine"},
+          {"say": "Sorry! Moving it", "feel": 0.08, "then": "Thank you. We will be watching. In a nice way"},
+          {"say": "Good", "feel": -0.1, "then": "Noted. Capital N"}
+        ]}
+      ],
+      "talks": [
+        {"id": "hoa.fine", "from": "hoa", "say": "Also your palm tree is leaning toward 4B", "replies": [
+          {"say": "It likes 4B", "feel": 0.08, "then": "4B says it's mutual. Meeting Thursday"},
+          {"say": "That's called wind", "feel": 0.05, "then": "Wind is on the agenda also"},
+          {"say": "What does 4B want", "feel": 0.05, "then": "An apology. From the tree"},
+          {"say": "I'll talk to it", "feel": 0.08, "then": "Please use an indoor voice"},
+          {"say": "Fine me", "feel": -0.1, "then": "Gladly. $25. It's the paperwork we enjoy"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "van", "name": "VANESSA CAR WARRANTY", "who": "Not a friend", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "van1", "from": "van", "chatter": true, "say": "Hi friend! We've been trying to reach you about your car", "replies": [
+          {"say": "What about it", "feel": 0.02, "go": "van.deal"},
+          {"say": "Is it ok??", "feel": 0.05, "then": "It's worried about you"},
+          {"say": "I don't have a car", "feel": 0.03, "then": "Then what are you sitting in, friend"},
+          {"say": "STOP", "feel": 0.0, "then": "We can't stop. We don't have brakes. Do YOU have brakes coverage?"},
+          {"say": "Is Vanessa real", "feel": 0.08, "go": "van.real"}
+        ]}
+      ],
+      "talks": [
+        {"id": "van.deal", "from": "van", "say": "For $199 we cover everything except the engine, wheels, doors, weather and Tuesdays", "replies": [
+          {"say": "What's left", "feel": 0.05, "then": "The cup holder! Both of them!"},
+          {"say": "Deal", "feel": -0.05, "cost": 199.0, "then": "WOW. Really? Nobody's ever. ...I have to find the form"},
+          {"say": "It's Thursday", "feel": 0.03, "then": "You're 1/7 covered already!"},
+          {"say": "What about gators", "feel": 0.05, "then": "Gators is the gold plan"},
+          {"say": "No thank you", "feel": 0.03, "then": "You're the first person to say thank you today. Drive safe"}
+        ]},
+        {"id": "van.real", "from": "van", "say": "I'm real! I have a cat. Nobody ever asks", "replies": [
+          {"say": "What's the cat's name", "feel": 0.15, "then": "Deductible"},
+          {"say": "Quit that job, Vanessa", "feel": 0.15, "then": "I start at the aquarium in March. Don't tell them"},
+          {"say": "Prove it", "feel": 0.03, "then": "I'm eating soup out of a mug"},
+          {"say": "How many calls today", "feel": 0.08, "then": "Four hundred. You're number one though"},
+          {"say": "Good night, Vanessa", "feel": 0.12, "then": "Good night friend. Check your oil. For real"}
+        ]}
+      ]
+    },
+    {
+      "contacts": [
+        {"id": "gym", "name": "MUSCLE HUT", "who": "You signed up in January", "feel": 0, "weight": 0, "unknown": true, "easy": true, "noCalls": true}
+      ],
+      "messages": [
+        {"id": "gym1", "from": "gym", "chatter": true, "say": "We miss you! You've paid for 14 months and visited 1 time", "replies": [
+          {"say": "I sat in the sauna", "feel": 0.05, "go": "gym.one"},
+          {"say": "Cancel it", "feel": 0.02, "go": "gym.cancel"},
+          {"say": "I'll come tomorrow", "feel": 0.03, "then": "We took a vote. Nobody believes you"},
+          {"say": "That was a good visit", "feel": 0.08, "go": "gym.one"},
+          {"say": "Who are you", "feel": 0.0, "then": "Exactly what your legs said"}
+        ]}
+      ],
+      "talks": [
+        {"id": "gym.one", "from": "gym", "say": "We remember. You asked if the towels were free and left with three", "replies": [
+          {"say": "Two", "feel": 0.05, "then": "Three. There's a video. It has music now"},
+          {"say": "They're good towels", "feel": 0.05, "then": "THANK you. I picked them"},
+          {"say": "Do you want them back", "feel": 0.1, "then": "We want YOU back. Also yes"},
+          {"say": "I regret nothing", "feel": 0.03, "then": "That's the attitude! Leg day is Monday"},
+          {"say": "I was in and out", "feel": 0.03, "then": "11 minutes. It's a record here"}
+        ]},
+        {"id": "gym.cancel", "from": "gym", "say": "To cancel, come in person and defeat the manager", "replies": [
+          {"say": "Defeat how", "feel": 0.05, "then": "Thumb war. He's undefeated"},
+          {"say": "On my way", "feel": 0.06, "then": "He's stretching"},
+          {"say": "That's not legal", "feel": 0.03, "then": "It's on page 9. Under the towel part"},
+          {"say": "Can I send someone", "feel": 0.05, "then": "You may name a champion"},
+          {"say": "Fine. I'll keep it", "feel": 0.0, "then": "Month 15! Welcome to the family!"}
+        ]}
       ]
     }
   ]

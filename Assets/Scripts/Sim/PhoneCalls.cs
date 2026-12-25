@@ -21,7 +21,7 @@ namespace SurviveI95.Sim
         public int CallsTaken { get; private set; }
         public int CallsMissed { get; private set; }
 
-        List<PhoneFriend> Callable() => friends.Where(f => f.VoicemailNew || !f.Def.noCalls && !f.Gone).OrderByDescending(f => f.VoicemailNew).ThenByDescending(f => f.LastAt).Take(4).ToList();
+        List<PhoneFriend> Callable() => friends.Where(f => f.VoicemailNew || !f.Def.noCalls && !f.Gone).OrderByDescending(f => f.VoicemailNew).ThenByDescending(f => f.LastAt).Take(Most).ToList();
         public List<PhoneFriend> CallList => Callable();
 
         void Ring(PhoneFriend f, PhoneMessage m)
