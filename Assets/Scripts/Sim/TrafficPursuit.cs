@@ -60,6 +60,8 @@ namespace SurviveI95.Sim
         public bool ChaseHelicopter = true, ChaseStrips = true, ChasePit = true, ChaseBackup = true;
         /// <summary>Where a roadblock stands, or NaN.</summary>
         public float RoadblockS { get; private set; } = float.NaN;
+        /// <summary>The express lane left open too, or -1 where there are none.</summary>
+        public int RoadblockOpen { get; private set; } = -1;
         public bool HeliTracks => Heli != null && Heli.Here && !Heli.Leaving && Heli.Sight > 0f;
 
         const float PitOverlap = 1.3f, BoxGap = 9f, HeliSpeed = 72f, HeliFuel = 240f, DropBack = 230f, StripReach = 12.1f, PitTurn = 7f;
@@ -433,45 +435,50 @@ namespace SurviveI95.Sim
 
         // ---------------------------------------------------------------- the roadblock
 
-        /// <summary>The last resort: past five minutes, or people have been hurt. Cruisers across every lane but the right one, lit up
+        /// <summary>The last resort: past five minutes, or people have been hurt. Cruisers across every lane but the right one (and one of the express lanes), lit up
         /// so everyone sees it in time.</summary>
         void StepRoadblock(Pursuit p, float v)
         {
             if (!float.IsNaN(RoadblockS)) { if (player.S > RoadblockS + 25f || player.S < RoadblockS - 1400f) LiftRoadblock(); return; }
             if (p.Seconds < p.NextBlock || p.Dropped || !(p.Seconds > SupervisorAt || p.Hurt >= 2 && p.Seconds > 60f)) return;
             p.NextBlock = p.Seconds + 1.5f;
-            if (PlaceRoadblock(player.S + Mathf.Clamp(v * 20f, 750f, 1080f))) { p.Roadblocks++; p.NextBlock = p.Seconds + 120f; Radio("\"Roadblock's up. Only the right lane is open.\""); }
+            bool up = false; for (float d = Mathf.Clamp(v * 20f, 760f, 1080f); d < 1500f && !up; d += 60f) up = PlaceRoadblock(player.S + d); // the first place with room
+            if (up) { p.Roadblocks++; p.NextBlock = p.Seconds + 120f; Radio("\"Roadblock's up. Only the right lane is open.\""); }
         }
 
         public bool PlaceRoadblock(float s)
         {
             policeRng ??= new System.Random(rngSeed * 6700417 + 5);
             var def = pool.Find(x => x.id == "suv"); int lanes = LaneCount(s);
-            if (def == null || lanes < 3 || RunAt(s) != null || !OpenShoulder(s) || !path.HasBarrier(s) && path.IsBridge(s)) return false;
+            // By 95 Express the poles split the road in two, so each side keeps its right lane.
+            int open = RunAt(s) != null ? FirstExpressLane(s) : -1;
+            if (def == null || lanes < 3 || open >= 0 && (open < 2 || RunAt(s - 400f) == null || RunAt(s + 60f) == null) || !OpenShoulder(s) || !path.HasBarrier(s) && path.IsBridge(s)) return false;
             // They hold traffic back to set it up. This far off (over 650 m) it's too small to see, so the cars that would be in the gap just go.
             bool unseen = !player.Present || s - player.S > 750f;
-            bool InGap(TrafficCar o) => o.S > s - 110f && o.S < s + 12f && o.Lateral < LaneCenter(s, 0) - 1.2f;
+            bool InGap(TrafficCar o) => o.S > s - 110f && o.S < s + 12f && o.Lateral < LaneCenter(s, 0) - 1.2f && (open < 0 || Mathf.Abs(o.Lateral - LaneCenter(s, open)) > 1.2f);
             foreach (var o in Cars) if (InGap(o) && (!unseen || o.Regular != null || o.Police != null || o.Wrecked)) return false;
             for (int i = Cars.Count - 1; i >= 0; i--) if (InGap(Cars[i])) RemoveAt(i);
             for (int k = 1; k < lanes; k++)
             {
+                if (k == open) continue;
+                bool tight = k < open; // open lanes on both sides: these stand straighter
                 var c = Create(def, DriverKind.Normal, s + k % 2 * 2.5f, k, 0f, FindProfile("everyday"));
                 c.Traits = new DriverTraits { Attention = .95f, Aggression = .45f, LaneDiscipline = .9f }; c.Skill = .97f; c.Temper = 0; c.PhoneShare = 0f; c.NoLights = false; c.SpeedHabit = 2f; c.Signals = true; c.Regular = null;
-                var u = new PoliceUnit { Car = c, State = PoliceState.Stopped, Since = clock, AfterPlayer = true, Lights = true, Parked = true, Role = PursuitRole.Block, Across = k % 2 == 0 ? .55f : -.55f };
-                c.Police = u; c.Lateral = c.PrevLateral = c.Lateral - 1f; // a little left, so the open lane really is open
+                var u = new PoliceUnit { Car = c, State = PoliceState.Stopped, Since = clock, AfterPlayer = true, Lights = true, Parked = true, Role = PursuitRole.Block, Across = (tight ? .25f : .55f) * (k % 2 == 0 ? 1f : -1f) };
+                c.Police = u; c.Lateral = c.PrevLateral = c.Lateral - (tight ? 0f : 1f); // aside, so the open lanes really are open
                 c.Yaw = c.PrevYaw = u.Across; c.Speed = 0f; Police.Add(u);
             }
-            RoadblockS = s; return true;
+            RoadblockS = s; RoadblockOpen = open; return true;
         }
 
         void LiftRoadblock()
         {
-            RoadblockS = float.NaN;
+            RoadblockS = float.NaN; RoadblockOpen = -1;
             foreach (var u in Police) if (u.Role == PursuitRole.Block) { BackOnPatrol(u); u.Car.Yaw = 0f; }
         }
 
         /// <summary>To everyone else a blocked lane is a lane that ends.</summary>
-        float BlockLaneEnd(float s, int lane, float distance) => !float.IsNaN(RoadblockS) && lane > 0 && s < RoadblockS && RoadblockS - s < distance + 30f ? RoadblockS - 30f : float.PositiveInfinity;
+        float BlockLaneEnd(float s, int lane, float distance) => !float.IsNaN(RoadblockS) && lane > 0 && lane != RoadblockOpen && s < RoadblockS && RoadblockS - s < distance + 30f ? RoadblockS - 30f : float.PositiveInfinity;
 
         // ---------------------------------------------------------------- the helicopter
 

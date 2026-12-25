@@ -337,7 +337,7 @@ namespace SurviveI95.Sim
             for (int i = Cars.Count - 1; i >= 0; i--)
             {
                 float d = Cars[i].S - anchor;
-                if (d > Ahead || d < -Behind || Cars[i].S > path.Length - RouteMargin) RemoveAt(i);
+                if (d > Ahead || d < -Behind || Cars[i].S > path.Length - RouteMargin && !(Cars[i].Police != null && Cars[i].Police.AfterPlayer)) RemoveAt(i); // whoever's after you stays to the end
             }
             BringBackRegulars(anchor);
             for (int n = 0; n < 3 && Cars.Count < Target; n++)
@@ -407,7 +407,7 @@ namespace SurviveI95.Sim
             else playerDecel = 0f;
             StepRegulars(dt, anchor, anchorSpeed);
             WatchPlayer();
-            if (float.IsNaN(lastAnchor) || Mathf.Abs(anchor - lastAnchor) > 200f) { Clear(); Fill(anchor); }
+            if (float.IsNaN(lastAnchor) || Mathf.Abs(anchor - lastAnchor) > 200f) { if (lastAnchor > path.Length - 200f && anchor < 400f) EndOfRoad(); Clear(); Fill(anchor); }
             lastAnchor = anchor;
             if (tick % 12 == 0) Manage(anchor, anchorSpeed);
 

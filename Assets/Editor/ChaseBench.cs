@@ -51,7 +51,7 @@ namespace SurviveI95.EditorTools
         public static string Run(string only = "")
         {
             report = new StringBuilder(); failed = run = 0;
-            foreach (var part in new (string name, System.Action go)[] { ("backup", Backup), ("pit", Pit), ("spikes", Spikes), ("box", Box), ("roadblock", Roadblock), ("helicopter", Helicopter), ("rules", Rules), ("traffic", Traffic) })
+            foreach (var part in new (string name, System.Action go)[] { ("backup", Backup), ("pit", Pit), ("spikes", Spikes), ("box", Box), ("roadblock", Roadblock), ("helicopter", Helicopter), ("rules", Rules), ("end", RoadEnd), ("traffic", Traffic) })
                 if (only == "" || only == part.name) try { part.go(); } catch (System.Exception e) { Check(part.name + " runs", false, e.Message + e.StackTrace); }
             report.Append(failed == 0 ? $"all {run} ok" : $"{failed} of {run} FAILED"); return report.ToString();
         }
@@ -119,20 +119,25 @@ namespace SurviveI95.EditorTools
             Check("and it packs up behind you", float.IsNaN(s.Sim.RoadblockS) && !s.Sim.Police.Exists(u => u.Role == PursuitRole.Block), s.Got());
             var hit = new Scene(s: 16900f, mph: 65f).Flee(70f, 1, 18000f); up = false; for (float t = 600f; t < 1600f && !up; t += 40f) up = hit.Sim.PlaceRoadblock(hit.Car.S + t);
             hit.Drive(40f, 70f, 2, () => hit.Result != null); Check("driving into it ends the chase", hit.Car.Damage > .15f, hit.Got());
-            int wrecks = 0, passed = 0; string bad = "";
-            for (int seed = 1; seed <= 4; seed++)
+            // Most of this road has the 95 Express lanes on the left: there one of those stays open too, or nobody in them could get out.
+            int room = 0, tries = 0; string none = ""; for (float at_ = 2000f; at_ < 46000f; at_ += 1000f) { var q = new Scene(s: at_ - 900f, mph: 60f); bool got = false; for (float t = 750f; t < 1700f && !got; t += 25f) got = q.Sim.PlaceRoadblock(q.Car.S + t); tries++; if (got) room++; else none += $" {at_:F0}"; }
+            Check("there's room for one along most of the road", room >= tries * .7f, $"{room} of {tries}, none near{none}");
+            var ex = new Scene(s: 29000f, mph: 65f).Flee(70f); up = false; for (float t = 600f; t < 1900f && !up; t += 40f) up = ex.Sim.PlaceRoadblock(ex.Car.S + t);
+            at = ex.Sim.RoadblockS; ex.Drive(60f, 60f, 0, () => ex.Car.S > at + 40f); Check("by the express lanes you can squeeze by on the right too", up && ex.Car.S > at && ex.Car.ImpactCount == 0, ex.Got());
+            int wrecks = 0, passed = 0, inside = 0; string bad = "";
+            for (int seed = 1; seed <= 8; seed++)
             {
-                var path = RoutePath.Load("miami_ftl"); float here = 18100f; up = false;
+                var path = RoutePath.Load("miami_ftl"); float here = seed > 4 ? 30800f : 18100f; up = false;
                 var sim = new TrafficSim(path, GameData.LoadVehicles(), GameData.LoadStateTraffic().chapters.Find(c => c.id == "florida"), seed) { Target = 60, IncidentsPerHour = 0f, MowingPerHour = 0f, TowsPerHour = 0f, PolicePerHour = 0f, OncomingTarget = 0, WorkersOverride = false };
                 for (int i = 0; i < 100 * 60; i++)
                 {
                     if (!up && i > 600 && i % 30 == 0) for (float q = 760f; q < 1150f && !up; q += 25f) up = sim.PlaceRoadblock(here + q);
                     sim.Step(Dt, null, here, 0f);
-                    if (up) foreach (var c in sim.Cars) if (c.Police == null && c.PrevS < sim.RoadblockS && c.S >= sim.RoadblockS) passed++;
+                    if (up) foreach (var c in sim.Cars) if (c.Police == null && c.PrevS < sim.RoadblockS && c.S >= sim.RoadblockS) { passed++; if (seed > 4 && c.Lane >= sim.FirstExpressLane(c.S)) inside++; }
                 }
                 if (!up) bad += $" seed {seed} no room"; wrecks += sim.TrafficCrashes; if (sim.TrafficCrashes > 0) bad += $" seed {seed}: {string.Join(" ", sim.CrashLog)}";
             }
-            Check("traffic merges past a roadblock without crashing", wrecks == 0 && passed > 10, $"{wrecks} crashes, {passed} passed {bad}");
+            Check("traffic merges past a roadblock without crashing", wrecks == 0 && passed > 20 && inside > 3, $"{wrecks} crashes, {passed} passed, {inside} of them in the express lanes {bad}");
         }
 
         static void Helicopter()
@@ -159,6 +164,14 @@ namespace SurviveI95.EditorTools
             Check("fast enough, you lose one car", fast.Ended != null && !fast.Ended.Caught && fast.Sim.Wanted && fast.Sim.Escapes == 1, fast.Got());
             Check("the top speed is on record", fast.Ended != null && fast.Ended.TopMph > 125f && fast.Ended.Line.Contains("got away"), fast.Got());
             fast.Sim.ClearPolice(); Check("a new trip starts clean", fast.Sim.Chase == null && !fast.Sim.Wanted && fast.Sim.Heli == null);
+        }
+
+        /// <summary>The built road stops near s 47500 and you start over at the south end. A chase lasts until there.</summary>
+        static void RoadEnd()
+        {
+            var s = new Scene(s: 45900f, mph: 70f).Flee(80f); s.Drive(60f, 80f, 1, () => s.Car.S > s.Path.Length - 70f || s.Ended != null);
+            Check("the troopers stay with you to the end of the road", s.Ended == null && s.Sim.Stop == StopPhase.Fleeing && s.Sim.StopUnit != null && s.Car.S - s.Sim.StopUnit.Car.S < 150f, s.Got());
+            s.Drive(5f, 80f, 1); Check("and then you're told why it's over", s.Ended != null && s.Sim.Stop == StopPhase.None && s.Notices.Exists(n => n.Contains("road ends")), s.Got() + string.Join(" / ", s.Notices));
         }
 
         /// <summary>The whole thing in traffic: nobody else crashes for no reason, and the troopers keep up.</summary>

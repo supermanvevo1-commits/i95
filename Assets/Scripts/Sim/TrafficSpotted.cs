@@ -12,10 +12,11 @@ namespace SurviveI95.Sim
     {
         public float Section, Since, Until;
         internal float From = float.NaN; internal bool Judged;
-        /// <summary>Left turns over the section at about 2,000 ft and 100 mph. Offset from the section's middle: x across, y up, z along.</summary>
+        /// <summary>Left turns over the section at 1,000 ft, the lowest allowed over a city (14 CFR 91.119), and 100 mph. FHP usually flies
+        /// about 2,000 ft up, but from the road that's only a speck. Offset from the section's middle: x across, y up, z along.</summary>
         public static Vector3 Offset(float age, out Vector3 going)
         {
-            const float Radius = 800f, Speed = 45f, Up = 610f; float a = age * Speed / Radius;
+            const float Radius = 400f, Speed = 45f, Up = 305f; float a = age * Speed / Radius;
             going = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a));
             return new Vector3(Mathf.Cos(a) * Radius, Up, Mathf.Sin(a) * Radius);
         }

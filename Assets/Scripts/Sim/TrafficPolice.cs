@@ -500,6 +500,9 @@ namespace SurviveI95.Sim
             StopUnit = null; Talk = null; SetStop(StopPhase.None); noStopsUntil = clock + 45f;
         }
 
+        /// <summary>You ran off the end of the road built so far, and it starts you over at the south end.</summary>
+        void EndOfRoad() { if (Stop == StopPhase.PullOver || Stop == StopPhase.Fleeing) Escaped("The road ends here for now, and so does this."); }
+
         void Finish()
         {
             var r = Talk.Result;
