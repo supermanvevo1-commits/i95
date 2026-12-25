@@ -281,7 +281,10 @@ namespace SurviveI95.EditorTools
                 case "oldbody": PlayerCar.OldBody = a[2] == "on"; return "old body motion " + a[2];
                 case "roadinput": DriveSim.RoadInput = a[2] == "on"; return "road under the tires " + a[2]; // 7.2: off = a flat sheet
                 case "bodies": return car.GetComponent<TrafficManager>().BodySpread();
-                case "trafficbody": TrafficManager.BodyMotion = a[2] == "on"; return "traffic body motion " + a[2];
+                case "trafficbody": // on, off (rigid), or how many times larger than life (1.7)
+                    if (float.TryParse(a[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float bodyShow)) BodySprings.Show = bodyShow; else TrafficManager.BodyMotion = a[2] == "on";
+                    return "traffic body motion " + a[2];
+                case "blast": { var bc = car.GetComponent<BlastingCars>(); return bc == null ? "no car music here" : bc.Command(a.Length > 2 ? a[2] : "status", a.Length > 3 ? a[3] : null); } // music from passing cars
                 case "roadbody": PlayerCar.RoadBody = F(a, 2); return "road shows in the body x" + a[2];
                 case "road": { var dr = car.Sim; return FormattableString.Invariant($"heave={dr.RoadHeave * 100f:F2}cm pitch={dr.RoadPitch:F2} roll={dr.RoadRoll:F2} jolt={dr.RoadJolt:F1} load F={dr.FrontLoad:F2} R={dr.RearLoad:F2} thumps={dr.Thumps} under={RoadSurface.Height(car.Path, dr.S, dr.Lateral) * 1000f:F1}mm km={dr.S / 1000f:F3}"); }
                 case "usecar": car.UseCar(a[2]); return "now driving " + car.Sim.Car.name;

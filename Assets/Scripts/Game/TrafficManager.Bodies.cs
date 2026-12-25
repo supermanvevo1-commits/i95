@@ -80,20 +80,20 @@ namespace SurviveI95.Game
         void MakeWheels(View v)
         {
             var b = v.Set.Body; if (b == null) return;
-            v.Wheels = new List<(Transform, MeshRenderer, float)>();
+            v.Wheels = new List<(Transform, MeshRenderer, float, Vector3)>();
             void Add(List<TrafficBody.Axle> axles, Transform parent)
             {
                 foreach (var a in axles)
                 {
                     var g = new GameObject("Wheels", typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(parent, false); g.transform.localPosition = a.At;
                     g.GetComponent<MeshFilter>().sharedMesh = a.Mesh; g.SetActive(false);
-                    v.Wheels.Add((g.transform, g.GetComponent<MeshRenderer>(), a.Radius));
+                    v.Wheels.Add((g.transform, g.GetComponent<MeshRenderer>(), a.Radius, a.At));
                 }
             }
             Add(b.Axles, v.Root.transform); if (v.TrailerRoot != null) Add(b.TrailerAxles, v.TrailerRoot);
         }
 
-        /// <summary>The model for how far off it is, and the wheels' turning.</summary>
+        /// <summary>The model for how far off it is, and how far its wheels have rolled (HoldToRoad turns them).</summary>
         void ShowBody(TrafficCar c, View v, float distance)
         {
             var b = v.Set.Body;
@@ -108,7 +108,6 @@ namespace SurviveI95.Game
             }
             if (!close || Time.deltaTime <= 0f) return;
             v.Rolled = Mathf.Repeat(v.Rolled + c.Speed * Time.deltaTime, 10000f);
-            foreach (var w in v.Wheels) w.at.localRotation = Quaternion.Euler(Mathf.Repeat(v.Rolled / w.radius * Mathf.Rad2Deg, 360f), 0f, 0f);
         }
 
         void DressBody(TrafficCar c, View v, bool phone)

@@ -102,6 +102,7 @@
 - "Ford Mustang Shelby GT500" by Jiaxing, CC BY 4.0, https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3 (player's muscle car; badges removed, parts separated)
 - "American pickup truck" by local.yany, CC BY 4.0, https://sketchfab.com/3d-models/american-pickup-truck-2a3afc6780614a819fb575fee959b3ab (player's pickup; parts separated)
 - Traffic vehicles (Assets/Resources/Traffic): our own designs, made by Tools/blender/build_traffic.py. Nothing to credit.
+- Music from passing cars (Assets/Resources/CarMusic): our own tunes, composed and played by Tools/make_blasters.py with no samples. Nothing to credit.
 - MakeHuman system assets (skins old/middle-aged/young male and female; hair afro01, long01, ponytail01, short01, short02), MakeHuman Community, CC0, https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html (the drivers: recolored, refitted)
 - "Harvey midtoned female" skin by callharvey3d, CC0, from the MakeHuman pack Skins 01, https://static.makehumancommunity.org/assets/assetpacks/skins01.html (Sam)
 - "Female Head Textured" by Alexander Antipov, CC BY 4.0, https://sketchfab.com/3d-models/female-head-textured-e774147bf2224e6f83ec89f67ec2ecb6 (the new driver: resized, retoned, eyes recolored, facial movement, lashes and neck join added)
