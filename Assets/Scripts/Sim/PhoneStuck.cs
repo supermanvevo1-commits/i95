@@ -33,6 +33,8 @@ namespace SurviveI95.Sim
 
         /// <summary>The road has stood still long enough to be bored.</summary>
         public bool Waiting => !Moving && jamFor > 12f;
+        /// <summary>Really stopped, not just slow for a moment: the games open. (Waiting is when the phone suggests it.)</summary>
+        public bool Halted => !Moving && jamFor > 2f;
         static bool Idle(Page p) => p == Page.Stuck || p == Page.Holdup || p == Page.Who || p == Page.Tailback || p == Page.Quiz || p == Page.Horde;
 
         void Standing(float dt)

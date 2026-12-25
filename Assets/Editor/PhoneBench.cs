@@ -128,11 +128,20 @@ namespace SurviveI95.EditorTools
             Must(s.Friends.Count(f => f.Def.weight == 0f && f.Def.noCalls && f.Def.unknown) == 3 && Enumerable.Range(1, 20).Select(i => string.Join(",", new Phone("nico", PhoneBook.For("nico"), new PhoneRules(), i).Friends.Select(f => f.Def.id))).Distinct().Count() > 10, "three strangers a trip, not the same three every time");
         }
 
+        // A jam that moves a car length at a time: a level of Honk Horde gets played over the stops, and waits in between.
+        static void Creep(PhoneWorld still)
+        {
+            var p = Make("nico"); var roll = still; roll.Mph = 8f; Run(p, still, 3f); p.Tap(); foreach (var x in p.Friends) x.Unread = 0; for (int i = 0; i < 3 && p.On != Phone.Page.Home; i++) p.Back(); int at = p.Choices().FindIndex(c => c.Text == "Kill time"); p.Choose(at + 1); at = p.Choices().FindIndex(c => c.Text == "Honk Horde"); if (at >= 0) p.Choose(at + 1);
+            Must(at >= 0 && p.On == Phone.Page.Horde && p.Horde.Playing, "three seconds after stopping: Kill time, Honk Horde, and it runs"); var h = p.Horde; int stops = 0; bool waited = true; while (!h.Between && stops < 30) { Run(p, still, 3f); stops++; if (h.Between) break; float s = h.S; Run(p, roll, 2f); waited &= h.S == s && p.Choices().Count == 0; } Must(h.Between && waited && stops > 2, $"in a jam that creeps, one level takes {stops} stops and waits while you roll: {h.Now}");
+            // On a motorcycle: only stopped, and away it goes when you ride off
+            var bike = still; bike.Bike = true; bike.Passenger = false; bike.DashScreen = false; var go = bike; go.Mph = 25f; var b = Make("nico"); Run(b, go, 1f); b.Tap(); Must(!b.InHand, "riding: " + b.Toast); Run(b, bike, 3f); b.Tap(); Must(b.InHand && b.EyesDown && b.Choices().Count > 0, "stopped, it's in the rider's hand"); Run(b, go, .2f); Must(!b.InHand && !b.EyesDown && b.Where == Phone.Spot.Mount, "riding off: " + b.Toast);
+        }
+
         static void Stuck(PhoneWorld w)
         {
             var still = w; still.Mph = 0f; still.Holdup = "Crash 0.6 mi ahead"; still.WaitMinutes = 6f; still.Gap = 3f; still.Holding = true; var quiz = RoadQuestion.Load();
             Must(quiz.Count >= 20 && quiz.All(q => q.a.Length == 3 && q.a.Distinct().Count() == 3 && q.fact.Length > 10), $"{quiz.Count} road questions, three different answers each");
-            var p = Make("nico"); p.Quiz = quiz; p.Step(Dt, w); p.Tap(); p.Back(); Must(p.Choices().Count == 4, "driving: nothing to kill time with"); p.LookUp(); Run(p, w, 7f); Run(p, still, 14f); p.Tap(); Must(p.On == Phone.Page.Stuck && p.Choices().Count == 5, "stopped 12 s: the phone opens on what there is to do: " + string.Join(", ", p.Choices().Select(c => c.Text)));
+            var p = Make("nico"); p.Quiz = quiz; p.Step(Dt, w); p.Tap(); p.Back(); Must(p.Choices().Count == 4, "driving: nothing to kill time with"); Run(p, still, 2.5f); Must(p.Choices().Count == 5, "just stopped: it's there"); Creep(still); p.LookUp(); Run(p, w, 7f); Run(p, still, 14f); p.Tap(); Must(p.On == Phone.Page.Stuck && p.Choices().Count == 5, "stopped 12 s: the phone opens on what there is to do: " + string.Join(", ", p.Choices().Select(c => c.Text)));
             p.Back(); Must(p.On == Phone.Page.Home && p.Choices().Count == 5, "and it's on the home page as 5"); p.Choose(5);
             // Why, and the bet
             p.Choose(1); Must(p.On == Phone.Page.Holdup && p.Why == still.Holdup && p.Choices().Count == 4, $"the holdup: {p.Why}. {p.Wait}"); p.Choose(2); Must(p.Bet.StartsWith("You said 2 to 5") && p.Choices().Count == 0, p.Bet); p.Back(); Must(p.On == Phone.Page.Stuck, "0 goes back to the list");

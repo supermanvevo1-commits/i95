@@ -27,14 +27,15 @@ namespace SurviveI95.Game
 
         // The road goes dark and small while your eyes are on the phone or reaching for it, not when they're on the dashboard.
         float PhoneDark => car.Phone == null || car.Phone.Sim == null || !car.Phone.Sim.EyesDown ? phoneDark = Mathf.MoveTowards(phoneDark, 0f, Time.deltaTime / .22f) : phoneDark = Mathf.MoveTowards(phoneDark, car.Phone.Sim.Rules.Gentle ? .45f : 1f, Time.deltaTime / .22f);
-        float phoneDark;
+        float phoneDark, phoneBig;
 
         void DrawPhone()
         {
             var life = car.Phone; if (life == null || life.Sim == null || car.Trip != null && car.Trip.Arrived) return; var phone = life.Sim; float s = scale, W = Screen.width, H = Screen.height;
             if (life.Up > .01f && PhoneView.Flat && life.View.Screen != null)
             {
-                float k = Mathf.SmoothStep(0f, 1f, life.Up), h = 800f * s, w = 400f * s, x = W * .5f + 70f * s, y = H - (h + 16f * s) * k; float round = 40f * s;
+                phoneBig = Mathf.MoveTowards(phoneBig, phone.Moving ? 1f : 0f, Time.deltaTime / .4f); // nearer the eyes while you drive: there's only a glance to read it in
+                float k = Mathf.SmoothStep(0f, 1f, life.Up), h = Mathf.Lerp(800f, 920f, phoneBig) * s, w = h * .5f, x = W * .5f + 70f * s, y = H - (h + 16f * s) * k; float round = 40f * s;
                 Panel(new Rect(x - 9f * s, y - 9f * s, w + 18f * s, h + 18f * s), new Color(.015f, .015f, .02f, 1f), round + 9f * s); GUI.DrawTexture(new Rect(x, y, w, h), life.View.Screen, ScaleMode.StretchToFill, true, 0f, Color.white, 0f, round);
             }
             // Who just wrote, or a direction, under the driver's name.
@@ -55,23 +56,23 @@ namespace SurviveI95.Game
         }
 
         /// <summary>How far the subtitles move up to leave room for what you can answer (in the HUD's own units).</summary>
-        float SayRise => sayRows * 44f; int sayRows;
+        float SayRise => sayRows * 52f; int sayRows;
 
         // What you can say back with your eyes on the road: numbered, along the bottom.
         void DrawSay(PhoneLife life, Phone phone, float s, float W, float H)
         {
-            sayRows = 0; if (!life.Asking) return; var c = phone.Choices(); float max = W - 660f * s, h = 38f * s, gap = 10f * s; var rows = new List<List<(int i, float w)>> { new List<(int, float)>() }; float x = 0f;
-            for (int i = 0; i < c.Count; i++) { float w = small.CalcSize(new GUIContent(c[i].Text)).x + 58f * s; if (x > 0f && x + w > max) { rows.Add(new List<(int, float)>()); x = 0f; } rows[rows.Count - 1].Add((i, w)); x += w + gap; }
-            sayRows = rows.Count; float y = H - 34f * s - rows.Count * 44f * s;
+            sayRows = 0; if (!life.Asking) return; var c = phone.Choices(); float max = W - 660f * s, h = 46f * s, gap = 10f * s; var rows = new List<List<(int i, float w)>> { new List<(int, float)>() }; float x = 0f;
+            for (int i = 0; i < c.Count; i++) { float w = label.CalcSize(new GUIContent(c[i].Text)).x + 66f * s; if (x > 0f && x + w > max) { rows.Add(new List<(int, float)>()); x = 0f; } rows[rows.Count - 1].Add((i, w)); x += w + gap; }
+            sayRows = rows.Count; float y = H - 34f * s - rows.Count * 52f * s;
             foreach (var row in rows)
             {
                 float total = -gap; foreach (var (_, w) in row) total += w + gap; x = (W - total) / 2f;
                 foreach (var (i, w) in row)
                 {
-                    var r = new Rect(x, y, w, h); bool on = UnityEngine.InputSystem.Gamepad.current != null && life.Cursor == i; Panel(r, on ? new Color(.5f, .2f, .05f, .9f) : new Color(.03f, .04f, .05f, .82f), 9f * s); var tab = new Rect(r.x + 6f * s, r.y + 6f * s, 30f * s, h - 12f * s); Panel(tab, ExitGreen, 5f * s); GUI.DrawTexture(tab, white, ScaleMode.StretchToFill, true, 0f, Color.white, 1.3f * s, 5f * s);
-                    Text(tab, (i + 1).ToString(), small, Color.white, false); Text(new Rect(r.x + 44f * s, r.y, w - 52f * s, h), c[i].Text, small, Ink, false); x += w + gap;
+                    var r = new Rect(x, y, w, h); bool on = UnityEngine.InputSystem.Gamepad.current != null && life.Cursor == i; Panel(r, on ? new Color(.5f, .2f, .05f, .9f) : new Color(.03f, .04f, .05f, .82f), 9f * s); var tab = new Rect(r.x + 6f * s, r.y + 6f * s, 36f * s, h - 12f * s); Panel(tab, ExitGreen, 5f * s); GUI.DrawTexture(tab, white, ScaleMode.StretchToFill, true, 0f, Color.white, 1.3f * s, 5f * s);
+                    Text(tab, (i + 1).ToString(), label, Color.white, false); Text(new Rect(r.x + 50f * s, r.y, w - 58f * s, h), c[i].Text, label, Ink, false); x += w + gap;
                 }
-                y += 44f * s;
+                y += 52f * s;
             }
         }
 

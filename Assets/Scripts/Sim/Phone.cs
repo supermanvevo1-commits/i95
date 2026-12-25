@@ -201,7 +201,7 @@ namespace SurviveI95.Sim
             if (Eyes == Look.Floor || typing != null) return choices;
             switch (On)
             {
-                case Page.Home: choices.Add(C("Map")); choices.Add(C(Unread > 0 ? $"Messages ({Unread})" : "Messages")); choices.Add(C("Calls")); choices.Add(C("Quiet")); if (Waiting && Eyes == Look.Phone) choices.Add(C("Kill time")); break;
+                case Page.Home: choices.Add(C("Map")); choices.Add(C(Unread > 0 ? $"Messages ({Unread})" : "Messages")); choices.Add(C("Calls")); choices.Add(C("Quiet")); if (Halted && Eyes == Look.Phone) choices.Add(C("Kill time")); break;
                 case Page.Stuck: StuckChoices(); break; case Page.Holdup: HoldupChoices(); break; case Page.Tailback: GameChoices(); break; case Page.Horde: HordeChoices(); break; case Page.Quiz: QuizChoices(); break;
                 case Page.Who: foreach (var f in Writable()) choices.Add(C(f.Def.name)); break;
                 case Page.Map: MapChoices(); break;
@@ -292,6 +292,7 @@ namespace SurviveI95.Sim
             // Eyes up, it goes back to its mount by itself.
             if (Where == Spot.Hand && Eyes == Look.Road) { idle += dt; if (idle > 6f) PutBack(); }
             if (Eyes == Look.Dash && !OnDash) LookUp();
+            if (world.Bike && Moving && InHand) { bool floor = Where == Spot.Floor; PutBack(); if (floor) Where = Spot.Floor; Tell("Phone away. Both hands on the bars"); }
         }
 
         /// <summary>An officer this far away, with a clear view, has seen a phone in a hand and eyes pointing down for long enough (M8).</summary>

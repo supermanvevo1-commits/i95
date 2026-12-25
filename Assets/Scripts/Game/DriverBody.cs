@@ -119,7 +119,7 @@ namespace SurviveI95.Game
                 case "door": return Make(Car(eye + new Vector3(-.27f, -.42f, .24f)), new Vector3(.25f, -.12f, 1f), new Vector3(.2f, -1f, 0f), Person.Grip.Relaxed);
                 case "horn": { var A = wheel.TransformDirection(axis); return Make(In(wheel.TransformPoint(hub) + A * .004f - car.transform.up * .02f), Dir(car.transform.up * .9f - A * .35f + car.transform.right * -s * .35f), Dir(-A), Person.Grip.Flat, .022f, .55f); }
                 case "stalk": { var A = wheel.TransformDirection(axis); return Make(In(wheel.TransformPoint(hub) + car.transform.right * -.155f - A * .055f + car.transform.up * (.035f + (car.Signal < 0 ? -.03f : car.Signal > 0 ? .03f : 0f))), Dir(car.transform.right * .55f - A), Dir(car.transform.right + car.transform.up * -.45f), new Person.Grip(12f, 34f, 46f, 52f, 16f, 20f), .015f, 1.45f); }
-                case "phone": return Make(Car(eye + new Vector3(.10f, -.225f, .345f)), new Vector3(-1f, .22f, .12f), new Vector3(-.12f, .42f, -.9f), Person.Grip.Phone, .012f, .9f);
+                case "phone": return PhoneView.Grasp(person, Car(eye + new Vector3(.10f, -.225f, .345f)));
                 case "cup": { float k = Sip(); var lap = Car(eye + new Vector3(.17f, -.40f, .30f)); var mouth = person.Mouth + new Vector3(.02f, -.075f, .10f); return Make(Vector3.Lerp(lap, mouth, k), Vector3.Lerp(new Vector3(-.55f, .1f, .8f), new Vector3(-.75f, .15f, .35f), k), new Vector3(-.75f, 0f, -.55f), Person.Grip.Cup, .038f, .85f); }
                 case "smoke": { float k = Sip(); var away = Car(eye + new Vector3(.20f, -.30f, .28f)); var mouth = person.Mouth + new Vector3(.035f, -.02f, .055f); return Make(Vector3.Lerp(away, mouth, k), Vector3.Lerp(new Vector3(-.4f, .7f, .6f), new Vector3(-.75f, .75f, -.05f), k), new Vector3(-.45f, 0f, -.8f), new Person.Grip(14f, 16f, 46f, 52f, 18f, 24f), .008f, 1.7f); }
                 case "visor": return Make(Car(eye + new Vector3(.03f, .13f, .27f)), new Vector3(-.3f, .8f, .5f), new Vector3(-.2f, -.3f, 1f), Person.Grip.Loose, .01f, 1.6f);
@@ -274,8 +274,8 @@ namespace SurviveI95.Game
         void Props(string right)
         {
             Show(ref phone, "phone", right); Show(ref cup, "cup", right); Show(ref smoke, "smoke", right); if (right != "phone" && right != "cup" && right != "smoke") return;
-            var h = shown[1]; var hold = h.Wrist + h.Fingers * person.PalmLength * (right == "smoke" ? 1.72f : right == "phone" ? 1.12f : .85f) + h.Palm * (right == "cup" ? .045f : right == "phone" ? .029f : .006f); 
-            if (right == "phone") { if (car.Phone != null) car.Phone.View.Wear(phone); phone.transform.localPosition = hold; phone.transform.localPosition += Vector3.Cross(h.Fingers, h.Palm) * -.022f; phone.transform.localRotation = Quaternion.LookRotation(-h.Palm, Vector3.Cross(h.Palm, h.Fingers) * -1f); }
+            var h = shown[1]; var hold = h.Wrist + h.Fingers * person.PalmLength * (right == "smoke" ? 1.72f : .85f) + h.Palm * (right == "cup" ? .045f : .006f);
+            if (right == "phone") { if (car.Phone != null) car.Phone.View.Lay(phone, person, h); }
             else if (right == "cup") { cup.transform.localPosition = hold; float k = Sip(); cup.transform.localRotation = Quaternion.Euler(-34f * k, 0f, 0f); }
             else { smoke.transform.localPosition = hold; smoke.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (-h.Palm * -1f + Vector3.forward * .4f).normalized); }
         }

@@ -41,6 +41,14 @@ namespace SurviveI95.Game
         }
         GameObject worn; Texture wornScreen;
 
+        /// <summary>Lays the phone in the hand that holds it, its lit side to the eyes: the driver's, or the rider's.</summary>
+        public void Lay(GameObject phone, Person who, Person.Hand h)
+        {
+            Wear(phone); phone.transform.localPosition = h.Wrist + h.Fingers * who.PalmLength * 1.12f + h.Palm * .029f - Vector3.Cross(h.Fingers, h.Palm) * .022f; phone.transform.localRotation = Quaternion.LookRotation(-h.Palm, -Vector3.Cross(h.Palm, h.Fingers));
+        }
+        /// <summary>The right hand holding it up in front of eyes that are here, in the person's own space.</summary>
+        public static Person.Hand Grasp(Person who, Vector3 at) => who.Reach(at, new Vector3(-1f, .22f, .12f), new Vector3(-.12f, .42f, -.9f), Person.Grip.Phone, .012f, .9f);
+
         /// <summary>A number to press on the car's screen, as the tab on an exit sign.</summary>
         static void Tab(DashPaint p, Rect r, int n, bool lit = false) { p.Fill(r, Color.white, r.height * .2f); p.Fill(new Rect(r.x + 3f, r.y + 3f, r.width - 6f, r.height - 6f), lit ? Orange : Sign, r.height * .16f); p.Text(r, n.ToString(), Mathf.RoundToInt(r.height * .66f), Color.white, TextAnchor.MiddleCenter); }
         bool Marked(int i) => life.HasButtons && UnityEngine.InputSystem.Gamepad.current != null && life.Cursor == i;

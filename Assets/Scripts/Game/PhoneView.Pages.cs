@@ -218,7 +218,7 @@ namespace SurviveI95.Game
 
         void Chat(DashPaint p, List<Phone.Choice> c)
         {
-            var f = Sim.Chat; if (f == null) return; page = card = dark ? Shade(0f) : Shade(1f); if (dark) card = new Color(.11f, .11f, .118f); p.Fill(p.Area, page, 54f); int size = Size(25f); var mine = f.Def.unknown ? Green : Blue; float bottom = Sim.IsTyping ? Typing(p, f, mine, size) : Answers(p, c, f, mine, size);
+            var f = Sim.Chat; if (f == null) return; page = card = dark ? Shade(0f) : Shade(1f); if (dark) card = new Color(.11f, .11f, .118f); p.Fill(p.Area, page, 54f); bool rolling = Sim.Moving; int size = Size(rolling ? 30f : 25f); var mine = f.Def.unknown ? Green : Blue; float bottom = Sim.IsTyping ? Typing(p, f, mine, size) : Answers(p, c, f, mine, size, rolling && Sim.HasAnswers);
             const float top = 176f; bottom -= 12f;
             // They're writing.
             if (Sim.WritingBack(f) && !Sim.HasAnswers) { var r = new Rect(24f, bottom - 50f, 88f, 50f); Bubble(p, r, grey, false); for (int i = 0; i < 3; i++) Dot(p, new Vector2(r.x + 24f + i * 20f, r.center.y), 6f, Clear(dim, .4f + .6f * Mathf.Max(0f, Mathf.Sin(Time.unscaledTime * 6f - i * .9f)))); bottom = r.y - 12f; }
@@ -244,15 +244,18 @@ namespace SurviveI95.Game
         // Nobody has taken these pictures yet: a soft two-tone square that differs from photo to photo.
         static void Photo(DashPaint p, Rect r, string of) { float h = Sum(of) % 1000 / 1000f; p.Fill(r, Color.HSVToRGB(h, .35f, .75f), 24f); p.Fill(new Rect(r.x, r.y + r.height * .62f, r.width, r.height * .38f), Color.HSVToRGB(h, .45f, .45f), 24f); Dot(p, new Vector2(r.x + r.width * .7f, r.y + 48f), 26f, Color.HSVToRGB(Mathf.Repeat(h + .1f, 1f), .2f, .95f)); }
 
-        // What you can say, each with its key and how long your eyes would be down, over the empty line.
-        float Answers(DashPaint p, List<Phone.Choice> c, PhoneFriend f, Color mine, int size)
+        // What you can say, each with its key and how long your eyes would be down, over the empty line. Rolling, there's no empty
+        // line and the answers are as big as still leaves room for what they're answers to: a glance has to be enough.
+        float Answers(DashPaint p, List<Phone.Choice> c, PhoneFriend f, Color mine, int size, bool large)
         {
-            float y = H - 92f; p.Fill(new Rect(20f, y, 44f, 44f), grey, 22f); p.Line(new Vector2(32f, y + 22f), new Vector2(52f, y + 22f), 3f, dim); p.Line(new Vector2(42f, y + 12f), new Vector2(42f, y + 32f), 3f, dim); p.Fill(new Rect(76f, y, W - 100f, 46f), hair, 23f); p.Fill(new Rect(77.5f, y + 1.5f, W - 103f, 43f), page, 22f); p.Label(new Rect(96f, y, 300f, 46f), f.Gone ? "Not delivered" : "Text message", 22, Clear(dim, .7f), TextAnchor.MiddleLeft, true);
-            y -= 8f; int s = size - 1; var tint = dark ? new Color(mine.r * .25f, mine.g * .25f, mine.b * .28f) : new Color(1f - (1f - mine.r) * .13f, 1f - (1f - mine.g) * .13f, 1f - (1f - mine.b) * .13f);
+            float y = H - 92f; if (large) y = H - 30f; else { p.Fill(new Rect(20f, y, 44f, 44f), grey, 22f); p.Line(new Vector2(32f, y + 22f), new Vector2(52f, y + 22f), 3f, dim); p.Line(new Vector2(42f, y + 12f), new Vector2(42f, y + 32f), 3f, dim); p.Fill(new Rect(76f, y, W - 100f, 46f), hair, 23f); p.Fill(new Rect(77.5f, y + 1.5f, W - 103f, 43f), page, 22f); p.Label(new Rect(96f, y, 300f, 46f), f.Gone ? "Not delivered" : "Text message", 22, Clear(dim, .7f), TextAnchor.MiddleLeft, true); y -= 8f; }
+            int s = size - 1; var tint = dark ? new Color(mine.r * .25f, mine.g * .25f, mine.b * .28f) : new Color(1f - (1f - mine.r) * .13f, 1f - (1f - mine.g) * .13f, 1f - (1f - mine.b) * .13f);
+            float edge = large ? 10f : 20f, tab = large ? 48f : 36f, text = tab + (large ? 20f : 24f), least = large ? 74f : 54f; string Say(int i) => c[i].Text == "Call " + f.Def.name ? "Call " + Name(f) : c[i].Text; float Wide(int i) => W - edge * 2f - text - (c[i].Seconds > 0f ? large ? 86f : 76f : 16f); float Tall(int i) => Mathf.Max(least, p.Height(Say(i), s, Wide(i), true) + 20f);
+            if (large) for (s = Size(38f); s > size; s -= 2) { float all = 0f; for (int i = 0; i < c.Count; i++) all += Tall(i) + 7f; if (all < 640f) break; }
             for (int i = c.Count - 1; i >= 0; i--)
             {
-                string say = c[i].Text == "Call " + f.Def.name ? "Call " + Name(f) : c[i].Text; float wide = W - 40f - 60f - (c[i].Seconds > 0f ? 76f : 16f), h = Mathf.Max(54f, p.Height(say, s, wide, true) + 20f); y -= h + 7f; var r = new Rect(20f, y, W - 40f, h); p.Fill(r, tint, 22f); Key(p, r.x + 10f, r.center.y - 18f, i + 1, 36f); p.Text(new Rect(r.x + 60f, r.y, wide, h), say, s, ink, TextAnchor.MiddleLeft, true);
-                if (c[i].Seconds > 0f) p.Label(new Rect(r.xMax - 74f, r.y, 60f, h), c[i].Seconds.ToString("0.0") + "s", 20, c[i].Seconds > 4f ? Warm : dim, TextAnchor.MiddleRight, true); // how long it keeps your eyes down
+                float h = Tall(i); y -= h + 7f; var r = new Rect(edge, y, W - edge * 2f, h); p.Fill(r, tint, 22f); Key(p, r.x + 10f, r.center.y - tab / 2f, i + 1, tab); p.Text(new Rect(r.x + text, r.y, Wide(i), h), Say(i), s, ink, TextAnchor.MiddleLeft, true);
+                if (c[i].Seconds > 0f) p.Label(new Rect(r.xMax - 74f, r.y, 60f, h), c[i].Seconds.ToString("0.0") + "s", large ? 24 : 20, c[i].Seconds > 4f ? Warm : dim, TextAnchor.MiddleRight, true); // how long it keeps your eyes down
             }
             return y;
         }

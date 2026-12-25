@@ -95,7 +95,7 @@ namespace SurviveI95.Game
         void Around(float mph, float dt)
         {
             if (mph > 6f) { gapAhead = 0f; behind = null; lookNext = 0f; honkNext = 0f; return; }
-            if (Sim.Waiting && !hinted && !Elsewhere && Sim.Eyes == Phone.Look.Road && !car.Sim.IsBike) { hinted = true; hintAt = Time.time; }
+            if (Sim.Waiting && !hinted && !Elsewhere && Sim.Eyes == Phone.Look.Road) { hinted = true; hintAt = Time.time; }
             // Head down while the road opens up: the car behind lets you know, then says it again.
             if (Sim.EyesDown && Sim.HoldingUpFor > 3.5f && behind != null) { honkNext -= dt; if (honkNext <= 0f) { honkNext = Random.Range(3.5f, 6f); traffic.Sim.Honk?.Invoke(behind, Sim.HoldingUpFor > 9f); } } else honkNext = 0f;
             if ((lookNext -= dt) > 0f) return; lookNext = .3f; if (traffic == null) traffic = car.GetComponent<TrafficManager>(); var ts = traffic != null ? traffic.Sim : null; if (ts == null || car.Sim.Current != null) { holdup = ""; guess = -1f; gapAhead = 0f; behind = null; return; }
@@ -254,6 +254,6 @@ namespace SurviveI95.Game
         public void Press() { if (Awake_ && !done) Sim.Tap(); }
         public void Press(int n) { if (Awake_ && !done) Choose(n); }
 
-        public string Status() => Sim == null ? "no phone" : Sim.Status() + $"\n  playstyle {Playstyles.Now.Name(Playstyles.Now.Current)}, dash {(car.Dash.Has ? car.Dash.Broken ? "broken" : "lit" : "none")}, on it {(car.Dash.Showing == view.Page ? "the phone" : "the radio")}, hand {(car.HandBy == "" ? "free" : car.HandBy)}, eyes off {car.EyesOff:F2}, up {Up:F2}, lines waiting {lines.Count}" + (Ending == "" ? "" : $"\n  ending from {EndingFrom}: {Ending}");
+        public string Status() => Sim == null ? "no phone" : Sim.Status() + $"\n  playstyle {Playstyles.Now.Name(Playstyles.Now.Current)}, dash {(car.Dash.Has ? car.Dash.Broken ? "broken" : "lit" : "none")}, on it {(car.Dash.Showing == view.Page ? "the phone" : "the radio")}, hand {(car.HandBy == "" ? "free" : car.HandBy)}, eyes off {car.EyesOff:F2}, up {Up:F2}, drawn over the view {(PhoneView.Flat ? "yes" : "no")}, painted {(view.Screen != null ? "yes" : "no")}, lines waiting {lines.Count}" + (Ending == "" ? "" : $"\n  ending from {EndingFrom}: {Ending}");
     }
 }
