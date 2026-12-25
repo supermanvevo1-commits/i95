@@ -20,13 +20,16 @@ namespace SurviveI95.EditorTools
         const string Dir = "Assets/Generated/Materials/", Photos = "Assets/ThirdParty/PolyHaven/Textures/";
 
         [InitializeOnLoadMethod]
-        static void Start() => EditorApplication.delayCall += () => { SurfaceKit.Ready(); CatchUp(); }; // so edit-mode pictures have the noise too
+        static void Start() { EditorApplication.delayCall += SurfaceKit.Ready; until = EditorApplication.timeSinceStartup + 90.0; EditorApplication.update += CatchUp; } // so edit-mode pictures have the noise too
+        static double until;
 
         /// <summary>The scene's materials aren't in git, so a copy of the project that just got this code still wears the old surface: dress it once.</summary>
         static void CatchUp()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode) return;
-            var road = AssetDatabase.LoadAssetAtPath<Material>(Dir + "Asphalt.mat"); if (road == null || SurfaceKit.Surface == null || road.shader == SurfaceKit.Surface) return;
+            // When the editor opens, this code is ready before the new shader has been read in: wait for it.
+            bool late = EditorApplication.timeSinceStartup > until; if (!late && (EditorApplication.isUpdating || EditorApplication.isCompiling || SurfaceKit.Surface == null)) return;
+            EditorApplication.update -= CatchUp; if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode || SurfaceKit.Surface == null) return;
+            var road = AssetDatabase.LoadAssetAtPath<Material>(Dir + "Asphalt.mat"); if (road == null || road.shader == SurfaceKit.Surface) return;
             Debug.Log("[Surfaces] first time in this copy: " + Paint() + "; " + Dress());
             if (GameObject.Find("DayNight") != null) Debug.Log("[Surfaces] " + LookBuilder.Relight(FloridaSliceBuilder.Look)); // the stronger bloom
         }

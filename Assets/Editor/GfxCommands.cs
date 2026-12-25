@@ -26,6 +26,20 @@ namespace SurviveI95.EditorTools
             return One("SurviveI95/Surface", keys.ToArray()) + " | " + One("Universal Render Pipeline/Lit", keys.Where(k => !k.StartsWith("_KIND") && k != "_NOISE_OBJECT").ToArray());
         }
 
+        /// <summary>Draws the game at a full screen's size whatever size its window is, to measure the frame rate there: "view 1920 1080", then "view back".</summary>
+        static string View(string[] a)
+        {
+            var type = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"); var size = type.GetProperty("selectedSizeIndex", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            var window = EditorWindow.GetWindow(type, false, null, false);
+            if (a[3] == "back") size.SetValue(window, SessionState.GetInt("SurviveI95.ViewSize", 0));
+            else
+            {
+                if (SessionState.GetInt("SurviveI95.ViewSize", -1) < 0) SessionState.SetInt("SurviveI95.ViewSize", (int)size.GetValue(window));
+                PlayModeWindow.SetCustomRenderingResolution(uint.Parse(a[3]), uint.Parse(a[4]), "Full screen test");
+            }
+            window.Repaint(); PlayModeWindow.GetRenderingResolution(out uint w, out uint h); return $"game view {w}x{h}, size choice {size.GetValue(window)}";
+        }
+
         /// <summary>For a before picture (Play mode only, gone at stop): puts the standard surface back on one scene material, or "all".</summary>
         static string Plain(string name)
         {
@@ -63,6 +77,7 @@ namespace SurviveI95.EditorTools
         public static string Run(string[] a, PlayerCar car)
         {
             if (a.Length > 2 && a[2] == "time") return Time(a.Length > 3 ? a[3] : "");
+            if (a.Length > 3 && a[2] == "view") return View(a);
             if (a.Length > 3 && a[2] == "plain") return Plain(a[3]);
             if (a.Length > 3 && a[2] == "pool") return Pool(a[3], a.Length > 4 ? float.Parse(a[4], CultureInfo.InvariantCulture) : 5f);
             if (a.Length > 3)
