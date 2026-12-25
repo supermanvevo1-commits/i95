@@ -17,6 +17,7 @@ namespace SurviveI95.EditorTools
     [InitializeOnLoad]
     public static class LiveBridge
     {
+        static PeopleStudio standing;
         static readonly string Dir = Path.GetFullPath(".livebridge");
         static double nextPoll, nextBeat;
         static float slowest;
@@ -95,8 +96,10 @@ namespace SurviveI95.EditorTools
                     return "people " + a[2] + ": " + car.GetComponentsInChildren<Person>(false).Length + " shown";
                 case "newdriver": return SurviveI95.EditorTools.NewDriverSetup.Run(a.Length > 2 ? a[2] : "all"); // [import|clips|all] (edit mode): her Humanoid import, materials, and the seated clips with their controller
                 case "seat": DriverBody.TestBody = a.Length > 2 && a[2] != "off" ? a[2] : ""; return "in the seat: " + (DriverBody.TestBody == "" ? "whoever is driving" : DriverBody.TestBody); // <person id>|off: anyone in People/ behind the wheel
-                case "key": // <Key>|up: a key held down on the keyboard itself, so the game reads it as a press
-                { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return "ERROR no keyboard"; var st = a.Length > 2 && a[2] != "up" ? new UnityEngine.InputSystem.LowLevel.KeyboardState((UnityEngine.InputSystem.Key)Enum.Parse(typeof(UnityEngine.InputSystem.Key), a[2], true)) : new UnityEngine.InputSystem.LowLevel.KeyboardState(); UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, st); return "key " + (a.Length > 2 ? a[2] : "up"); }
+                case "stand": // <id> <set|-> <name> [degrees]: a whole-body picture, standing as on the driver page
+                { if (standing == null) { standing = new GameObject("StandStudio").AddComponent<PeopleStudio>(); standing.Build(); } var sx = standing.Whole(a[2], a[3] != "-" ? a[3] : "", a.Length > 5 ? F(a, 5) : 18f, 2.2f); File.WriteAllBytes(Path.Combine(Dir, "shots", a[4] + ".png"), sx.EncodeToPNG()); UnityEngine.Object.Destroy(sx); standing.gameObject.SetActive(false); return "stand " + a[4]; }
+                case "key": // <Key> [Key...]|up: keys held down on the keyboard itself, so the game reads it as a press
+                { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb == null) return "ERROR no keyboard"; var st = a.Length > 2 && a[2] != "up" ? new UnityEngine.InputSystem.LowLevel.KeyboardState(Array.ConvertAll(new ArraySegment<string>(a, 2, a.Length - 2).ToArray(), n => (UnityEngine.InputSystem.Key)Enum.Parse(typeof(UnityEngine.InputSystem.Key), n, true))) : new UnityEngine.InputSystem.LowLevel.KeyboardState(); UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, st); return "key " + (a.Length > 2 ? a[2] : "up"); }
                 case "say": car.TestSay = a.Length > 2 ? a[2] : ""; return "saying " + car.TestSay + ", rude " + PlayerCar.Rude; // [finger|umbrella]: a rude gesture, held
                 case "rude": PlayerCar.Rude = a[2] == "on"; return "rude " + PlayerCar.Rude;
                 case "wear": { var wp = car.Driver.Who; if (wp == null || wp.Clothes == null) return "no swappable clothes on whoever is in the seat"; if (a.Length > 2) wp.Clothes.Wear(a[2]); return wp.Clothes.Describe(); } // [set]: their clothes

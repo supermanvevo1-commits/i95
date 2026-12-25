@@ -291,11 +291,12 @@ namespace SurviveI95.Game
             float s = scale, w = Mathf.Min(Screen.width * .7f, 900f * s);
             var size = notice.CalcHeight(new GUIContent(text), w - 48f * s);
             var r = new Rect((Screen.width - w) / 2f, Screen.height * .1f, w, size + 24f * s);
-            Panel(r, new Color(.04f, .05f, .06f, .66f * alpha), 10f * s);
+            Panel(r, new Color(.04f, .05f, .06f, .66f * alpha), 10f * s); noticeAt = Time.time; noticeBottom = r.yMax;
             var keep = GUI.color; GUI.color = new Color(Accent.r, Accent.g, Accent.b, alpha); GUI.DrawTexture(new Rect(r.x + 10f * s, r.y + 8f * s, 4f * s, r.height - 16f * s), white); GUI.color = keep;
             Text(new Rect(r.x + 24f * s, r.y + 12f * s, w - 48f * s, size), text, notice, new Color(1f, .96f, .88f, alpha));
         }
 
+        float noticeAt = -9f, noticeBottom;
         static readonly Color ChipColor = new Color(.04f, .05f, .06f, .72f);
         void Panel(Rect r, Color c, float radius) => GUI.DrawTexture(r, white, ScaleMode.StretchToFill, true, 0f, c, 0f, radius);
 

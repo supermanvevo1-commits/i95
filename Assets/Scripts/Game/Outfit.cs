@@ -14,7 +14,7 @@ namespace SurviveI95.Game
         /// <summary>Which skin each slot covers. A slot not listed here covers nothing.</summary>
         static readonly Dictionary<string, string[]> Covers = new Dictionary<string, string[]>
         {
-            ["Top"] = new[] { "Torso", "UpperArms" }, ["LongTop"] = new[] { "Torso", "UpperArms", "Forearms" }, ["HighTop"] = new[] { "Torso", "UpperArms", "Chest" }, ["Jacket"] = new[] { "Torso", "UpperArms", "Forearms" }, ["Dress"] = new[] { "Torso", "UpperArms", "Forearms", "Legs" }, ["Gown"] = new[] { "Legs", "Calves", "Feet" }, ["Skirt"] = new[] { "Legs" }, ["Jeans"] = new[] { "Legs", "Calves" }, ["Legs"] = new[] { "Legs", "Calves" }, ["Shoes"] = new[] { "Feet" }, ["Gloves"] = new[] { "Hands" },
+            ["Top"] = new[] { "Torso", "Hips", "UpperArms" }, ["LongTop"] = new[] { "Torso", "Hips", "UpperArms", "Forearms" }, ["HighTop"] = new[] { "Torso", "Hips", "UpperArms", "Chest" }, ["Jacket"] = new[] { "Torso", "Hips", "UpperArms", "Forearms" }, ["Dress"] = new[] { "Torso", "Hips", "UpperArms", "Forearms", "Legs" }, ["Gown"] = new[] { "Hips", "Legs", "Feet" }, ["Skirt"] = new[] { "Hips", "Legs" }, ["Jeans"] = new[] { "Hips", "Legs", "Calves" }, ["Legs"] = new[] { "Hips", "Legs", "Calves" }, ["Shoes"] = new[] { "Feet" }, ["Gloves"] = new[] { "Hands" },
         };
         readonly Dictionary<string, Dictionary<string, Renderer>> sets = new Dictionary<string, Dictionary<string, Renderer>>(); readonly Dictionary<string, Renderer> skin = new Dictionary<string, Renderer>();
         public string Now { get; private set; } = "";
@@ -43,7 +43,7 @@ namespace SurviveI95.Game
             foreach (var z in skin) z.Value.gameObject.SetActive(!hidden.Contains(z.Key)); return true;
         }
 
-        static readonly Dictionary<string, string> Names = new Dictionary<string, string> { ["1"] = "Ivory blouse and wrap skirt", ["2"] = "Emerald satin dress", ["3"] = "Pinstripe suit", ["4"] = "Champagne gown", ["5"] = "Red leather coat", ["6"] = "Varsity jacket and white jeans", ["7"] = "Red sundress" };
+        static readonly Dictionary<string, string> Names = new Dictionary<string, string> { ["1"] = "Ivory blouse and wrap skirt", ["2"] = "Emerald satin dress", ["3"] = "Pinstripe suit", ["4"] = "Black satin evening dress", ["5"] = "Oxblood leather jacket", ["6"] = "Red sundress" };
         /// <summary>Puts on the next set and remembers it for next time. Gives its name, or nothing when there is only one.</summary>
         public string Next()
         {

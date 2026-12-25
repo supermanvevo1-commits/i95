@@ -39,7 +39,7 @@ namespace SurviveI95.Game
         readonly Vector3[] restFingers = new Vector3[2], restPalm = new Vector3[2];
         public string Id { get; private set; }
         /// <summary>How at ease they are in their own skin (0-1): chin up, chest open, lids easy, half a smile. The creator's direction for these women: owning who they are, at any age.</summary>
-        public float Poise => Id == "newdriver" ? 1f : Id == "roxy" ? .9f : Id == "carla" ? .85f : Id == "tee" ? .8f : Id == "nico" ? .4f : 0f;
+        public float Poise => Id == "newdriver" ? 1f : Id == "newdriver2" ? .8f : Id == "roxy" ? .9f : Id == "carla" ? .85f : Id == "tee" ? .8f : Id == "nico" ? .4f : 0f;
         /// <summary>What they wear, for people whose clothes come in sets (null for the others).</summary>
         public Outfit Clothes { get; private set; }
         /// <summary>Hip joint to eyes when standing straight, and the arm's whole length to the wrist (m).</summary>

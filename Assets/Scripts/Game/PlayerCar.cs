@@ -81,7 +81,7 @@ namespace SurviveI95.Game
             }
             if (Time.time > emoteUntil) emote = "";
             if (k != null && k.oKey.wasPressedThisFrame) { var who = Driver != null ? Driver.Who : null; string now = who != null && who.Clothes != null ? who.Clothes.Next() : ""; if (now != "") Flash(now); }
-            if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { DriverBody.TestBody = DriverBody.TestBody == "newdriver" ? "" : "newdriver"; Flash(DriverBody.TestBody != "" ? "New driver in the seat (O changes her outfit)" : "Back to your driver"); } // until she has a name and a place on the driver page
+            if (k != null && k.f8Key.wasPressedThisFrame && !IsBike) { string b = DriverBody.TestBody; DriverBody.TestBody = b == "newdriver" ? "newdriver2" : b == "newdriver2" ? "" : "newdriver"; Flash(b == "newdriver" ? "Second new driver in the seat" : b == "newdriver2" ? "Back to your driver" : "New driver in the seat (O changes her outfit)"); } // until they have names and places on the driver page
             if (k != null && k.qKey.isPressed) fingerUntil = Mathf.Max(fingerUntil, Time.time + (k.qKey.wasPressedThisFrame ? .9f : .1f)); string want = Saying == "umbrella" && SayingFor < 1.35f && TestSay == "" ? "umbrella" : k != null && k.bKey.wasPressedThisFrame && !(Haul != null && Haul.On) ? "umbrella" : Time.time < fingerUntil ? "finger" : TestSay != "" ? TestSay : emote;
             if (IsBike || InMenu || !Rude && (want == "finger" || want == "umbrella" || System.Array.Exists(Emotes, e => e.rude && e.name == want))) want = ""; SayingFor = want == Saying ? SayingFor + Time.deltaTime : 0f; Saying = want;
         }
@@ -1089,6 +1089,7 @@ namespace SurviveI95.Game
             var followed = dollPelvis != null ? dollPelvis.position - Vector3.up * .35f : transform.position; // a thrown rider, or the vehicle
             var pivot = followed + Vector3.up * pivotHeight;
             float back = cameraBack + 0.9f * Mathf.Clamp01(Sim.Speed / Sim.TopSpeed);
+            back = InFrontOfTheDock(back);
             float radius = Mathf.Sqrt(back * back + (cameraUp - pivotHeight) * (cameraUp - pivotHeight));
             float restPitch = Mathf.Atan2(cameraUp - pivotHeight, back) * Mathf.Rad2Deg;
             float p = Mathf.Clamp(restPitch + orbitPitch, -6f, 30f) * Mathf.Deg2Rad;
@@ -1170,6 +1171,20 @@ namespace SurviveI95.Game
 
         /// <summary>The driver's eyes off the road (7b.3): 0 up, 1 on the phone.</summary>
         float EyesDown => Life == null ? 0f : Life.LooksUp ? Life.EyesDown * -.45f : Life.EyesDown;
+
+        /// <summary>Backed up to a dock there's a warehouse where the camera would be: it stays this side of the wall, over the trailer.</summary>
+        float InFrontOfTheDock(float back)
+        {
+            var site = Haul != null && Haul.On ? Path.Sites.Find(x => !x.IsStation && Sim.Current == x.Lot) : null; if (site == null) return back;
+            var dir = Quaternion.Euler(0f, camYaw + orbitYaw, 0f) * Vector3.forward; site.ToLot(transform.position, out float s0, out float lat0); site.ToLot(transform.position - dir * back, out float s1, out float lat1);
+            float t = 1f; foreach (var b in site.Boxes)
+            {
+                if (b.Height < 6f) continue; const float Off = .8f; // the building, not the parked trailers
+                float a0 = 0f, a1 = 1f; bool Cut(float p, float q, float lo, float hi) { float d = q - p; if (Mathf.Abs(d) < 1e-4f) return p > lo && p < hi; float u = (lo - p) / d, w = (hi - p) / d; if (u > w) (u, w) = (w, u); a0 = Mathf.Max(a0, u); a1 = Mathf.Min(a1, w); return a0 < a1; }
+                if (Cut(s0, s1, b.S - b.HalfS - Off, b.S + b.HalfS + Off) && Cut(lat0, lat1, b.Lat - b.HalfLat - Off, b.Lat + b.HalfLat + Off)) t = Mathf.Min(t, a0);
+            }
+            return Mathf.Max(8f, back * t);
+        }
 
         public void SnapCamera()
         {

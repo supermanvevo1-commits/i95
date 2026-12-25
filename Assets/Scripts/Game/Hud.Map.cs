@@ -106,7 +106,8 @@ namespace SurviveI95.Game
             GUI.color = DestRed; GUI.DrawTexture(new Rect(band.x + 12f * s, band.center.y - 5f * s, 10f * s, 10f * s), ring); GUI.color = keep;
             var left = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft };
             var rightAlign = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-            Text(new Rect(band.x + 30f * s, band.y, M - 110f * s, band.height), Time.time - reroutedAt < 2.5f ? "REROUTING" : DestinationName, left, Time.time - reroutedAt < 2.5f ? LimitAmber : Ink, false);
+            left.clipping = TextClipping.Clip; float room = M - 50f * s - rightAlign.CalcSize(new GUIContent(Miles(milesLeft))).x, wide = left.CalcSize(new GUIContent(DestinationName)).x; if (wide > room) left.fontSize = Mathf.Max(Mathf.RoundToInt(12f * s), Mathf.FloorToInt(left.fontSize * room / wide)); // a long name gets smaller, not under the miles
+            Text(new Rect(band.x + 30f * s, band.y, room, band.height), Time.time - reroutedAt < 2.5f ? "REROUTING" : DestinationName, left, Time.time - reroutedAt < 2.5f ? LimitAmber : Ink, false);
             Text(new Rect(band.x, band.y, M - 12f * s, band.height), Miles(milesLeft), rightAlign, Ink, false);
 
             DrawNextExit(r, bottom); DrawUnread(r);

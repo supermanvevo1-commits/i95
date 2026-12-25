@@ -52,16 +52,26 @@ namespace SurviveI95.Game
             var eyes = p.Eyes; float kick = Mathf.Pow(1f - Mathf.Clamp01(since / .16f), 2f); cam.transform.localPosition = new Vector3(.22f, eyes.y - .08f, 2.5f - .5f * kick); cam.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, eyes.y - .30f, 0f) - cam.transform.localPosition); cam.fieldOfView = 27f; cam.Render();
         }
 
+        /// <summary>Tests: one person standing as they do on the driver page, whole, from an angle around them (0 the front), as a picture.</summary>
+        public Texture2D Whole(string id, string set, float around, float t)
+        {
+            Prepare(id); foreach (var o in people.Values) if (o != null) o.gameObject.SetActive(false); var p = people[id]; gameObject.SetActive(true); p.gameObject.SetActive(true); if (set != "" && p.Clothes != null) p.Clothes.Wear(set);
+            for (int i = 0; i < 12; i++) Pose(p, t, .05f); float mid = p.Eyes.y * .54f; var from = Quaternion.Euler(0f, around, 0f) * new Vector3(0f, .12f, 5.4f); cam.transform.localPosition = new Vector3(0f, mid, 0f) + from; cam.transform.localRotation = Quaternion.LookRotation(-from + Vector3.up * .02f); cam.fieldOfView = 19.5f; cam.backgroundColor = new Color(.42f, .45f, .50f);
+            var rt = new RenderTexture(560, 1000, 24) { antiAliasing = 4 }; cam.targetTexture = rt; cam.Render(); var was = RenderTexture.active; RenderTexture.active = rt; var tx = new Texture2D(560, 1000, TextureFormat.RGB24, false); tx.ReadPixels(new Rect(0, 0, 560, 1000), 0, 0); tx.Apply(); RenderTexture.active = was; cam.targetTexture = film; cam.backgroundColor = Color.clear; rt.Release(); return tx;
+        }
+
         // Everyone stands their own way.
         void Pose(Person p, float t, float dt)
         {
             float b = Mathf.Sin(t * 1.5f), slow = Mathf.Sin(t * .55f); float lean = p.Id == "roxy" || p.Id == "carla" || p.Id == "newdriver" ? 5f : p.Id == "nico" ? -4f : p.Id == "walt" ? 0f : 2f, stoop = p.Id == "walt" ? 6f : p.Id == "eddie" ? 7f : p.Id == "ray" ? 3f : -1f - 2.5f * p.Poise;
-            var hips = new Vector3(lean * .008f + slow * .008f, p.LegLength + p.AnkleHeight - .012f, 0f); float yaw = 10f + slow * 4f;
+            var hips = new Vector3(lean * .010f + slow * .008f, p.LegLength + p.AnkleHeight - .016f, 0f); float yaw = 10f + slow * 4f;
             p.Torso(hips, false, Quaternion.Euler(0f, yaw, lean * .8f), Quaternion.Euler(stoop + b * .5f, yaw * .8f, -lean * .7f), Quaternion.Euler(stoop * .3f + (p.Id == "nico" ? -4f : 0f), yaw * .3f + Mathf.Sin(t * .8f) * 4f, lean * .5f + slow * 1.5f));
-            for (int i = 0; i < 2; i++) { float s = i == 0 ? -1f : 1f; p.Leg(i, new Vector3(.12f * s, p.AnkleHeight, i == 0 ? .03f : -.03f), new Vector3(.12f * s, 0f, 1f), new Vector3(.22f * s, 0f, 1f), Vector3.up); }
+            // The weight is on one leg, under the hips; the other is easy, its knee a little bent and its foot turned out. The poised ones stand narrower.
+            float apart = Mathf.Lerp(.125f, .085f, p.Poise), way = lean < 0f ? -1f : 1f;
+            for (int i = 0; i < 2; i++) { float s = i == 0 ? -1f : 1f; bool holds = s == way; p.Leg(i, new Vector3((holds ? apart * .80f : apart * 1.35f) * s, p.AnkleHeight, holds ? -.035f : .085f), new Vector3((holds ? .05f : .30f) * s, 0f, 1f), new Vector3((holds ? .14f : .42f) * s, 0f, 1f), Vector3.up); }
             var chest = (p.Shoulder(0) + p.Shoulder(1)) / 2f; var hip = p.Hips; float w = (p.Shoulder(1) - p.Shoulder(0)).magnitude / 2f;
             Person.Hand Hang(int i) { float s = i == 0 ? -1f : 1f; return p.Reach(hip + new Vector3((w + .075f) * s, -.10f, .06f + .01f * slow), new Vector3(-.05f * s, -1f, .15f), new Vector3(-s, 0f, -.15f), Person.Grip.Relaxed); }
-            Person.Hand OnHip(int i) { float s = i == 0 ? -1f : 1f; return p.Reach(hip + new Vector3(.155f * s, .13f, .045f), new Vector3(-.75f * s, -.45f, .45f), new Vector3(-.75f * s, .1f, -.65f), Person.Grip.Loose, .02f, .9f); }
+            Person.Hand OnHip(int i) { float s = i == 0 ? -1f : 1f; return p.Reach(hip + new Vector3(.155f * s, .13f, .045f), new Vector3(-.75f * s, -.45f, .45f), new Vector3(-.75f * s, .1f, -.65f), Person.Grip.Relaxed, .02f, .9f); }
             Person.Hand Folded(int i) { float s = i == 0 ? -1f : 1f; return p.Reach(chest + new Vector3(-.12f * s, i == 0 ? -.235f : -.20f, i == 0 ? .235f : .185f), new Vector3(-1f * s, .18f, i == 0 ? -.15f : .1f), new Vector3(.05f * s, .1f, -1f), Person.Grip.Loose, .03f, .7f); }
             Person.Hand L = Hang(0), R = Hang(1); string thing = "";
             switch (p.Id)
@@ -74,7 +84,7 @@ namespace SurviveI95.Game
                 case "eddie": { thing = "smoke"; float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * .75f) * 4f - 1.6f)); R = p.Reach(Vector3.Lerp(chest + new Vector3(.24f, -.20f, .20f), p.Mouth + new Vector3(.035f, -.02f, .055f), k), Vector3.Lerp(new Vector3(-.35f, .8f, .45f), new Vector3(-.75f, .75f, -.05f), k), new Vector3(-.5f, 0f, -.8f), new Person.Grip(14f, 16f, 46f, 52f, 18f, 24f), .008f, 1.7f); break; }
                 case "roxy": { L = OnHip(0); float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * .8f + 1.2f) * 3f)); var hair = p.Reach(p.Eyes + new Vector3(.115f, -.03f + .02f * b, -.02f), new Vector3(-.2f, .9f, -.35f), new Vector3(-1f, -.1f, -.1f), Person.Grip.Relaxed, .015f, 1.3f); R = Person.Hand.Lerp(Hang(1), hair, k); break; }
             }
-            p.Arm(0, L, new Vector3(-1f, -.35f, -.5f)); p.Arm(1, R, new Vector3(1f, -.35f, -.5f));
+            p.Arm(0, L, L.Wrist.y < hip.y + .02f ? new Vector3(-.35f, -.1f, -1f) : new Vector3(-1f, -.35f, -.5f)); p.Arm(1, R, R.Wrist.y < hip.y + .02f ? new Vector3(.35f, -.1f, -1f) : new Vector3(1f, -.35f, -.5f));
             if (thing != "")
             {
                 if (!things.TryGetValue(p.Id, out var g) || g == null) things[p.Id] = g = Person.Thing(thing, p.transform); if (!g.activeSelf) g.SetActive(true); var thumb = Vector3.Cross(R.Palm, R.Fingers);

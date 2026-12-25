@@ -76,8 +76,7 @@ namespace SurviveI95.Sim
         public CarHandling Sheet; internal float BrakeLevel;
         /// <summary>The sway and offset inside the lane last step, so a lane change starts from where the car really is (7.2).</summary>
         internal float Sway;
-        public float Offset;
-        internal float OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
+        public float Offset, OffsetVelocity, YawRate, Phase, StartledLeft, FlashTimer, BehindTimer, LastPlayerHit = -10f;
         // Run-ins with the player
         internal float PlayerLeadTime, TailTime, BlockTime, GrudgeCooldown, HonkCooldown, RageTimer, BrakeCheckLeft, AlongsideTime, RamCooldown;
         internal float RamAt = -10f, RamAccel = float.NaN, SinceChange = 99f, BlockSpeed, BlockLeft, ShoveLeft, ShoveDir;

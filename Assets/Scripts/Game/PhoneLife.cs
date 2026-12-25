@@ -90,7 +90,7 @@ namespace SurviveI95.Game
         // ---- standing in traffic: what's ahead, and who's behind
         string holdup = ""; float guess = -1f, gapAhead, lookNext, honkNext, hintAt = -99f; bool hinted; TrafficCar behind;
         /// <summary>Stopped, with nothing to do: the screen says once that the phone is there.</summary>
-        public bool Hint => Time.time - hintAt < 6f && Sim.Eyes == Phone.Look.Road && Sim.Waiting;
+        public bool Hint => Time.time - hintAt < 6f && !Elsewhere && Sim.Eyes == Phone.Look.Road && Sim.Waiting;
 
         void Around(float mph, float dt)
         {

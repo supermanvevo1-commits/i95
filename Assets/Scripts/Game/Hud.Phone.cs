@@ -38,8 +38,8 @@ namespace SurviveI95.Game
                 Panel(new Rect(x - 9f * s, y - 9f * s, w + 18f * s, h + 18f * s), new Color(.015f, .015f, .02f, 1f), round + 9f * s); GUI.DrawTexture(new Rect(x, y, w, h), life.View.Screen, ScaleMode.StretchToFill, true, 0f, Color.white, 0f, round);
             }
             // Who just wrote, or a direction, under the driver's name.
-            float top = 98f * s;
-            if (phone.ToastUntil > phone.Clock) { bool way = phone.Toast.StartsWith("In ") || phone.Toast.Contains("Exit") || phone.Toast.StartsWith("Express"); Banner(phone.Toast, "", top, way ? GuideGreen : ChipColor, way); }
+            float top = Mathf.Max(98f * s, Time.time - noticeAt < .1f ? noticeBottom + 8f * s : 0f); // under a notice from the road
+            if (phone.ToastUntil > phone.Clock && !string.IsNullOrEmpty(phone.Toast)) { bool way = phone.Toast.StartsWith("In ") || phone.Toast.Contains("Exit") || phone.Toast.StartsWith("Express"); Banner(phone.Toast, "", top, way ? GuideGreen : ChipColor, way); }
             else if (!phone.EyesDown && Time.time - life.BuzzedAt < 4f) Banner(life.Buzzed + (phone.Ringing ? "  is calling" : ""), phone.Where == Phone.Spot.Passenger ? "" : "M  LOOK", top, ChipColor, false);
             else if (life.Hint) Banner("Going nowhere for a while", "M  KILL SOME TIME", top, ChipColor, false);
             else if (phone.Where == Phone.Spot.Passenger && Time.time - life.SamAt < 7f) Banner(phone.PartnerName + " has the phone", "1 NEXT EXIT   2 TOLLS   3 DIRECTIONS   4 ZOOM   M TAKE IT BACK", top, ChipColor, false);

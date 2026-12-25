@@ -236,12 +236,16 @@ namespace SurviveI95.Sim
             if (u.Parked) { if (speed < 2f && s - c.S < 120f) return; u.Parked = false; }
             c.HoldDesired = true; c.PullingOver = false;
             float gap = s - halfLength - c.S - c.Length / 2f;
+            // You stopped in a lane and they're already past: onto the shoulder just ahead, and they wait for you there.
+            if (speed < 2f && gap < -halfLength) onShoulder = true;
             if (onShoulder)
             {
                 c.AskedLane = c.Lane == 0 ? -1 : 0;
                 bool there = c.Lane == 0 && !c.Changing && (gap < 160f || c.Offset > 2f); c.StayInLane = there;
                 if (!there && c.ShoulderOffset > 0f) Rejoin(u, dt);
-                if (there) c.ShoulderOffset = Mathf.Clamp(lateral - LaneCenter(c.S, 0), 2.6f, 3.3f);
+                // Onto the shoulder only behind you or past you, never alongside: too late to tuck in behind, they go by and stop ahead.
+                bool past = gap < -2f * halfLength - c.Length - 2f, tucks = c.Offset > 1.6f && gap > 0f || gap > 3f + c.Speed * 1.8f;
+                if (there) c.ShoulderOffset = tucks || past ? Mathf.Clamp(lateral - LaneCenter(c.S, 0), 2.6f, 3.3f) : 0f;
                 float room = gap - ParkGap;
                 // Overshot: they stop just ahead instead and walk back.
                 c.Desired = gap < -halfLength ? (there ? 0f : 8f) : Mathf.Max(speed, Mathf.Sqrt(2f * 2.2f * Mathf.Max(0f, room)));
@@ -256,6 +260,8 @@ namespace SurviveI95.Sim
             if (c.Lane != lane && !c.StayInLane) { c.AskedLane = lane; c.Cooldown = Mathf.Min(c.Cooldown, .2f); } else { c.AskedLane = -1; c.StayInLane = true; }
             // Closing hard from far back, easing in behind.
             c.Desired = Mathf.Clamp(speed + Mathf.Clamp((gap - 14f) * .22f, -6f, 24f), 5f, TopChase);
+            // You stopped in a lane: they stop behind you with the lights on, and wait for you to move over.
+            if (speed < 2f && gap > -halfLength) c.Desired = Mathf.Min(c.Desired, Mathf.Sqrt(2f * 2.2f * Mathf.Max(0f, gap - ParkGap - 3f)));
         }
 
         // ---------------------------------------------------------------- what they notice

@@ -49,11 +49,18 @@ namespace SurviveI95.EditorTools
                 }
                 return this;
             }
+            /// <summary>Nobody beside you in the right lane, or about to be. A blind lane change clips someone, and that's your fault.</summary>
+            bool RightIsClear()
+            {
+                float at = Path.HalfWidth(Car.S) - RoutePath.LaneWidth * .5f;
+                foreach (var c in Sim.Cars) { float d = c.S - Car.S, reach = Car.HalfLength + c.Length / 2f + 5f; if (Mathf.Abs(c.Lateral - at) < 2.2f && d < reach && d > -reach - Mathf.Max(0f, c.Speed - Car.Speed) * 4f) return false; }
+                return true;
+            }
             /// <summary>Pulls over as you should: right, slowing, onto the shoulder, stop.</summary>
             public Scene PullOver()
             {
                 Drive(60f, 55f, 1, until: () => Sim.StopUnit != null && Sim.StopUnit.Lights);
-                Sim.PlayerSignal = 1; Drive(5f, 45f, 0); Drive(5f, 25f, 0, 1.6f); Drive(8f, 0f, 0, 1.6f); Sim.PlayerSignal = 0;
+                Sim.PlayerSignal = 1; Drive(20f, 48f, 1, until: RightIsClear); Drive(5f, 45f, 0); Drive(5f, 25f, 0, 1.6f); Drive(8f, 0f, 0, 1.6f); Sim.PlayerSignal = 0;
                 return Drive(60f, 0f, 0, 1.6f, () => Sim.Stop == StopPhase.Talking || Sim.Stop == StopPhase.None);
             }
             /// <summary>Answers everything with the given answer number until it's over.</summary>

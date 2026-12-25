@@ -104,7 +104,7 @@ namespace SurviveI95.Game
                 var at = new Vector2(gx + Mathf.Clamp(fit.Side * kk, -reach, reach), mid - Mathf.Clamp(fit.Gap * kk, -pic.height * .4f, pic.height * .4f)); Rotated(white, new Rect(at.x - 1.3f * kk, at.y - 9.5f * kk, 2.6f * kk, 19f * kk), at, fit.Angle, new Color(tint.r, tint.g, tint.b, .85f));
             }
             float tx = pic.xMax + 16f * s, ty = y + 2f * s; float ft = 3.281f;
-            void Row(string name, string value, bool ok) { Text(new Rect(tx, ty, 110f * s, 26f * s), name, left, Dim, false); Text(new Rect(tx + 92f * s, ty, 180f * s, 26f * s), (ok ? "●  " : "○  ") + value, left, ok ? CruiseGreen : LimitAmber, false); ty += 30f * s; }
+            void Row(string name, string value, bool ok) { Text(new Rect(tx, ty, 110f * s, 26f * s), name, left, Dim, false); Text(new Rect(tx + 112f * s, ty, 180f * s, 26f * s), (ok ? "●  " : "○  ") + value, left, ok ? CruiseGreen : LimitAmber, false); ty += 30f * s; }
             if (door)
             {
                 Row("TO THE DOCK", $"{Mathf.Max(0f, fit.Gap) * ft:0.0} ft", fit.Gap < .5f);

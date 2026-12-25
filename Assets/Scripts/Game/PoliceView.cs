@@ -16,9 +16,9 @@ namespace SurviveI95.Game
         readonly Dictionary<PoliceUnit, View> views = new Dictionary<PoliceUnit, View>();
         readonly List<PoliceUnit> gone = new List<PoliceUnit>();
         PlayerCar player; TrafficManager traffic; DayNight dayNight;
-        Material red, blue, dark, tan, brown, skin;
+        Material red, blue, dark;
         AudioClip wail, yelp;
-        Transform officer; Transform[] limbs; float beside; // 0 at the cruiser, 1 at your window
+        Officer officer; float beside; // 0 at the cruiser, 1 at your window
 
         void Start() { player = GetComponent<PlayerCar>(); traffic = GetComponent<TrafficManager>(); }
 
@@ -120,7 +120,6 @@ namespace SurviveI95.Game
             Material Lit(Color c, float smooth) { var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); return m; }
             Material Glow(Color c) { var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", c); return m; }
             red = Glow(new Color(1f, .05f, .03f) * 4f); blue = Glow(new Color(.1f, .25f, 1f) * 4f); dark = Lit(new Color(.03f, .03f, .035f), .6f);
-            tan = Lit(new Color(.62f, .52f, .37f), .15f); brown = Lit(new Color(.16f, .11f, .07f), .3f); skin = Lit(new Color(.5f, .34f, .25f), .3f);
         }
 
         AudioClip Wail => wail != null ? wail : wail = MakeSiren("siren_wail", 4.4f, 650f, 1450f);
@@ -148,47 +147,22 @@ namespace SurviveI95.Game
         {
             bool atStop = sim.StopUnit != null && (sim.Stop == StopPhase.Walking || sim.Stop == StopPhase.Talking || sim.Stop == StopPhase.Over);
             if (!atStop || player.InMenu) { if (officer != null && officer.gameObject.activeSelf) officer.gameObject.SetActive(false); beside = 0f; return; }
-            if (officer == null) MakeOfficer();
-            if (!officer.gameObject.activeSelf) officer.gameObject.SetActive(true);
+            if (officer == null) officer = Officer.Make();
+            if (!officer.gameObject.activeSelf || beside == 0f && sim.Stop == StopPhase.Walking && sim.StopFor < .1f) { officer.gameObject.SetActive(true); officer.Appear(); }
             bool here = sim.Stop == StopPhase.Walking || sim.Stop == StopPhase.Talking && !(sim.Talk.Checking && sim.StopFor < 5f) || sim.Stop == StopPhase.Over && sim.StopFor < 5f;
             float was = beside; beside = Mathf.MoveTowards(beside, here ? 1f : 0f, Time.deltaTime / (sim.Stop == StopPhase.Walking ? 5.5f : 3.6f));
             var u = sim.StopUnit.Car; var road = player.Path;
             var from = road.Point(u.S + 1f, u.Lateral + u.Width / 2f + .5f);
-            var car = player.transform; float side = player.Sim.HalfWidth + .55f;
+            var car = player.transform; float side = player.Sim.HalfWidth + .72f; // room to bend down
             var to = car.position + car.right * side + car.forward * .35f; to.y = road.Point(player.Sim.S, player.Sim.Lateral + side).y;
+            if ((from - to).magnitude > 16f) from = to + (from - to).normalized * 16f; // stopped a long way off: you see the last of the walk
             var at = Vector3.Lerp(from, to, beside); bool walking = Mathf.Abs(beside - was) > 1e-5f;
             var look = walking ? (beside > was ? to - from : from - to) : -car.right; look.y = 0f;
             if (look.sqrMagnitude < .01f) look = car.forward;
-            officer.SetPositionAndRotation(at, Quaternion.Slerp(officer.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-Time.deltaTime * 8f)));
-            float swing = walking ? Mathf.Sin(Time.time * 7.5f) * 24f : 0f;
-            limbs[0].localRotation = Quaternion.Euler(swing, 0f, 0f); limbs[1].localRotation = Quaternion.Euler(-swing, 0f, 0f);
-            limbs[2].localRotation = Quaternion.Euler(-swing * .7f, 0f, 5f); limbs[3].localRotation = Quaternion.Euler(walking ? swing * .7f : -58f, 0f, -5f); // the other hand holds the notepad
+            officer.transform.SetPositionAndRotation(at, Quaternion.Slerp(officer.transform.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-Time.deltaTime * 8f)));
+            // Eyes on whoever is driving, or on the paperwork back at the cruiser.
+            bool window = beside > .97f; officer.Step(window, window ? car.TransformPoint(-.36f, 1.12f, .1f) : officer.transform.TransformPoint(0f, 1.1f, 1.2f), window && sim.Talk != null ? sim.Talk.Line : "", sim.Talk != null ? sim.Talk.Mood : .5f);
         }
-
-        void MakeOfficer()
-        {
-            Materials();
-            officer = new GameObject("Officer").transform;
-            Transform Joint(float x, float y) { var j = new GameObject("Joint").transform; j.SetParent(officer, false); j.localPosition = new Vector3(x, y, 0f); return j; }
-            limbs = new[] { Joint(-.1f, .92f), Joint(.1f, .92f), Joint(-.25f, 1.45f), Joint(.25f, 1.45f) };
-            for (int i = 0; i < 2; i++)
-            {
-                Part(PrimitiveType.Capsule, limbs[i], new Vector3(0f, -.42f, 0f), new Vector3(.17f, .43f, .18f), tan);
-                Part(PrimitiveType.Cube, limbs[i], new Vector3(0f, -.86f, .05f), new Vector3(.11f, .1f, .28f), dark);
-                Part(PrimitiveType.Capsule, limbs[i + 2], new Vector3(0f, -.27f, 0f), new Vector3(.11f, .29f, .12f), tan);
-                Part(PrimitiveType.Sphere, limbs[i + 2], new Vector3(0f, -.58f, 0f), new Vector3(.1f, .12f, .1f), skin);
-            }
-            Part(PrimitiveType.Cube, limbs[3], new Vector3(0f, -.64f, .05f), new Vector3(.13f, .02f, .19f), dark);
-            Part(PrimitiveType.Capsule, officer, new Vector3(0f, 1.2f, 0f), new Vector3(.42f, .34f, .27f), tan);
-            Part(PrimitiveType.Cylinder, officer, new Vector3(0f, .95f, 0f), new Vector3(.38f, .04f, .27f), dark); // the belt
-            Part(PrimitiveType.Sphere, officer, new Vector3(-.1f, 1.36f, .13f), new Vector3(.06f, .07f, .02f), Badge());
-            Part(PrimitiveType.Capsule, officer, new Vector3(0f, 1.6f, 0f), new Vector3(.12f, .08f, .12f), skin);
-            Part(PrimitiveType.Sphere, officer, new Vector3(0f, 1.71f, .01f), new Vector3(.19f, .24f, .21f), skin);
-            Part(PrimitiveType.Cylinder, officer, new Vector3(0f, 1.79f, .01f), new Vector3(.4f, .008f, .42f), brown); // the campaign hat
-            Part(PrimitiveType.Cylinder, officer, new Vector3(0f, 1.85f, .01f), new Vector3(.2f, .06f, .22f), brown);
-        }
-
-        static Material Badge() { var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", new Color(.85f, .65f, .2f)); m.SetFloat("_Metallic", .8f); m.SetFloat("_Smoothness", .7f); return m; }
 
         void OnDestroy() { if (officer != null) Destroy(officer.gameObject); foreach (var v in views.Values) if (v.Root != null) Destroy(v.Root.gameObject); }
     }
