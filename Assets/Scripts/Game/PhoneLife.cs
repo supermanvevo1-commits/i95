@@ -166,6 +166,7 @@ namespace SurviveI95.Game
             if (Sim.Ringing) { if (Time.time > ringAt) { ringAt = Time.time + 2.4f; Play(ArcadeSounds.Buzz, .6f); BuzzedAt = Time.time; } } else if (ringAt > 0f) ringAt = 0f;
             if (Sim.JustChimed) Play(ArcadeSounds.Chime, .45f);
             if (Sim.JustJoined) Play(ArcadeSounds.Move, .4f); if (Sim.JustCrashed) Play(ArcadeSounds.No, .45f); if (Sim.JustRight) Play(ArcadeSounds.Chime, .35f); if (Sim.JustWrong) Play(ArcadeSounds.No, .3f);
+            if (Sim.JustWon) Play(ArcadeSounds.Pick, .5f); if (Sim.JustPaid > 0f && car.Trip != null) car.Trip.Earn(-Sim.JustPaid);
             if (Sim.JustScored) { PlayerPrefs.SetString("phoneRecords", JsonUtility.ToJson(Sim.Records)); PlayerPrefs.Save(); }
             if (Sim.JustSent) Play(ArcadeSounds.Move, .3f);
             if (Sim.JustDropped) Play(ArcadeSounds.Count, .5f);
@@ -242,8 +243,8 @@ namespace SurviveI95.Game
             if (n > 0 && (pad != null && pad.buttonWest.wasPressedThisFrame || Wheel.Pressed(Wheel.HighBeams))) { Choose(Cursor + 1); Cursor = 0; }
             if (pad != null && pad.buttonEast.wasPressedThisFrame || Wheel.Pressed(Wheel.Hazards)) Sim.Back();
         }
-        /// <summary>Tailback is running: the car isn't going anywhere, so left and right are the game's.</summary>
-        public bool Steering => Sim.On == Phone.Page.Tailback && Sim.Eyes == Phone.Look.Phone && !Sim.OwnLook && !Sim.Moving && Sim.Game != null && !Sim.Game.Over;
+        /// <summary>A game is running: the car isn't going anywhere, so left and right are the game's.</summary>
+        public bool Steering => Sim.Eyes == Phone.Look.Phone && !Sim.OwnLook && !Sim.Moving && (Sim.On == Phone.Page.Tailback && Sim.Game != null && !Sim.Game.Over || Sim.On == Phone.Page.Horde && Sim.Horde != null && Sim.Horde.Playing);
         static UnityEngine.InputSystem.Controls.KeyControl Digit(Keyboard k, int n) => n == 1 ? k.digit1Key : n == 2 ? k.digit2Key : n == 3 ? k.digit3Key : n == 4 ? k.digit4Key : k.digit5Key;
 
         void Choose(int n) { if (Sim.Where == Phone.Spot.Passenger) SamAt = Time.time; Sim.Choose(n); car.Dash.Dirty(); }

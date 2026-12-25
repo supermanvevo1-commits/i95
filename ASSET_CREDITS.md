@@ -47,6 +47,7 @@
 - kloofendal_48d_partly_cloudy_puresky (HDRI), Poly Haven, CC0, https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
 - Overpass (font) by Delve Withrington / Red Hat, SIL Open Font License 1.1, https://overpassfont.org
 - Barlow Semi Condensed (font) by Jeremy Tribby, SIL Open Font License 1.1, https://tribby.com/fonts/barlow/
+- Inter (font, on the phone) by The Inter Project Authors, SIL Open Font License 1.1, https://rsms.me/inter/ (in `Assets/Resources/Fonts`, license beside it)
 - island_tree_01 (model), Poly Haven, CC0, https://polyhaven.com/a/island_tree_01
 - island_tree_02 (model), Poly Haven, CC0, https://polyhaven.com/a/island_tree_02
 - island_tree_03 (model), Poly Haven, CC0, https://polyhaven.com/a/island_tree_03

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SurviveI95.Sim
@@ -7,10 +8,10 @@ namespace SurviveI95.Sim
     // What's in each driver's phone (M7e): who writes to them, what they say and when, and how it can end. All of it is in
     // Resources/Data/phone.json, whose note explains every field.
 
-    /// <summary>One of the answers to a message.</summary>
+    /// <summary>One of the five answers to a message. Go is the talk it leads to; cost is what it takes out of the wallet.</summary>
     [Serializable] public class PhoneReply
     {
-        public string say, wrong, promise, then; public float feel, value;
+        public string say, wrong, promise, then, go; public float feel, value, cost;
         /// <summary>One or two letters: "k", "no".</summary>
         public bool Curt => say != null && say.Trim().Length <= 2;
     }
@@ -45,19 +46,23 @@ namespace SurviveI95.Sim
     {
         public string driver; public float typing = 1f; public bool typos; public int tickets;
         public PhoneContact[] contacts; public PhoneMessage[] messages; public PhoneEnding[] endings; public PhoneRival[] rivals; public PhoneOpener[] openers;
+        /// <summary>What answers lead to: something they say next and five more answers. Reached from as many places as you like, said once a trip.</summary>
+        public PhoneMessage[] talks;
+        /// <summary>Wrong numbers, scams and dentists, each a small phone book of its own. A trip gets a few of them.</summary>
+        [NonSerialized] public List<PhoneBook> strangers;
 
-        [Serializable] class Table { public PhoneContact anyone; public List<PhoneBook> phones = new List<PhoneBook>(); }
+        [Serializable] class Table { public PhoneContact anyone; public List<PhoneBook> phones = new List<PhoneBook>(), strangers = new List<PhoneBook>(); }
 
         public static List<PhoneBook> Parse(string json)
         {
             var t = JsonUtility.FromJson<Table>(json);
             // Someone with nothing of their own to say about it says what anyone would.
-            foreach (var b in t.phones) foreach (var c in b.contacts)
+            foreach (var b in t.phones.Concat(t.strangers)) foreach (var c in b.contacts)
             {
                 c.worried = Or(c.worried, t.anyone.worried); c.ignored = Or(c.ignored, t.anyone.ignored); c.kept = Or(c.kept, t.anyone.kept); c.broke = Or(c.broke, t.anyone.broke); c.caught = Or(c.caught, t.anyone.caught);
                 c.enough = Or(c.enough, t.anyone.enough); c.texting = Or(c.texting, t.anyone.texting); c.sam = Or(c.sam, t.anyone.sam); c.gossip = Or(c.gossip, t.anyone.gossip); c.curt = Or(c.curt, t.anyone.curt);
             }
-            return t.phones;
+            foreach (var b in t.phones) b.strangers = t.strangers; return t.phones;
         }
         static string[] Or(string[] own, string[] anyone) => own != null && own.Length > 0 ? own : anyone;
 
@@ -71,8 +76,8 @@ namespace SurviveI95.Sim
     /// <summary>One line of a chat.</summary>
     public class PhoneEntry
     {
-        public string Text; public bool Mine, Read, Heard, Photo, BySam; public float At, ReadAt = -1f, SentAt; public PhoneMessage From;
-        /// <summary>What was meant, when the car sent something else.</summary>
+        public string Text; public bool Mine, Read, Heard, Photo, BySam, Liked; public float At, ReadAt = -1f, SentAt; public PhoneMessage From;
+        /// <summary>What was meant, when the car sent something else. Liked: they put a heart on it instead of writing back.</summary>
         public string Meant;
     }
 

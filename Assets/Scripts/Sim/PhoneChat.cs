@@ -30,7 +30,7 @@ namespace SurviveI95.Sim
         float TypeSeconds(string say) => Mathf.Max(1f, say.Length / Speed);
 
         PhoneFriend Friend(string id) => friends.Find(f => f.Def.id == id);
-        List<PhoneFriend> Recent() => friends.Where(f => f.Log.Count > 0).OrderByDescending(f => f.LastAt).Take(4).ToList();
+        List<PhoneFriend> Recent() => friends.Where(f => f.Log.Count > 0).OrderByDescending(f => f.LastAt).Take(Most).ToList();
         PhoneFriend LastUnread() => friends.Where(f => f.Unread > 0).OrderByDescending(f => f.LastAt).FirstOrDefault();
         public List<PhoneFriend> Inbox => Recent();
         void Open(PhoneFriend f) { fresh = false; chat = f; On = Page.Chat; readFor = 0f; }
@@ -68,12 +68,31 @@ namespace SurviveI95.Sim
         {
             Outcomes(dt);
             // Nobody writes in the first minute, right after a crash, during a call, or on top of the last one.
-            if (Clock < 45f || Clock - lastBuzz < (EyesDown && On == Page.Chat && outbox.Exists(o => o.who == chat) ? 6f : 20f) || Clock - crashAt < 25f || InCall || Ringing) return;
-            for (int i = 0; i < outbox.Count; i++) if (outbox[i].at <= Clock) { var o = outbox[i]; outbox.RemoveAt(i); if (o.who.Gone && o.from == null && o.text != null && !o.who.Def.enough.Contains(o.text)) return; Arrive(o.who, o.text, o.from); return; }
-            foreach (var m in Book.messages) if (Due(m)) { sent.Add(m.id); came[m.id] = Clock; var f = Friend(m.from); if (m.call) Ring(f, m); else Arrive(f, Fill(m.say), m); return; }
+            if (Clock < 45f || Clock - lastBuzz < (EyesDown && On == Page.Chat && outbox.Exists(o => o.who == chat) ? 2.5f : Lingering ? 7f : 20f) || Clock - crashAt < 25f || InCall || Ringing) return;
+            for (int i = 0; i < outbox.Count; i++) if (outbox[i].at <= Clock && !(outbox[i].from != null && Asks(outbox[i].who))) { var o = outbox[i]; outbox.RemoveAt(i); if (o.who.Gone && o.from == null && o.text != null && !o.who.Def.enough.Contains(o.text)) return; Arrive(o.who, o.text, o.from); return; }
+            foreach (var m in messages) if (Due(m)) { sent.Add(m.id); came[m.id] = Clock; var f = Friend(m.from); if (m.call) Ring(f, m); else Arrive(f, Fill(m.say), m); return; }
             // Family chatter fills the quiet stretches, sooner when you're stuck and have the time.
-            if (Clock < nextChatter && jamFor < 25f) return;
-            foreach (var m in Book.messages) if (m.chatter && !sent.Contains(m.id) && !Friend(m.from).Gone && (string.IsNullOrEmpty(m.needs) || Met(m.needs))) { sent.Add(m.id); came[m.id] = Clock; nextChatter = Clock + Mathf.Lerp(45f, 95f, Roll()); Arrive(Friend(m.from), Fill(m.say), m); return; }
+            if (Clock < nextChatter && jamFor < 25f || HoldingTalk || came.Count == 0 && Clock < 200f && jamFor < 25f) return; // nobody opens a trip with small talk
+            mayWrite.Clear();
+            // Anyone may be next; what each of them has to say comes in its own order.
+            foreach (var m in messages) if (m.chatter && !sent.Contains(m.id) && !Friend(m.from).Gone && !Asks(Friend(m.from)) && !mayWrite.Exists(o => o.from == m.from) && (string.IsNullOrEmpty(m.needs) || Met(m.needs)) && (chatty || jamFor >= 25f)) mayWrite.Add(m);
+            if (mayWrite.Count == 0) return; var next = (Lingering ? mayWrite.Find(m => m.from == chat.Def.id) : null) ?? mayWrite[rng.Next(mayWrite.Count)]; sent.Add(next.id); came[next.id] = Clock; nextChatter = Clock + Mathf.Lerp(45f, 95f, Roll()); Arrive(Friend(next.from), Fill(next.say), next);
+        }
+        readonly List<PhoneMessage> mayWrite = new List<PhoneMessage>(), messages = new List<PhoneMessage>(), talks = new List<PhoneMessage>(); readonly HashSet<string> talked = new HashSet<string>(); bool chatty;
+        /// <summary>In the middle of a conversation, looking at it: nobody else starts one.</summary>
+        bool HoldingTalk => EyesDown && On == Page.Chat && chat != null && (typing != null || HasReplies(chat) || outbox.Exists(o => o.who == chat));
+        /// <summary>They've asked something that matters and are waiting: small talk can wait too.</summary>
+        static bool Asks(PhoneFriend f) => f.Open != null && !f.Open.From.chatter;
+        /// <summary>Standing still, still looking at someone's page: they think of something else to say.</summary>
+        bool Lingering => EyesDown && On == Page.Chat && chat != null && jamFor >= 25f;
+        /// <summary>They're typing: the three dots.</summary>
+        public bool WritingBack(PhoneFriend f) => f != null && outbox.Exists(o => o.who == f && o.at - Clock < 4f && !string.IsNullOrEmpty(o.text));
+
+        /// <summary>This driver's own people, and a few of the strangers who have everyone's number.</summary>
+        void Gather(int seed)
+        {
+            messages.AddRange(Book.messages); if (Book.talks != null) talks.AddRange(Book.talks); chatty = Book.messages.Any(m => m.chatter); if (Book.strangers == null) return;
+            var pick = new System.Random(seed * 31 + 7); foreach (var s in Book.strangers.OrderBy(_ => pick.Next()).Take(3).ToList()) { foreach (var c in s.contacts) friends.Add(new PhoneFriend { Def = c, Feel = c.feel }); messages.AddRange(s.messages); if (s.talks != null) talks.AddRange(s.talks); }
         }
 
         void Later(PhoneFriend f, string text, float seconds) { if (!string.IsNullOrEmpty(text)) outbox.Add((Clock + seconds, f, text, null)); }
@@ -112,13 +131,13 @@ namespace SurviveI95.Sim
         void ChatChoices()
         {
             if (chat == null) return;
-            if (HasReplies(chat) && chat.Open.Read) foreach (var r in chat.Open.From.replies.Take(3)) { string say = Fill(r.say); choices.Add(C(say, TypeSeconds(say))); }
+            if (HasReplies(chat) && chat.Open.Read) foreach (var r in chat.Open.From.replies.Take(Most)) { string say = Fill(r.say); choices.Add(C(say, TypeSeconds(say))); }
             else { foreach (var o in Openers(chat)) { string say = Fill(o.say); choices.Add(C(say, TypeSeconds(say))); } if (!chat.Def.noCalls) choices.Add(C("Call " + chat.Def.name)); }
         }
 
         void ChatChoose(int n)
         {
-            if (HasReplies(chat) && chat.Open.Read) { var r = chat.Open.From.replies[n - 1]; typing = new PhoneReply { say = Fill(r.say), wrong = r.wrong, promise = r.promise, then = r.then, feel = r.feel, value = r.value }; typedFor = chat; typedAs = n - 1; typed = 0f; opening = null; letters.Clear(); return; }
+            if (HasReplies(chat) && chat.Open.Read) { var r = chat.Open.From.replies[n - 1]; typing = new PhoneReply { say = Fill(r.say), wrong = r.wrong, promise = r.promise, then = r.then, go = r.go, cost = r.cost, feel = r.feel, value = r.value }; typedFor = chat; typedAs = n - 1; typed = 0f; opening = null; letters.Clear(); return; }
             var first = Openers(chat); if (n <= first.Count) { opening = first[n - 1]; typing = new PhoneReply { say = Fill(opening.say) }; typedFor = chat; typedAs = 0; typed = 0f; letters.Clear(); }
             else if (!chat.Def.noCalls) Dial(chat);
         }
@@ -150,12 +169,24 @@ namespace SurviveI95.Sim
         {
             var to = f.Open; if (to == null) return; float took = Clock - to.At; f.Open = null; f.Answered++;
             f.Log.Add(new PhoneEntry { Text = text, Mine = true, Read = true, At = Clock, Meant = text == r.say ? null : r.say }); f.LastAt = Clock; JustSent = true; answered[to.From.id] = (which, Clock);
-            float feel = r.feel; if (took < 75f && r.feel > .04f) feel += .08f;
+            float feel = r.feel; if (to.From.chatter) feel *= feel > 0f ? .4f : 1f; else if (took < 75f && r.feel > .04f) feel += .08f; // small talk is nice, but it isn't what counts
             if (r.Curt && !f.Def.easy) { f.Curt++; if (f.Curt > 1) { feel -= .18f; if (f.Curt == 2) Later(f, Line(f.Def.curt), 14f); } }
             if (to.From.quiet) { feel -= .25f; if (Moving) Later(f, Line(f.Def.texting), 10f); } // she said not to
             Warm(f, feel);
             if (!string.IsNullOrEmpty(r.promise)) Promise(f, r);
-            if (!string.IsNullOrEmpty(r.then)) Later(f, Fill(r.then), 8f + 8f * Roll());
+            if (r.cost > 0f) { Spent += r.cost; JustPaid = r.cost; Tell("You paid $" + r.cost.ToString(r.cost % 1f > 0f ? "0.00" : "0", System.Globalization.CultureInfo.InvariantCulture)); }
+            // Watching for it, it comes in seconds; otherwise when they get to it.
+            float soon = Eyes == Look.Phone ? 2.5f + 2.5f * Roll() : 8f + 8f * Roll(); bool back = !string.IsNullOrEmpty(r.then); if (back) Later(f, Fill(r.then), soon);
+            if (!LeadTo(r.go, back ? soon + 5f : soon) && !back && r.feel > 0f && !r.Curt) f.Log[f.Log.Count - 1].Liked = true;
+        }
+        /// <summary>Dollars that went out through the phone, all together and on this step.</summary>
+        public float Spent { get; private set; } public float JustPaid { get; private set; }
+
+        // Where an answer leads: the next thing said, by them or by someone they told. Once a trip, however many ways lead there.
+        bool LeadTo(string id, float after)
+        {
+            if (string.IsNullOrEmpty(id) || talked.Contains(id)) return false; var t = talks.Find(x => x.id == id); var f = t == null ? null : Friend(t.from); if (f == null || f.Gone) return false; talked.Add(id);
+            outbox.Add((Clock + after, f, Fill(t.say), new PhoneMessage { id = t.id, from = t.from, say = t.say, replies = t.replies, photo = t.photo, chatter = true })); return true;
         }
 
         void Warm(PhoneFriend f, float by)
@@ -173,7 +204,7 @@ namespace SurviveI95.Sim
         {
             if (asked == null || Clock > askedUntil) return;
             if (!answering) { choices.Add(C("Hear it")); return; }
-            if (DashReads && HasReplies(asked)) foreach (var r in asked.Open.From.replies.Take(3)) choices.Add(C(Fill(r.say)));
+            if (DashReads && HasReplies(asked)) foreach (var r in asked.Open.From.replies.Take(Most)) choices.Add(C(Fill(r.say)));
         }
 
         void SpokenChoose(int n)
@@ -181,7 +212,7 @@ namespace SurviveI95.Sim
             if (!answering) { ReadOut(asked); return; }
             var f = asked; var r = f.Open.From.replies[n - 1]; string meant = Fill(r.say), text = meant; asked = null; Say(DriverName, meant);
             if (!string.IsNullOrEmpty(r.wrong) && Roll() < Rules.Misheard) { text = Fill(r.wrong); Tell("Sent: “" + text + "”", 6f); } else Tell("Sent", 2f);
-            bool wrong = text != meant; Answer(f, n - 1, new PhoneReply { say = meant, promise = wrong ? null : r.promise, then = wrong ? "what" : r.then, value = r.value, feel = wrong ? Mathf.Min(0f, r.feel) - .05f : r.feel }, text, true);
+            bool wrong = text != meant; Answer(f, n - 1, new PhoneReply { say = meant, promise = wrong ? null : r.promise, then = wrong ? "what" : r.then, go = wrong ? null : r.go, cost = wrong ? 0f : r.cost, value = r.value, feel = wrong ? Mathf.Min(0f, r.feel) - .05f : r.feel }, text, true);
         }
 
         /// <summary>The car reads someone's messages out loud. Everyone in it hears.</summary>
