@@ -30,6 +30,10 @@ namespace SurviveI95.Sim
         public bool Involved;
         /// <summary>When a motorcycle went down (sim clock) and to which side (+1 right), for its fall; -1 while upright.</summary>
         public float DownAt = -1f, DownSide = 1f;
+        /// <summary>The driver went out through the windshield (7.6): nobody is in it any more.</summary>
+        public bool Thrown;
+        /// <summary>How hard the last hit changed this car's speed (m/s), and how fast the driver left it: for what they shout (Fright).</summary>
+        public float LastPush, ThrownAt;
         /// <summary>After a minor crash the driver keeps control, pulls onto the right shoulder, stops with hazards on and
         /// waits, as Florida's "Move It" law asks when only property is damaged (s. 316.061).</summary>
         public bool PullingOver;
@@ -956,6 +960,7 @@ namespace SurviveI95.Sim
                         bool loses = bike ? slip > .045f || Mathf.Abs(spinC) > .3f || Mathf.Abs(dvcS) > 2.6f
                                           : slip > .14f || Mathf.Abs(spinC) > .9f || Mathf.Abs(dvcS) > 9f; // stability control (standard since 2012) catches a fair twist
                         LastHit = System.FormattableString.Invariant($"{(endHit ? "end" : "side")} closing={closing:F1} dvS={dvcS:F1} dvL={dvcL:F1} spin={spinC:F2} slip={slip:F3} loses={loses} rS={rS:F1} rL={rL:F1}");
+                        c.LastPush = Mathf.Sqrt(dvcS * dvcS + dvcL * dvcL); MaybeThrow(c, c.Speed - dvcS, c.Speed); // no seatbelt (7.6)
                         bool chaser = PlayerChaser(c); // trained for this: it takes a good deal more to lose one, and nothing if they're the one pushing
                         if (chaser) loses = !Pushing(c) && (slip > .24f || Mathf.Abs(spinC) > 1.8f || Mathf.Abs(dvcS) > 9f);
                         if (c.Wrecked) c.YawRate += spinC;
@@ -974,7 +979,7 @@ namespace SurviveI95.Sim
                         }
                         // The player's damage grows with the speed change they took; the nose crumples when they hit with it.
                         float change = Mathf.Sqrt(dvS * dvS + dvL * dvL);
-                        damage = .75f * Mathf.Pow(change / 26f, 2f) + jt / mp * .02f;
+                        damage = impact < 1f ? 0f : .75f * Mathf.Pow(change / 26f, 2f) + jt / mp * .02f; // two cars resting against each other don't wear each other out
                         if (endHit && nS < 0f) crush = Mathf.Min(.5f, change * .022f);
                     }
                 }

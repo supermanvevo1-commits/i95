@@ -68,14 +68,45 @@ namespace SurviveI95.Game
 
         static readonly Dictionary<string, Mesh> empties = new Dictionary<string, Mesh>();
         /// <summary>The full model with nobody in it, for a parked car.</summary>
-        static Mesh Empty(string look)
+        static Mesh Empty(string look, bool open = false)
         {
-            if (empties.TryGetValue(look, out var m) && m != null) return m;
-            foreach (var t in Resources.Load<GameObject>("Traffic/" + look).GetComponentsInChildren<Transform>(true)) if (t.name == "Near") return empties[look] = Join(t, look + "_Empty", false, true);
+            if (!open && empties.TryGetValue(look, out var m) && m != null) return m;
+            foreach (var t in Resources.Load<GameObject>("Traffic/" + look).GetComponentsInChildren<Transform>(true)) if (t.name == "Near") return open ? Join(t, look + "_Open", false, true, true) : empties[look] = Join(t, look + "_Empty", false, true);
             return null;
         }
 
-        static Mesh Join(Transform part, string name, bool two, bool empty = false)
+        static readonly Dictionary<string, Mesh> brokens = new Dictionary<string, Mesh>();
+        /// <summary>The full model after its driver went through the windshield (7.6): nobody in it, a hole on the driver's side, and
+        /// the glass round the hole in a fourth part, for the cracks. A convertible's or a truck's too.</summary>
+        public static Mesh Broken(string look)
+        {
+            if (brokens.TryGetValue(look, out var kept) && kept != null) return kept;
+            var whole = Empty(look, true); if (whole == null) return null;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); whole.GetVertices(v); whole.GetNormals(n); whole.GetUVs(0, uv);
+            var glass = whole.GetTriangles(Glass); var keep = new List<int>(); var pane = new List<int>(); var box = new Bounds(); bool any = false;
+            for (int i = 0; i < glass.Length; i += 3)
+            {
+                Vector3 a = v[glass[i]], b = v[glass[i + 1]], c = v[glass[i + 2]], face = Vector3.Cross(b - a, c - a).normalized;
+                bool front = Mathf.Abs(face.z) > .22f && Mathf.Abs(face.x) < .62f && (a.z + b.z + c.z) / 3f > whole.bounds.center.z * .5f; // the side windows face sideways, the back one is behind
+                (front ? pane : keep).AddRange(new[] { glass[i], glass[i + 1], glass[i + 2] }); if (front) foreach (var p in new[] { a, b, c }) { if (!any) { box = new Bounds(p, Vector3.zero); any = true; } else box.Encapsulate(p); }
+            }
+            var mid = new Vector3(Mathf.Max(-.37f, box.min.x * .55f), Mathf.Lerp(box.min.y, box.max.y, .52f), box.center.z); float slope = box.size.magnitude > 0f ? Mathf.Sqrt(box.size.y * box.size.y + Mathf.Min(box.size.z, 1.2f) * Mathf.Min(box.size.z, 1.2f)) / Mathf.Max(.05f, box.size.y) : 1f;
+            Vector2 On(Vector3 p) => new Vector2(p.x - mid.x, (p.y - mid.y) * slope); // flat on the glass, from the hole's middle
+            var cracked = new List<int>();
+            void Lay(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, int deep)
+            {
+                bool In(Vector3 p) { var q = On(p); return q.magnitude < .33f * ThrownBody.Ragged(Mathf.Atan2(q.y, q.x)); }
+                int inside = (In(a) ? 1 : 0) + (In(b) ? 1 : 0) + (In(c) ? 1 : 0); if (inside == 3) return;
+                if (deep > 0 && (inside > 0 || On((a + b + c) / 3f).magnitude < .55f)) { Vector3 ab = (a + b) / 2f, bc = (b + c) / 2f, ca = (c + a) / 2f, nab = (na + nb).normalized, nbc = (nb + nc).normalized, nca = (nc + na).normalized; Lay(a, ab, ca, na, nab, nca, deep - 1); Lay(ab, b, bc, nab, nb, nbc, deep - 1); Lay(ca, bc, c, nca, nbc, nc, deep - 1); Lay(ab, bc, ca, nab, nbc, nca, deep - 1); return; }
+                if (inside > 1) return; foreach (var (p, q) in new[] { (a, na), (b, nb), (c, nc) }) { cracked.Add(v.Count); v.Add(p); n.Add(q); uv.Add(On(p) / ThrownBody.CrackSize + Vector2.one * .5f); }
+            }
+            for (int i = 0; i < pane.Count; i += 3) Lay(v[pane[i]], v[pane[i + 1]], v[pane[i + 2]], n[pane[i]], n[pane[i + 1]], n[pane[i + 2]], 2);
+            var mesh = new Mesh { name = look + "_Broken", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.subMeshCount = 4; mesh.SetTriangles(whole.GetTriangles(Paint), Paint); mesh.SetTriangles(keep, Glass); mesh.SetTriangles(whole.GetTriangles(Rest), Rest); mesh.SetTriangles(cracked, 3);
+            mesh.RecalculateBounds(); mesh.UploadMeshData(true); Object.Destroy(whole); return brokens[look] = mesh;
+        }
+
+        static Mesh Join(Transform part, string name, bool two, bool empty = false, bool open = false)
         {
             var filter = part.GetComponent<MeshFilter>(); var shown = part.GetComponent<MeshRenderer>();
             if (filter == null || shown == null || filter.sharedMesh == null) return null;
@@ -100,7 +131,7 @@ namespace SurviveI95.Game
             mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv);
             if (two) { mesh.subMeshCount = 2; mesh.SetTriangles(tris[Paint], 0); mesh.SetTriangles(tris[Rest], 1); }
             else { mesh.subMeshCount = 3; for (int i = 0; i < 3; i++) mesh.SetTriangles(tris[i], i); }
-            mesh.RecalculateBounds(); mesh.UploadMeshData(true);
+            mesh.RecalculateBounds(); if (!open) mesh.UploadMeshData(true); // open: still to be worked on
             return mesh;
         }
 

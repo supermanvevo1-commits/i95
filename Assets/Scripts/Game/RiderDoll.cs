@@ -70,6 +70,18 @@ namespace SurviveI95.Game
             return d;
         }
 
+        // ---- out of a car (7.6): vehicles are solid to them, all but their own while they leave it
+        /// <summary>The real body drawn over this one, and what to do with it when the ragdoll goes.</summary>
+        public Person Worn; public System.Action Gone; public bool Landed; object own; bool outOfCar;
+        public Transform Ground => ground;
+        public void Leave(object car) { own = car; outOfCar = true; }
+
+        /// <summary>Says who a car's two boxes are solid to: everybody thrown out of another car. Fallen motorcyclists slide as they always have.</summary>
+        public static void Meet(Collider low, Collider cab, object car)
+        {
+            foreach (var o in alive) { if (o.Root == null) continue; bool pass = !o.outOfCar || o.own == car; foreach (var s in o.skins) if (s != null) { Physics.IgnoreCollision(s, low, pass); if (cab.enabled) Physics.IgnoreCollision(s, cab, pass); } }
+        }
+
         void Ignore(RiderDoll o)
         {
             foreach (var s in skins) { if (s == null || o.floor == null) continue; Physics.IgnoreCollision(s, o.floor); Physics.IgnoreCollision(s, o.median); Physics.IgnoreCollision(s, o.rail); }
@@ -112,7 +124,7 @@ namespace SurviveI95.Game
                 laid = true; laidS = s; ground.SetPositionAndRotation(road.Center(s), Quaternion.LookRotation(road.Tangent(s), Vector3.up));
                 var body = ground.GetComponent<Rigidbody>(); body.position = ground.position; body.rotation = ground.rotation;
                 // The median wall and the guardrail line, where they stop cars too. Ramps have neither here.
-                median.enabled = rail.enabled = !road.IsRamp;
+                median.enabled = !road.IsRamp; rail.enabled = median.enabled && lat < road.HalfWidth(s) + RoutePath.BarrierRight; // whoever is already past the rail isn't held back by it
                 median.transform.localPosition = new Vector3(-road.HalfWidth(s) - RoutePath.BarrierLeft - .5f, 1.3f, 0f);
                 rail.transform.localPosition = new Vector3(road.HalfWidth(s) + RoutePath.BarrierRight + .5f, 1.3f, 0f);
             }
@@ -131,6 +143,7 @@ namespace SurviveI95.Game
         public void Remove()
         {
             alive.Remove(this);
+            Gone?.Invoke(); Gone = null; Worn = null;
             if (Root != null) Object.Destroy(Root);
             if (ground != null) Object.Destroy(ground.gameObject);
             Root = null; Pelvis = null; ground = null;

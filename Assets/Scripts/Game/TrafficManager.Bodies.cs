@@ -98,10 +98,10 @@ namespace SurviveI95.Game
         {
             var b = v.Set.Body;
             bool close = distance < (v.Close ? closeDistance + 6f : closeDistance); // a little give, so a car at the edge doesn't flicker
-            if (close != v.Close || !v.Used)
+            if (close != v.Close || !v.Used || c.Thrown != v.Broken)
             {
-                v.Close = close; v.Used = true;
-                v.Filter.sharedMesh = close ? b.Near : b.Mid;
+                v.Close = close; v.Used = true; v.Broken = c.Thrown;
+                v.Filter.sharedMesh = close ? (c.Thrown ? TrafficBody.Broken(v.Key) : null) ?? b.Near : b.Mid; // the windshield gone and nobody at the wheel (7.6)
                 if (v.TrailerRoot != null) v.TrailerRoot.GetComponent<MeshFilter>().sharedMesh = close || b.TrailerMid == null ? b.Trailer : b.TrailerMid;
                 foreach (var w in v.Wheels) w.at.gameObject.SetActive(close);
                 DressBody(c, v, v.PhoneLit);
@@ -113,7 +113,7 @@ namespace SurviveI95.Game
         void DressBody(TrafficCar c, View v, bool phone)
         {
             var mats = BodyMaterials(c, phone, v.Close);
-            v.Renderer.sharedMaterials = mats; if (v.TrailerRenderer != null) v.TrailerRenderer.sharedMaterials = mats;
+            v.Renderer.sharedMaterials = v.Broken && v.Close && v.Filter.sharedMesh.subMeshCount > 3 ? new[] { mats[0], mats[1], mats[2], ThrownBody.Cracked() } : mats; if (v.TrailerRenderer != null) v.TrailerRenderer.sharedMaterials = mats;
             foreach (var w in v.Wheels) { w.shown.sharedMaterials = new[] { mats[TrafficBody.Paint], mats[TrafficBody.Rest] }; w.shown.shadowCastingMode = v.Renderer.shadowCastingMode; }
         }
 

@@ -75,7 +75,9 @@ namespace SurviveI95.EditorTools
             {
                 case "ping": return "ok";
                 case "laneaudit": return LaneAudit.Run(Path.Combine(Dir, "audit.txt"));
+                case "cannonbench": return CannonBench.Run(); // the clock, the pace, the record and the speed feel (no Play mode, a second)
                 case "crashbench": return CrashBench.Run(Path.Combine(Dir, "crashbench.txt")); // scripted crashes with one traffic vehicle (6.0)
+                case "ejectbench": return EjectBench.Run(); // the seatbelt's rules, no Play mode (7.6)
                 case "roadbench": return RoadBench.Run(a.Length > 2 ? F(a, 2) : 70f, a.Length > 3 ? a[3] : "all"); // [mph] [car|all] (7.2, no Play mode)
                 case "wearcheck": FloridaSliceBuilder.MakeLaneWear(); return "lane wear texture remade from RoadSurface";
                 case "steertrace": { DriveSim.DriveModel = Array.IndexOf(a, "nodrive") < 0; var r = SteerBench.TraceDodge(a[2], F(a, 3), F(a, 4), a.Length > 5 && a[5] != "nodrive" ? F(a, 5) : .15f); DriveSim.DriveModel = true; return r; } // car mph switchAt [lead] [nodrive] // car mph switchAt: one keyboard dodge, step by step
@@ -126,7 +128,7 @@ namespace SurviveI95.EditorTools
                 case "phonetrip": return PhoneBench.Trip(a.Length > 2 ? a[2] : "tee", a.Length > 3 ? a[3] : "kind", a.Length > 4 ? a[4] : "medium"); // <driver> [kind|cold|liar|silent] [easy|medium|hard]: one trip's messages, minute by minute
                 case "playstyle": return PhoneCommands.Style(a); // [easy|medium|hard|n]
                 case "driverbench": return DriverBench.Run(a.Length > 2 ? a[2] : "sedan"); // [car]: what each playable person does to a drive (7b.3, no Play mode)
-                case "radiobench": return SurviveI95.Sim.RadioBench.Run(JsonUtility.FromJson<SurviveI95.Sim.RadioFile>(Resources.Load<TextAsset>("Data/radio").text), a.Length > 2 ? (int)F(a, 2) : 100, 120f); // [drives]: two hours of every station each (M7d, no Play mode)
+                case "radiobench": return SurviveI95.Sim.RadioBench.Run(CarRadio.LoadStations(), a.Length > 2 ? (int)F(a, 2) : 100, 120f); // [drives]: two hours of every station each (M7d, no Play mode)
                 case "radiocheck": return RadioCheck.Report(); // which songs and voices may ship (M7d, no Play mode)
                 case "bikebench": return BikeBench.Run(a.Length > 2 ? a[2] : "all"); // [bike|all]: how each motorcycle rides (7.5, no Play mode)
                 case "biketrace": return BikeBench.Trace(a[2], F(a, 3)); // bike mph: a held key step by step
@@ -620,19 +622,20 @@ namespace SurviveI95.EditorTools
                     return "cruise bot";
                 }
                 case "glance": car.TestGlance = a[2] == "off" ? null : a[2]; return "glance " + a[2];
-                case "radio": // what's on every station | next | prev | on | off | station <1-5> | volume <0-30> | news (as it would be read now) | list on|off | break on|off | duck on|off (M7d)
+                case "radio": // what's on every station | next | prev | on | off | station <n> | point <n> | aim <x> <y> (the mouse, on the open wheel) | pick (let go) | skip <s> (this station, that far ahead) | volume <0-30> | news (as it would be read now) | list on|off | break on|off | duck on|off (M7d)
                 {
                     var rad = car.Radio; if (rad == null) return "no radio"; if (a.Length < 3) return rad.Status();
                     switch (a[2])
                     {
                         case "next": rad.Next(1); break; case "prev": rad.Next(-1); break; case "on": rad.Power(true); break; case "off": rad.Power(false); break;
-                        case "station": rad.Tune((int)F(a, 3) - 1); break; case "volume": rad.SetVolume(F(a, 3) / 30f); break; case "news": return rad.NewsNow();
+                        case "station": rad.Tune((int)F(a, 3) - 1); break; case "point": rad.Point((int)F(a, 3) - 1); break; case "aim": rad.Aim(new Vector2(F(a, 3), F(a, 4))); return "aims at " + (rad.Pointed + 1); case "pick": rad.CloseList(true); break; case "skip": rad.Skip(F(a, 3)); break; case "volume": rad.SetVolume(F(a, 3) / 30f); break; case "news": return rad.NewsNow();
                         case "list": if (a[3] == "on") rad.OpenList(); else rad.CloseList(false); break; case "break": car.Dash.Break(a[3] == "on"); break; case "duck": rad.Duck("test", a[3] == "on"); break;
                         default: return "ERROR radio " + a[2];
                     }
                     return rad.Status();
                 }
                 case "lookback": car.TestLookBack = a[2] == "on"; return "look back " + a[2];
+                case "cannon": return CannonBench.Command(a, car); // start | end | status | feel <mph> (0 = the car's own) | dial on|off | record forget (M10)
                 case "haul": // truck jobs (10.5d): haul start | take n | door n | enter | above on|off | end | status
                     switch (a.Length > 2 ? a[2] : "status")
                     {
@@ -722,6 +725,19 @@ namespace SurviveI95.EditorTools
                     hb.Desired = F(a, 3) / DriveSim.MetersPerSecondToMph; hb.HoldDesired = true; return "holds " + a[3] + " mph";
                 }
                 case "bikeleans": { var bl = TrafficManager.BigBikeLean; TrafficManager.BigBikeLean = ""; return bl.Length == 0 ? "no hard leans" : bl; } // what traffic bikes were doing past 0.4 g since the last read
+                case "screams": { var sc = car.GetComponent<Screams>(); if (a.Length > 2) Screams.On = a[2] != "off"; var said = string.Join("\n", sc.Said); if (a.Length > 2 && a[2] == "clear") sc.Said.Clear(); return said == "" ? "nobody has made a sound" : said; } // [on|off|clear]: who cried out, how, and from how far (7.6)
+                case "belts": // off|on|auto: nobody in traffic buckled up, everybody, or as they are; alone: how many aren't (7.6)
+                    if (a.Length > 2) TrafficSim.TestBelts = a[2] == "off" ? false : a[2] == "on" ? true : (bool?)null; return car.GetComponent<TrafficManager>().Sim.BeltReport();
+                case "throwtest": // mph [m ahead] [vehicle that hits] [vehicle that's hit] [its mph]: one car into the back of another, right now (7.6)
+                {
+                    var tts = car.GetComponent<TrafficManager>().Sim; var defs = SurviveI95.Data.GameData.LoadVehicles().vehicles; float tm = F(a, 2) / DriveSim.MetersPerSecondToMph, ta = a.Length > 3 ? F(a, 3) : 30f;
+                    var hd = defs.Find(v => v.id == (a.Length > 4 ? a[4] : "sedan")); var sd = defs.Find(v => v.id == (a.Length > 5 ? a[5] : "sedan"));
+                    var hc = tts.Create(hd, DriverKind.Normal, car.Sim.S + ta, 1, tm); var sc = tts.Create(sd, DriverKind.Normal, car.Sim.S + ta + (hd.lengthM + sd.lengthM) / 2f + 9f, 1, a.Length > 6 ? F(a, 6) / DriveSim.MetersPerSecondToMph : 0f);
+                    foreach (var tc2 in new[] { hc, sc }) { tc2.Desired = tc2.Speed; tc2.HoldDesired = true; tc2.StayInLane = true; tc2.Traits = new DriverTraits { Attention = .2f, Aggression = .1f, LaneDiscipline = .9f }; tc2.Temper = 0; }
+                    return $"{hc.Def.id}#{hc.Id} into {sc.Def.id}#{sc.Id}";
+                }
+                case "belt": if (a.Length > 2) car.Sim.Belted = a[2] == "on"; return $"your seatbelt is {(car.Sim.Belted ? "on" : "off")}; ejected {car.Sim.Ejected}, {car.Sim.Ejections} times" + (car.GetComponent<TrafficManager>().LastThrown is RiderDoll lastOut && lastOut.Root != null ? "; last body: " + lastOut.Report() : ""); // [on|off] (7.6)
+                case "ejectfilm": return a.Length < 3 ? EjectFilm.State : EjectFilm.Go(car, Path.Combine(Dir, "shots", a[2] + ".png"), a.Length > 3 ? F(a, 3) : .12f, a.Length > 4 ? F(a, 4) : 60f, a.Length > 5 ? F(a, 5) : 5f, a.Length > 6 ? F(a, 6) : 1.4f); // name [seconds between] [angle] [m] [height]: waits for somebody to be thrown from a car and films it as 20 pictures (7.6)
                 case "bikecam": return a[2] == "off" ? SurviveI95.EditorTools.BikeCam.Off() : SurviveI95.EditorTools.BikeCam.Follow(car, (int)F(a, 2), a.Length > 3 ? F(a, 3) : 5f, a.Length > 4 ? F(a, 4) : 20f, a.Length > 5 ? F(a, 5) : .8f); // id [metres] [angle] [height] | off: the camera follows a traffic bike, for clips (7.5)
                 case "bikefall": car.Sim.Fall(a.Length > 2 ? a[2] : "test", a.Length > 3 ? F(a, 3) : 1f); return "down"; // [cause] [side]
                 case "fallstrip": if (a.Length < 3) return SurviveI95.EditorTools.FallStrip.State; return SurviveI95.EditorTools.FallStrip.Go(car, Path.Combine(Dir, "shots", a[2] + ".png"), a.Length > 3 ? a[3] : "test", a.Length > 4 ? F(a, 4) : 1f, a.Length > 5 ? F(a, 5) : .2f); // name [cause] [side] [seconds between]: a fall as a sheet of 20 pictures (7.5)

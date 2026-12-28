@@ -26,9 +26,11 @@ namespace SurviveI95.Game
         public int Station { get; private set; }
         public int StationCount => (Sim?.Stations.Count ?? 0) + (HasMine ? 1 : 0);
         public bool OnMine => Sim != null && Station == Sim.Stations.Count;
-        /// <summary>The list is held open; Pointed is the one the mouse is on.</summary>
+        /// <summary>The wheel of stations is held open; Pointed is the one the mouse is on.</summary>
         public bool ListOpen { get; private set; }
-        public int Pointed => Mathf.Clamp(Mathf.RoundToInt(pointer), 0, Mathf.Max(0, StationCount - 1));
+        public int Pointed => Mathf.Clamp(pointer, 0, Mathf.Max(0, StationCount - 1));
+        /// <summary>When the station was last changed, for the card with its picture.</summary>
+        public float TunedAt { get; private set; } = -99f;
         /// <summary>When something was last changed, for the card on screen.</summary>
         public float ChangedAt { get; private set; } = -99f;
         /// <summary>The hand is on the volume knob rather than the station's.</summary>
@@ -40,12 +42,20 @@ namespace SurviveI95.Game
 
         public void Init(PlayerCar owner)
         {
-            car = owner; trip = GetComponent<Trip>(); var asset = Resources.Load<TextAsset>("Data/radio"); if (asset == null) { enabled = false; return; }
-            file = JsonUtility.FromJson<RadioFile>(asset.text); On = PlayerPrefs.GetInt("radioOn", 1) == 1; Volume = Mathf.Clamp01(PlayerPrefs.GetFloat("radioVolume", .5f));
+            car = owner; trip = GetComponent<Trip>(); file = LoadStations(); if (file == null) { enabled = false; return; }
+            On = PlayerPrefs.GetInt("radioOn", 1) == 1; Volume = Mathf.Clamp01(PlayerPrefs.GetFloat("radioVolume", .5f));
             var voices = Resources.Load<TextAsset>("Radio/voices"); if (voices != null) foreach (var row in voices.text.Split('\n')) { var p = row.Trim().Split(' '); if (p.Length == 2 && float.TryParse(p[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sec)) voiceSeconds[p[0]] = sec; }
             BuildSpeakers(); foreach (var z in car.Path.WorkZones) Road.Zones.Add(new RadioZone { Start = z.Start, End = z.End, Left = z.Side > 0, LimitMph = z.LimitMph(car.Path.LimitMph(z.Start - 600f)) }); Road.Place = PlaceName;
-            ReadFolder(); NewDrive(UnityEngine.Random.Range(1, 1000000)); if (car.Dash != null) car.Dash.Radio = this;
+            loadedSafe = StreamSafe; ReadFolder(); NewDrive(UnityEngine.Random.Range(1, 1000000)); if (car.Dash != null) car.Dash.Radio = this;
         }
+
+        /// <summary>Every station on the dial. The creator's own (Tools/make_my_stations.py; their songs are kept out of the repository) come first, when they are here and "Safe for streaming" is off.</summary>
+        public static RadioFile LoadStations()
+        {
+            var asset = Resources.Load<TextAsset>("Data/radio"); if (asset == null) return null; var all = JsonUtility.FromJson<RadioFile>(asset.text); var own = StreamSafe ? null : Resources.Load<TextAsset>("Radio/my_stations"); if (own == null) return all;
+            var more = JsonUtility.FromJson<RadioFile>(own.text); var list = new List<RadioStationDef>(more.stations); list.AddRange(all.stations); all.stations = list.ToArray(); if (more.drivers != null && more.drivers.Length > 0) { var who = new List<RadioDriver>(more.drivers); if (all.drivers != null) who.AddRange(all.drivers); all.drivers = who.ToArray(); /* the first line about a driver counts */ } return all;
+        }
+        bool loadedSafe;
 
         readonly Dictionary<string, float> voiceSeconds = new Dictionary<string, float>();
         string driverId = "";
@@ -63,7 +73,7 @@ namespace SurviveI95.Game
 
         // ---------------------------------------------------------------- what the player does
         const float HoldFor = .28f, HandFor = .9f;
-        float pointer, heldSince = -1f, repeatAt, handUntil = -1f, turnAt = -1f; int clicks; bool padUsed;
+        int pointer; Vector2 aim; float heldSince = -1f, repeatAt, handUntil = -1f, turnAt = -1f; int clicks; bool padUsed;
 
         /// <summary>The left bumper is being used for the radio, so it isn't a glance at the mirror.</summary>
         public bool PadUsed => padUsed;
@@ -79,7 +89,8 @@ namespace SurviveI95.Game
                 int turn = (k.periodKey.isPressed ? 1 : 0) - (k.commaKey.isPressed ? 1 : 0); if (turn != 0 && Time.unscaledTime >= repeatAt) { bool first = k.periodKey.wasPressedThisFrame || k.commaKey.wasPressedThisFrame; repeatAt = Time.unscaledTime + (first ? .3f : .07f); Louder(turn); } if (turn == 0) repeatAt = 0f;
                 if (k.slashKey.wasPressedThisFrame) Power(!On);
             }
-            if (ListOpen && Mouse.current != null) pointer = Mathf.Clamp(pointer - Mouse.current.delta.ReadValue().y * .022f, -.4f, StationCount - .6f);
+            if (ListOpen && Mouse.current != null) 
+ Aim(Mouse.current.delta.ReadValue());
             if (pad != null)
             {
                 if (!pad.leftShoulder.isPressed) padUsed = false;
@@ -93,13 +104,18 @@ namespace SurviveI95.Game
         }
         float padRepeatAt;
 
-        public void OpenList() { if (ListOpen || car.HandBy == "phone") return; if (!On) Power(true); ListOpen = true; pointer = Station; Reach(false, 99f); if (car.Dash != null) car.LookDown("radio", 1f, car.Dash.ScreenAt); Changed(); }
-        public void CloseList(bool choose) { if (!ListOpen) return; int to = Pointed; ListOpen = false; car.LookDown("radio", 0f, default); handUntil = Time.time + .35f; if (choose && to != Station) Tune(to); Changed(); }
+        public void OpenList() { if (ListOpen || car.HandBy == "phone") return; if (!On) Power(true); ListOpen = true; pointer = Station; aim = Vector2.zero; Reach(false, 99f); Changed(); /* the wheel is in front of the driver, so the eyes stay up */ }
+        /// <summary>The mouse pushes a point about inside the wheel, and the station on that side is picked. Near the middle nothing changes.</summary>
+        public void Aim(Vector2 moved) { aim = Vector2.ClampMagnitude(aim + moved * .011f, 1f); if (aim.magnitude > .4f) pointer = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(aim.x, aim.y) / (2f * Mathf.PI), 1f) * StationCount) % StationCount; }
+        /// <summary>For tests: as if the mouse were on this one.</summary>
+        public void Skip(float seconds) { if (!OnMine) Sim.Stations[Station].Skip(seconds); }
+        public void Point(int to) { pointer = to; aim = Vector2.zero; }
+        public void CloseList(bool choose) { if (!ListOpen) return; int to = Pointed; ListOpen = false; handUntil = Time.time + .35f; if (choose && to != Station) Tune(to); Changed(); }
         public void Next(int step) { if (StationCount == 0) return; if (!On) { Power(true); return; } clicks += step; Tune(((Station + step) % StationCount + StationCount) % StationCount); Reach(false, HandFor); }
 
         public void Tune(int to)
         {
-            if (to < 0 || to >= StationCount) return; Station = to; PlayerPrefs.SetString("radioStation." + driverId, OnMine ? "mine" : Sim.Stations[to].Def.id); Quiet(); hiss = .22f; Changed();
+            if (to < 0 || to >= StationCount) return; CloseOpening(); Station = to; PlayerPrefs.SetString("radioStation." + driverId, OnMine ? "mine" : Sim.Stations[to].Def.id); Quiet(); hiss = .22f; TunedAt = Time.unscaledTime; Changed();
         }
 
         /// <summary>One click of the volume knob: a thirtieth.</summary>
@@ -207,18 +223,18 @@ namespace SurviveI95.Game
             if (Sim == null) return; float dt = Time.deltaTime, real = Time.unscaledDeltaTime;
             if (trip != null) { if (trip.Elapsed < tripWas - 1f) NewDrive(UnityEngine.Random.Range(1, 1000000)); tripWas = trip.Elapsed; } string who = car.Life != null && car.Life.Who != null ? car.Life.Who.id : ""; if (who != driverId) Seat();
             bool driving = !car.InMenu && Time.timeScale > 0f; if (!driving) { if (ListOpen) CloseList(false); heldSince = -1f; } else Keys();
-            if (ListOpen && car.HandBy == "phone") { ListOpen = false; car.LookDown("radio", 0f, default); heldSince = -1f; Changed(); }
+            if (ListOpen && car.HandBy == "phone") { ListOpen = false; heldSince = -1f; Changed(); }
             if (!ListOpen && Time.time > handUntil) car.FreeHand("radio"); if (car.Dash != null && Time.time >= turnAt) car.Dash.Turn(On ? Volume : 0f, clicks);
-            if (Station >= StationCount) Station = 0;
-            if (driving) { LookAtRoad(); Sim.Tuned = On && !OnMine && gain > .05f ? Station : -1; Sim.Step(dt, Road); }
-            if (OnMine) StepMine(); else StopMine();
+            if (StreamSafe != loadedSafe) { loadedSafe = StreamSafe; CloseOpening(); file = LoadStations(); NewDrive(UnityEngine.Random.Range(1, 1000000)); } if (Station >= StationCount) Station = 0;
+            if (driving) { LookAtRoad(); Sim.Tuned = On && !OnMine && !Opening && gain > .05f ? Station : -1; Sim.Step(dt, Road); }
+            if (OnMine && !Opening) StepMine(); else StopMine(); StepOpening();
 
             // It waits for the title song: the two never play together. Then it comes up as if someone had just switched it on.
             if (menu == null && real > 0f && Time.unscaledTime >= menuAskAt) { menuAskAt = Time.unscaledTime + 2f; menu = FindAnyObjectByType<GameMenu>(); } bool clear = !car.InMenu && (menu == null || menu.SongVolume < .02f); wake = clear ? Mathf.MoveTowards(wake, 1f, real / 2.2f) : car.InMenu && Time.timeScale > 0f ? 0f : wake;
             // A hard hit knocks it out for a second.
             if (car.Sim.ImpactCount != shownImpacts) { shownImpacts = car.Sim.ImpactCount; if (car.Sim.LastImpact > 8f) { cut = 1f; hiss = Mathf.Max(hiss, .9f); } } cut = Mathf.MoveTowards(cut, 0f, dt / 1.1f); bool gone = cut > .05f && Mathf.PerlinNoise(Time.time * 19f, 2f) < .3f + .5f * cut;
             float want = On ? Volume * (Ducked ? .22f : 1f) * wake * (car.Cockpit ? 1f : .8f) * (gone ? 0f : 1f) : 0f; gain = Mathf.MoveTowards(gain, want, real / (gone ? .02f : Ducked ? .25f : .4f)); hiss = Mathf.MoveTowards(hiss, 0f, real);
-            var (from, to) = Speakers(car.VehicleId); if (!car.Cockpit) to *= .8f; high.cutoffFrequency = from; low.cutoffFrequency = Mathf.Lerp(low.cutoffFrequency, to, 1f - Mathf.Exp(-real * 6f));
+            var (from, to) = Speakers(car.VehicleId); if (!car.Cockpit) to *= .8f; high.cutoffFrequency = Opening || !OnMine && Sim.Stations[Station].Def.nonstop ? Mathf.Min(from, 40f) : from; /* the opening song and the creator's stations keep their bass in any car */ low.cutoffFrequency = Mathf.Lerp(low.cutoffFrequency, to, 1f - Mathf.Exp(-real * 6f));
             Play(real); Air();
         }
         float tripWas, menuAskAt;
@@ -229,12 +245,13 @@ namespace SurviveI95.Game
         void Play(float real)
         {
             float songGain = 0f; RadioLine line = null;
-            if (!OnMine && On)
+            if (!OnMine && !Opening && On)
             {
                 var s = Sim.Stations[Station]; line = s.Line;
                 if (s.Now.Song != null)
                 {
-                    var song = s.Now.Song; var clip = Ready(song.id, SongSound(song)); songGain = Db(song.gainDb) * (s.Over != null ? .16f : 1f) * (hiss > .06f && cut <= 0f ? .15f : 1f);
+                    var song = s.Now.Song; var clip = Ready(song.id, SongSound(song)); songGain = Db(song.gainDb) * (song.placeholder ? 1f : 1.4f) /* a real record has to stand over the road */ * (s.Over != null ? .16f : 1f) * (hiss > .06f && cut <= 0f ? .15f : 1f);
+                    if (s.Now.Length - s.At < 9f && s.NextSong != null) SongSound(s.NextSong); // the next one is ready when this one ends
                     if (clip != null)
                     {
                         float at = song.placeholder ? s.At % clip.length : Mathf.Min(s.At, clip.length - .05f);
@@ -258,13 +275,13 @@ namespace SurviveI95.Game
 
         // ---------------------------------------------------------------- for the screen, the HUD and the tests
         /// <summary>What to write for what is being said: who, and the words. Null when there's nothing to show.</summary>
-        public RadioLine Caption { get { if (Sim == null || !On || OnMine || car.InMenu || gain < .01f || Captions == 0) return null; var l = Sim.Stations[Station].Line; return l != null && (l.News || Captions == 2) ? l : null; } }
+        public RadioLine Caption { get { if (Sim == null || !On || OnMine || Opening || car.InMenu || gain < .01f || Captions == 0) return null; var l = Sim.Stations[Station].Line; return l != null && (l.News || Captions == 2) ? l : null; } }
 
         public string Status()
         {
             if (Sim == null) return "no radio"; var sb = new System.Text.StringBuilder(FormattableString.Invariant($"{(On ? "on" : "off")} volume {Volume * 30f:0} gain {gain:F2} station {Station + 1} of {StationCount} hand={car.HandBy} eyes={car.EyesOff:F1} list={ListOpen} ducked={Ducked}"));
             for (int i = 0; i < Sim.Stations.Count; i++) { var s = Sim.Stations[i]; sb.Append(FormattableString.Invariant($"\n{(i == Station ? ">" : " ")} {s.Def.Label} {s.Def.name}: {(s.Now.Song != null ? s.Now.Song.title + (s.Now.Song.placeholder ? " (made up)" : "") : s.Now.Kind + " " + s.Now.Id)} {s.At:0}/{s.Now.Length:0} s{(s.Line != null ? "  " + s.Line.Who + ": " + s.Line.Text : "")}")); }
-            sb.Append(FormattableString.Invariant($"\nroad: s={Road.S:F0} jam={Road.Jam:F2} zones={Road.Zones.Count} fires={Road.Fires.Count} wrecks={Road.Crashes.Count} | sounds kept {sounds.Count}, playing {(deckSong == "" ? "-" : deckSong)} at {decks[deck].time:F1} s, voice {(voice.isPlaying ? voiceLine : "-")} | my songs {MineCount}{(own != null && own.isPlaying ? $", playing {mineTitle} at {own.time:F1} s" : "")}")); return sb.ToString();
+            sb.Append(FormattableString.Invariant($"\nroad: s={Road.S:F0} jam={Road.Jam:F2} zones={Road.Zones.Count} fires={Road.Fires.Count} wrecks={Road.Crashes.Count} | sounds kept {sounds.Count}, playing {(deckSong == "" ? "-" : deckSong)} at {decks[deck].time:F1} s, voice {(voice.isPlaying ? voiceLine : "-")} | opening {(Opening ? $"{firstTitle} at {OpeningAt:F1} s, playing {first != null && first.isPlaying}" : "-")} | my songs {MineCount}{(own != null && own.isPlaying ? $", playing {mineTitle} at {own.time:F1} s" : "")}")); return sb.ToString();
         }
 
         /// <summary>For tests: the traffic report as it would be read now.</summary>

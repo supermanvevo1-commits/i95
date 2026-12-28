@@ -361,6 +361,12 @@ Every vehicle drives like what it is. The same stats drive the player and traffi
         - Clip: `.livebridge/clips/traffic_bikes_phone.mp4`.
         - Not yet: a touring bike and a scooter; traffic's bikes don't split lanes; the rider's injuries and helmets (Florida lets riders over 21 go without one with $10,000 of medical cover); being crushed under a truck; the bike's mirrors in glances; the sport bike's gauges are below the line of sight from the helmet (as on a real one); a rider who gets up and walks back to the bike; the bikes are first-pass shapes for the art pass.
 - [ ] 7.6 People in a crash (asked by the creator on 2026-11-11): a seatbelt you buckle (a key; a chime nags until you do; Florida fines drivers who don't, and about 9 in 10 Americans wear one). Unbelted in a hard frontal hit, you go through the windshield and tumble down the road (ragdoll), as in GTA IV; belted, you stay in the seat and take the hit as a daze or concussion (9.6). Airbags fire in a frontal hit of roughly 10-15 mph or more, as real ones do: a bang, a cloud of powder, the view blocked for a moment, and the car still drivable but the bag spent. Open vehicles (convertibles with the top down, motorcycles, people riding in pickup beds) throw their occupants much more easily, and in a rollover especially. Traffic drivers get the same rules, so a wreck ahead can leave someone in the road
+    - Built 2026-12-25 (asked again that day: "like in gta iv"): the seatbelt and the way out through the windshield, for traffic and for you. A stop of 18 to 27 mph toward the nose throws an unbelted driver (20 for you); hit from behind, the seat catches them. The glass gives, the seat is empty, and the body goes over the hood, over or off whatever it lands on, and slides to a stop. Drivers behind brake and steer around it. L buckles you; a drive starts unbuckled, with a chime and a red light.
+    - Who goes without: 9 in 100 in life (NHTSA 2024: 91.2% wear one), about 22 in 100 here, more among careless drivers and in pickups. One number, `TrafficSim.GameShare`, sets it.
+    - Six new people nobody knows (People/traffic_0-5) stand in for traffic's drivers, dressed as the ones seen through the glass.
+    - Found on the way: two cars resting against each other wore each other down to a wreck; fixed.
+    - Voices (asked by the creator the same day, "dynamic screams for whatever it's appropriate to the accident"): the first version, 33 short cries before, during and after a crash, sounded "too fake, a bit repetitive" and made no sense with what was coming. Now one agonized scream the moment a crash hurts, from whoever had it worst, as recorded, and every recording is heard once before any comes back.
+    - Not yet: words ("look out!"), voices of their own for the named drivers, airbags, the belted daze, the ticket for no seatbelt, passengers, side windows and rollovers, injuries and an ambulance. Convertibles throw no more easily than other cars.
 - [ ] 7.6 Traffic accelerates, brakes and corners by the same stats
 - [ ] 7.6b Crashes by where the car is hit and how it's built (asked by the creator on 2026-11-20): front, rear, each corner and each side crumple differently, and how much depends on the vehicle's frame (a body-on-frame pickup against a small car, crash-test ratings by class). Vehicles are fictional brands modeled loosely on real ones, as GTA does, never real names or logos
     - The creator, 2026-12-07: crashes and the way the car moves as dynamic and fun as GTA 6 is shaping up, and as real as can be. What hands-on reports of it describe (Traxion; Rockstar hasn't published how it works, and it isn't BeamNG-style soft bodies): light knocks break lamps, crumple fenders and scratch paint; dents stay where each hit landed and add up; doors stop fitting, mirrors, bumpers and exhausts come off and stay on the road; glass cracks, then shatters outward; a hard hit knocks a wheel off or leaves the car bent so it won't drive straight; tires blow and the car runs on sparking rims; cars roll and slide on their roofs; weight shifts visibly under braking, and every car drives its own way (front-drive pushing, light rear ends stepping out). Ours, grounded in real crash tests (IIHS: 40 mph into 25% or 40% of the front; side impacts at 37 mph; airbags required by about a 14 mph barrier-equivalent hit): the body deforms where it's struck by how much energy it took, parts break loose as their own pieces, damage changes how it drives (pull, a dragging wheel, a dead radiator), and nothing is a canned animation
@@ -422,6 +428,8 @@ The motorcycle rider is a mannequin and the cars look empty. Real 3D people, see
 - [ ] 7d.1 A radio in each car with knobs you see the hand turn, and the display changing with the station (written 2026-12-24, not yet run in Unity: see Docs/RADIO.md)
 - [ ] 7d.2 Stations by genre, talk and news, original or licensed only (four stations written 2026-12-24 with made-up songs and no voices yet; songs and hosts still to find)
 - [ ] 7d.3 Idea to look into: real internet stations in the game, streamed from the station's own public address and never copied. Rights and streamers' takedowns need checking first; the player adding their own is the safer form
+
+- [x] 7d.6 The road trip opens with "Life Is Real" by Dj Johnny By (the creator's pick, 2026-12-25; the scenario was Claude's). It starts as you pull away, through the car's speakers: a quiet minute and a quarter for the ramp and the merge, and the beat comes in at 1:18. N goes back to the radio. It's a released record and a new version of an Ayọ song from 2006, so it needs a license before release
 
 ## M7e Phone (moved up from 10.4)
 - [ ] 7e.1 The map lives on the phone: to change or mute directions you pick it up, a quick texting-and-driving maneuver with your eyes down, and an officer nearby can see it
@@ -497,6 +505,17 @@ Done when: someone who has never seen the game (Crispy, Noah) plays the slice wi
 
 ## M10 Lives on the road
 Every car is someone with somewhere to be. The story comes out of the systems.
+
+**The idea the scenarios hang on (agreed with the creator, 2026-12-25: "this is perfect. Keep that in mind"):** it's one highway on one night, and who you are changes what you see. Every scenario drives the same road in the same traffic, but each has its own screen, its own sounds and its own point of view, so a cannonballer and a mother with a crying baby are practically playing different games.
+- Each driver's own screen:
+    - Cannonballer: almost nothing. The clock, the pace against the record, gas and a scanner. The view closes in as you go faster
+    - Smuggler: no clock, but a sense of who's looking at you. A trooper two lanes over feels huge
+    - Family: the back seat is the screen. You hear the kids' moods and check them in the mirror
+    - Trucker: air gauges, mirrors, hours left and CB chatter
+    - Medical courier: the cooler's temperature and a life running out
+- The stories cross. As the trucker, a cannonballer screams past and your trailer shakes; later you're the cannonballer, and that truck is the one blocking your lane. The smuggler's load could be in that trailer. You slowly work out that it was all the same night
+- With co-op (M13) those are real people: your friend hauls freight while you come up behind at 140, each with a different screen and a different goal
+- First proof: the Cannonballer with its own screen (10.9), then its crossing with the Trucker (10.9d)
 - [ ] 10.1 Every AI driver has a life: who they are, where they're going, what they carry, and how they drive because of it
 - [ ] 10.2 An event director that spaces out incidents and lets them feed each other
 - [ ] 10.3 Mood and stress for your character
@@ -534,6 +553,27 @@ Every car is someone with somewhere to be. The story comes out of the systems.
     - You always get out to pump now: Enter gets out, F at the pump fills. Filling from the driver's seat and buying at the counter with 1-4 from the car are gone. Pay at the pump (the card reader can have a skimmer) or inside (it can't).
     - Looks (`Game/SiteGeo.Dress.cs`): palms and flower beds, a food truck with tables and string lights, a roof mascot for each station (gator, orange, pelican, flamingo), a postcard mural, pennants, concrete under the pumps, hoses, window ads, neon, and a fuller store with a checkered floor. About 103,000 triangles a station: check the frame rate.
     - To check in Unity: `lot ives_gas 1`, `crowd`, `foot out`, hold F at the pump, pay inside, E beside a customer, the food truck, the lot at night, and the frame rate with everybody there.
+- [ ] 10.9 The Cannonballer (the creator, 2026-12-25)
+    - [x] 10.9a A screen of its own, and the run: Miami to Fort Lauderdale against one time to beat. The clock, the pace, gas and the scanner. No speed on it: you look down for that
+        - Built 2026-12-25. On the menu (exit 95), at ten at night, alone, with a full tank, from the driver's seat. The clock starts when you move and stops for nothing. The line is across the highway just before exit 27, so you take it flat out. The first record is 13:33.6 for 25.3 miles (112 mph average), a game number; after that it's your own best, compared kilometer by kilometer. The Cannonballer has a car of their own in the garage (the sport sedan until you pick another), so the other scenarios' car isn't touched
+        - A robot drove the whole run on an empty road: 12:11.3, 124 mph average, no crashes, 2.0 gallons, and the best time was kept (then cleared). In traffic, with police, the record is still to be judged by a person
+        - Not there yet: unlocking it with money and upgrades, Maine, rivals, and money for winning
+    - [x] 10.9b The speed feel. The creator: "your screen sort of shakes... you feel the engine, you feel the intensity, you feel the power"; "there should be more dynamism". The car should feel like it's barely holding together, and so should you:
+        - The engine in your chest: a shiver with the revs, a kick on each gear change, a shove when the turbo arrives
+        - Speed that builds: 90 calm, 120 tense, at 150 the lights streak, the wind roars and everything else goes quiet
+        - Near misses: squeezing past a truck jolts the view, with a whoosh and a slam of air
+        - Your body: a heartbeat and heavier breathing when a trooper lights up behind you
+        - The comedown: pull into a gas station and it all goes dead silent. That contrast is what makes the speed hit
+        - Looking away (the creator, 2026-12-25): the back window, the rear-view mirror, the side mirrors and the speedometer each get more intense and shaky as the speed builds
+        - The rules: every shake comes from something real (engine, road, air), never at random, and F3 turns it off for people it makes sick. The other scenarios stay calm, so that switching to this one hits
+        - Built 2026-12-25 and measured (`cannonbench`, 24 checks). The view's shake at a steady 90, 120 and 150 mph: 0.03, 0.15 and 0.36 degrees; in a mirror 0.3, 1.4 and 2.8% of the view, and worse the longer you look. Tested in Play mode: a truck passed at 0.77 m counted as a near miss, a trooper took the heart from 72 to 137 beats a minute, and the station silence dropped everything to 3% and gave it back over about 14 seconds
+        - Looking back from the seat turns your own head to the real back window (C). Tab looks at the car's real speedometer, or brings up a big dial from outside the car. The downloaded cars' dials had marks but no figures, so they got them, and the sport sedan's painted-on 0 is now the live speed for every driver
+        - The turbo is heard and felt only in the car that has one (the sport sedan). It adds no power; parts that do are 10.5e
+        - To judge by ear and hand: how loud the wind, heart and breath are, and whether 150 is too much or too little
+    - [ ] 10.9c The stories. The Invite is the main one: six strangers get the same text at midnight and leave at once, and you see the others on the road, busted on the shoulder or wrecked. Also The Record (you, a clock and one time; every gas stop, ticket and wreck eats minutes), The Dead Friend's Time (their car, and their voice notes as you pass the places they talk about; perhaps the ending you unlock) and The Debt (you owe someone by sunrise, and every ticket comes out of it)
+        - Four ways to play any of them: Ghost (never the fastest, never noticed), Outlaw (big turbo, loud, planning to outrun them), Planner (extra tank, scanner, a friend driving ahead who calls out troopers), Two-person team (one drives, the other spots, handles the phone and keeps you awake)
+        - Your legend grows: after a few runs troopers know the car, drivers film you and the radio talks about you, so getting faster makes the next run harder
+    - [ ] 10.9d The first crossing: the Cannonballer and the Trucker on the same night, each seen from the other's seat
 
 Done when: three scenarios feel like three different games, and an AI driver's story visibly causes trouble for you.
 

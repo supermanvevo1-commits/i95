@@ -13,7 +13,7 @@
       "mass": 1830, "frontWeight": 0.52, "cgHeight": 0.5, "stability": 0.8, "bodyLength": 4.92, "bodyWidth": 1.88, "bodyFront": 1.09,
       "rollPerG": 3.6, "divePerG": 2.2, "squatPerG": 2.0, "rideHz": 1.65,
       "drive": "rwd", "tire": "summer", "steerRatio": 13, "rideDamping": 0.4, "rearGrip": 1.06, "throttleLag": 0.97, "power": 128, "dragArea": 0.6, "engineLoud": 1.25,
-      "engine": "i6", "redline": 7000, "tankGal": 15.6, "mpgCity": 23, "mpgHwy": 32, "test060": 4.4, "test600": 107, "test5070": 2.8, "gears": [5.5, 8.6, 12.9, 16.0, 21.0, 27.6, 33.5, 43.1] },
+      "engine": "i6", "turbo": 1, "redline": 7000, "tankGal": 15.6, "mpgCity": 23, "mpgHwy": 32, "test060": 4.4, "test600": 107, "test5070": 2.8, "gears": [5.5, 8.6, 12.9, 16.0, 21.0, 27.6, 33.5, 43.1] },
     { "id": "muscle", "name": "Muscle car",
       "basis": "A V8 muscle coupe (about 460 hp, rear drive) as US magazines test them: 0-60 about 4.4 s, 50-70 mph about 2.7 s (estimated for a ten-speed automatic), 0-100 about 9-10 s, 60-0 about 106 ft, 0.95 g on the skidpad, about 3,850 lb (1,750 kg) plus the driver, 107 in (2.72 m) wheelbase, 53% front, lower center of gravity, top speed limited to 155 mph. Firmer springs and more squat at the rear; stability control in its sport setting lets the tail out further before it steps in.",
       "topMph": 155, "pull": 1.05, "accel": 7.95, "brake": 10.8, "gripG": 0.95, "wheelbase": 2.72, "steerIn": 3.0, "steerOut": 6.5,

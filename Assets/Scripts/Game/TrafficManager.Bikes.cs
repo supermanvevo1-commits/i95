@@ -131,6 +131,11 @@ namespace SurviveI95.Game
         {
             float d = Mathf.Abs(o.S - playerS); var doll = o.View as RiderDoll;
             if (doll != null) { if (d > RiderFar) { doll.Remove(); o.View = null; ridersOut--; } return; }
+            if (o.FromCar && o.Rider != null && d <= RiderNear && ridersOut < MostRiders)
+            {
+                doll = ThrowDriver(o, road); if (doll == null) return;
+                doll.Root.transform.SetParent(root, true); doll.FollowGround(road, o.S); o.View = doll; o.Moved = false; ridersOut++; return;
+            }
             if (d > RiderNear || ridersOut >= MostRiders || o.Rider == null || !kits.TryGetValue(o.Rider.Def.id, out var kit)) return;
             Vector3 fwd = road.Tangent(o.S), right = road.Right(o.S), at; Quaternion facing; Vector3 vel, spin;
             if (o.SpeedS > 2f && o.Rider.View is View v && v.Bike != null)
@@ -161,11 +166,12 @@ namespace SurviveI95.Game
             foreach (var o in Sim.RoadObjects)
             {
                 if (!(o.View is RiderDoll doll) || doll.Pelvis == null) continue;
-                if (o.Moved) { o.Moved = false; doll.Kick(road.Tangent(o.S) * o.SpeedS + road.Right(o.S) * o.SpeedLat + Vector3.up * 1f); }
+                if (o.Moved) { o.Moved = false; if (o.FromCar) o.Up = 0f; doll.Kick(road.Tangent(o.S) * o.SpeedS + road.Right(o.S) * o.SpeedLat + Vector3.up * 1f); }
                 if (doll.Asleep) { o.S = o.PrevS; o.Lateral = o.PrevLateral; o.SpeedS = o.SpeedLat = 0f; continue; }
                 doll.FollowGround(road, o.S);
                 doll.OnRoad(road, o.S, out float s, out float lat);
                 var vel = doll.Pelvis.linearVelocity;
+                if (o.FromCar) Carry(o, doll, s, lat);
                 o.S = s; o.Lateral = lat; o.SpeedS = Vector3.Dot(vel, road.Tangent(s)); o.SpeedLat = Vector3.Dot(vel, road.Right(s));
             }
         }

@@ -167,7 +167,7 @@ namespace SurviveI95.Sim
             var pose = PoseNow(); Restore(was); float before = DeepestOnLot(site, out _); Restore(pose);
             if (now <= before + 1e-4f) return; // on the way out of it
             float v = Mathf.Abs(Speed);
-            Undo(was);
+            MaybeEject(v, Speed * Mathf.Cos(Theta), Speed * Mathf.Sin(Theta)); Undo(was);
             if (v < .35f) return;
             LotHits++; LotHitKind = kind; LastHitKind = kind;
             if (v > 1.2f) { HitWall = true; TakeDamage(Mathf.Clamp(.35f * Mathf.Pow(v / 9f, 2f) + .004f, 0f, .8f), v, 0f); if (v > 7f) stunned = .4f; }

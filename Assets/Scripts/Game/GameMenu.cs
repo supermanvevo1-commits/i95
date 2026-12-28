@@ -51,10 +51,11 @@ namespace SurviveI95.Game
             ("50", "TRUCKER", "Eighty thousand pounds and a deadline.", null),
             ("66", "SMUGGLER", "Don't speed. Don't get noticed. Don't stop.", "M10"),
             ("87", "MEDICAL COURIER", "It has to get there before it dies.", "M10"),
-            ("95", "CANNONBALLER", "Miami to Maine. As fast as it goes.", "M10"),
+            ("95", "CANNONBALLER", "Miami to Fort Lauderdale. One time to beat.", null),
         };
 
         bool Trucking => scenario == 3;
+        bool Cannoning => scenario == 6; bool cannonGarage; // the Cannonballer keeps a car of their own in the garage
         public DriverSheet Driver => drivers[driver];
 
         void Setup(bool skip)
@@ -78,7 +79,7 @@ namespace SurviveI95.Game
         void OpenTitle()
         {
             Time.timeScale = 1f; AudioListener.pause = false; AudioListener.volume = .3f;
-            car.Haul?.End();
+            car.Haul?.End(); car.Cannon?.End();
             car.InMenu = true; car.Hud.enabled = false; car.Life.Begin(null); car.SetCockpit(false);
             car.UseCar(Vehicles[vehicle]); car.SetPaint(CarPaint.Colors[paint].color);
             openedAt = T; slamAt = -99f; SetPage(Page.Title); loud = quiet = 0f;
@@ -165,9 +166,10 @@ namespace SurviveI95.Game
                 case Page.Driver:
                     PlayerPrefs.SetInt("menuDriver", driver);
                     // Their own car to start with, until you've picked another in the garage.
-                    if (lastDriver != driver) { vehicle = Mathf.Max(0, System.Array.IndexOf(Vehicles, Driver.car)); lastDriver = driver; }
+                    if (Cannoning != cannonGarage) { cannonGarage = Cannoning; vehicle = Mathf.Clamp(PlayerPrefs.GetInt(Cannoning ? "cannonVehicle" : "menuVehicle", Cannoning ? 1 : vehicle), 0, Vehicles.Length - 1); if (Cannoning) lastDriver = driver; }
+                    if (lastDriver != driver && !Cannoning) { vehicle = Mathf.Max(0, System.Array.IndexOf(Vehicles, Driver.car)); lastDriver = driver; }
                     Choose(Trucking ? Page.Go : Page.Garage); break; // the company's truck: nothing to pick
-                case Page.Garage: PlayerPrefs.SetInt("menuVehicle", vehicle); PlayerPrefs.SetInt("menuPaint", paint); Choose(Page.Go); break;
+                case Page.Garage: PlayerPrefs.SetInt(Cannoning ? "cannonVehicle" : "menuVehicle", vehicle); PlayerPrefs.SetInt("menuPaint", paint); Choose(Page.Go); break;
                 case Page.Pause: if (pauseItem == 0) Resume(); else if (pauseItem == 1) OpenStyle(true); else if (pauseItem > 3) RadioSetting(1); else { Time.timeScale = 1f; AudioListener.pause = false; Choose(pauseItem == 2 ? Page.Go : Page.Title); } break;
                 case Page.Style: PickStyle(); break;
             }
@@ -198,11 +200,13 @@ namespace SurviveI95.Game
         {
             PlayerCar.AutoDriver = null; DayNight.TestMinutes = null; DayNight.StartShift = 0f;
             AudioListener.pause = false; Time.timeScale = 1f;
-            car.Haul.End(); car.Shop.NewDay();
+            car.Haul.End(); car.Cannon.End(); car.Shop.NewDay();
             car.UseCar(Vehicles[vehicle]); car.SetPaint(CarPaint.Colors[paint].color);
             car.SetCockpit(false); car.Place(car.startS);
-            car.Life.Begin(Driver); car.Trip.Hold = scenario == 1 || Trucking; car.Trip.Begin();
+            car.Life.Begin(Driver); car.Trip.Hold = scenario == 1 || Trucking || Cannoning; car.Trip.Begin();
+            if (car.Radio != null) { if (scenario == 0) car.Radio.Open("life_is_real", "Life Is Real", "Dj Johnny By"); else car.Radio.CloseOpening(); } // the road trip's song
             if (Trucking) car.Haul.Begin(); // the yard, the truck and the load board (10.5d)
+            if (Cannoning) { car.Cannon.Begin(); car.SetCockpit(true); } // ten at night, a clock, and from the driver's seat (M10)
             car.Hud.SkipTitle = true; car.Hud.enabled = true;
             if (music == null) return;
             fadeFrom = music.volume;
@@ -371,7 +375,7 @@ namespace SurviveI95.Game
         public void TestKey(string key)
         {
             if (key.StartsWith("song") && float.TryParse(key.Substring(4), out float to)) { if (music != null && music.clip != null) music.time = to; return; }
-            switch (key) { case "left": Move(-1, 0); break; case "right": Move(1, 0); break; case "up": Move(0, -1); break; case "down": Move(0, 1); break; case "pick": Pick(); break; case "back": Back(); break; case "pause": if (Now == Page.Off) Pause(); break; case "soft": ToggleSoft(); break; case "reset": PutBack(); break; case "style": if (Now == Page.Mode || Now == Page.Pause) OpenStyle(Now == Page.Pause); break; case "forget": foreach (var p in new[] { "menuDriver", "menuVehicle", "menuPaint", "softFlashes", "playstyle" }) PlayerPrefs.DeleteKey(p); How.Load(""); PlayerPrefs.Save(); break; default: if (float.TryParse(key, out float m)) DayNight.TestMinutes = m; break; }
+            switch (key) { case "left": Move(-1, 0); break; case "right": Move(1, 0); break; case "up": Move(0, -1); break; case "down": Move(0, 1); break; case "pick": Pick(); break; case "back": Back(); break; case "pause": if (Now == Page.Off) Pause(); break; case "soft": ToggleSoft(); break; case "reset": PutBack(); break; case "style": if (Now == Page.Mode || Now == Page.Pause) OpenStyle(Now == Page.Pause); break; case "forget": foreach (var p in new[] { "menuDriver", "menuVehicle", "menuPaint", "cannonVehicle", "softFlashes", "playstyle" }) PlayerPrefs.DeleteKey(p); How.Load(""); PlayerPrefs.Save(); break; default: if (float.TryParse(key, out float m)) DayNight.TestMinutes = m; break; }
         }
 
         public string Status() => System.FormattableString.Invariant($"page={Now} for {T - pageAt:F1}s logo={(slamAt > 0f ? (slamAt - openedAt).ToString("F1") + "s" : "not yet")} mode={mode} scenario={Scenarios[scenario].name} driver={(drivers.Count > 0 ? Driver.id : "-")} vehicle={Vehicles[vehicle]} paint={CarPaint.Colors[paint].name} row={row} soft={Soft} playstyle={How.Name(How.Current)}{(Now == Page.Style ? $" line {styleRow} tab {tab}" : "")} shot={shot} red={red:F2} blue={blue:F2} music={(music != null && music.isPlaying ? $"{music.time:F1}s vol {music.volume:F2} loud {loud:F3}/{quiet:F3}" : "off")} car s={car.Sim.S:F0} {car.Sim.Speed * 2.237f:F0} mph traffic={(traffic.Sim != null ? traffic.Sim.Cars.Count : 0)}") + (Now == Page.Garage ? "\n" + stage.Lowest() : "");

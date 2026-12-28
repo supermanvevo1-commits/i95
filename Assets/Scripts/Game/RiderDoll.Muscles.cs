@@ -102,10 +102,10 @@ namespace SurviveI95.Game
             {
                 // Coming to rest: slack, but not loose. Then they lie still.
                 foreach (var m in muscles) m.J.slerpDrive = new JointDrive { positionSpring = 0f, positionDamper = 1.8f, maximumForce = 1e6f, useAcceleration = true };
-                still = fastest < .35f ? still + dt : 0f; if (still > .5f) foreach (var b in bodies) b.Sleep(); return;
+                still = fastest < .35f || outOfCar && since > 4f && speed < .8f ? still + dt : 0f; /* wedged against a car, one part or another never quite stops: enough is enough */ if (still > .5f) foreach (var b in bodies) b.Sleep(); return;
             }
             // The first blows tumble them; then cloth on asphalt takes over and it becomes a slide. On the road they don't bounce back up.
-            float settle = hard ? Mathf.SmoothStep(.3f, 3.5f, (since - .7f) / .9f) : Mathf.SmoothStep(1.5f, 4.5f, since / .5f), most = hard && since < .9f ? 2.2f : .7f;
+            float settle = hard ? Mathf.SmoothStep(.3f, 3.5f, (since - .7f) / .9f) : Mathf.SmoothStep(1.5f, 4.5f, since / .5f), most = hard && since < .9f ? (outOfCar ? 3.4f : 2.2f) : .7f;
             foreach (var b in bodies) { bool trunk = b == Pelvis || b.name == "Rider_Torso"; b.angularDamping = trunk ? settle : settle * .4f; var v = b.linearVelocity; if (trunk && v.y > most) { v.y = most; b.linearVelocity = v; } }
             still = 0f; float grab = hard ? .22f : .38f, reach = 1f - Mathf.SmoothStep(0f, 1f, (since - grab) / .25f);
             float drain = Mathf.Clamp01((since - (hard ? 1.1f : 1.8f)) / 1.6f), power = Mathf.Lerp(Mathf.Lerp(hard ? 7.5f : 4.5f, 11f, reach), 2.5f, drain); // strength as the joint's own swing rate, rad/s; past the first grab, too little to hold a leg up

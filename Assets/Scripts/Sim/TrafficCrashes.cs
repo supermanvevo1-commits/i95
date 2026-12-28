@@ -25,6 +25,10 @@ namespace SurviveI95.Sim
         internal bool PlayerHit, Announced; internal float Born;
         /// <summary>A thrown motorcycle rider (7.5): the bike they came off.</summary>
         public TrafficCar Rider;
+        /// <summary>Out through a windshield rather than off a bike (7.6); how high they are over the road and how fast they rise (the ragdoll says, once there is one).</summary>
+        public bool FromCar; public float Up; internal float SpeedUp;
+        /// <summary>Its place comes from outside (the player's own body), so it isn't moved here.</summary>
+        internal bool Held;
         /// <summary>The vehicle it came off, as a notice would name it ("silver pickup"), or null.</summary>
         internal string From;
         internal float SpeedS, SpeedLat, YawRate, PauseLeft;
@@ -304,6 +308,7 @@ namespace SurviveI95.Sim
         void StepObjects(float dt, float anchor)
         {
             if (thrown.Count > 0) ThrowRiders();
+            if (goingOut.Count > 0) ThrowDrivers();
             for (int k = RoadObjects.Count - 1; k >= 0; k--)
             {
                 var o = RoadObjects[k];
@@ -324,6 +329,8 @@ namespace SurviveI95.Sim
                     o.Lateral += o.SpeedLat * dt;
                     continue;
                 }
+                if (o.Held) continue;
+                if (o.Up > 0f) { o.SpeedUp -= 9.81f * dt; o.Up = Mathf.Max(0f, o.Up + o.SpeedUp * dt); o.S += o.SpeedS * dt; o.Lateral += o.SpeedLat * dt; continue; } // still in the air (7.6)
                 // Tumbling to a stop after it falls or is hit: about 0.7 g of scraping.
                 o.S += o.SpeedS * dt; o.SpeedS = Mathf.MoveTowards(o.SpeedS, 0f, (o.Kind == RoadObjectKind.Mattress ? 5f : o.Kind == RoadObjectKind.Rider ? 5.9f : 7f) * dt);
                 o.Lateral += o.SpeedLat * dt; o.SpeedLat = Mathf.MoveTowards(o.SpeedLat, 0f, 4f * dt);
@@ -335,7 +342,7 @@ namespace SurviveI95.Sim
                 foreach (var c in Cars)
                 {
                     if (Mathf.Abs(c.S - o.S) > (c.Length + o.Length) / 2f || Mathf.Abs(c.Lateral - o.Lateral) > (Span(c) + o.Width) / 2f - .1f) continue;
-                    if (c.LastObject == o.Id) continue;
+                    if (c.LastObject == o.Id || o.Up > .9f) continue; // over it
                     c.LastObject = o.Id;
                     HitObject(c, o);
                 }
@@ -627,6 +634,7 @@ namespace SurviveI95.Sim
             float closing = back.Speed - front.Speed;
             if (closing <= 0f) return;
             float dvBack = 1.15f * closing * front.Mass / total, dvFront = 1.15f * closing * back.Mass / total;
+            float backWas = back.Speed, frontWas = front.Speed; if (fresh) { back.LastPush = dvBack; front.LastPush = dvFront; }
             back.Speed = Mathf.Max(0f, back.Speed - dvBack);
             front.Speed += dvFront;
             if (!fresh || closing < .5f) return;
@@ -636,6 +644,7 @@ namespace SurviveI95.Sim
             float spin = Mathf.Min(2f, closing * .12f * (1f + .5f * Mathf.Abs(front.Lateral - back.Lateral)));
             if (dvBack > 5f || IsBike(back) && dvBack > 1.2f) Wreck(back, -side * spin, -side); else Knock(back, dvBack);
             if (dvFront > 5f || IsBike(front) && dvFront > 1.2f) Wreck(front, side * spin, side); else Knock(front, dvFront);
+            MaybeThrow(back, backWas, back.Speed); MaybeThrow(front, frontWas, front.Speed); // no seatbelt (7.6)
         }
 
         /// <summary>Side to side: one moved into the other. The push follows the masses; the lane changer jerks back to their
@@ -782,6 +791,7 @@ namespace SurviveI95.Sim
             if (o.Announced || !player.Present || o.S < player.S + 5f || o.S - player.S > 260f) return;
             foreach (var x in RoadObjects) if (x.Cause == o.Cause && x.From == o.From && Mathf.Abs(x.S - o.S) < 80f) x.Announced = true;
             string what = o.Kind == RoadObjectKind.Gator ? "There's an alligator crossing the road ahead."
+                : o.Kind == RoadObjectKind.Rider && o.FromCar ? "Somebody is lying in the road ahead, thrown from a car."
                 : o.Kind == RoadObjectKind.Rider ? "A motorcycle rider is down in the road ahead."
                 : o.From != null && o.Cause == CrashCause.Spill ? $"The {o.From} ahead is losing its load."
                 : o.From != null ? $"The {o.From} ahead dropped {Article(o.Kind)}."
@@ -800,7 +810,7 @@ namespace SurviveI95.Sim
             {
                 float ds = player.S - o.S, dl = player.Lateral - o.Lateral;
                 if (Mathf.Abs(ds) > player.HalfLength + o.Length / 2f || Mathf.Abs(dl) > player.HalfWidth + o.Width / 2f - .1f) continue;
-                if (o.PlayerHit || car.Air > o.Height) continue; // sailing over it
+                if (o.PlayerHit || o.Up > .9f || car.Air > o.Height) continue; // sailing over it, or it over you
                 o.PlayerHit = true;
                 float v = Mathf.Max(0f, player.SpeedS - o.SpeedS);
                 bool heavy = o.Kind == RoadObjectKind.Crate || o.Kind == RoadObjectKind.Gator || o.Kind == RoadObjectKind.Rider || o.Kind >= RoadObjectKind.ArrowBoard && o.Kind != RoadObjectKind.Sign;
@@ -812,7 +822,7 @@ namespace SurviveI95.Sim
                 car.ApplyVehicleHit(0f, 0f, -dv, 0f, damage, 0f, yaw, Mathf.Max(2.5f, dv * 4f), -dl);
                 car.RunOverBumps++;
                 // Plowing through a row of drums is one notice, not twenty.
-                if (clock - hitNoticeAt > 4f) { hitNoticeAt = clock; Notice?.Invoke($"You hit {Article(o.Kind)}."); }
+                if (clock - hitNoticeAt > 4f) { hitNoticeAt = clock; Notice?.Invoke($"You hit {(o.FromCar ? "somebody lying in the road" : Article(o.Kind))}."); }
             }
         }
 

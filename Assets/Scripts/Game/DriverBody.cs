@@ -42,7 +42,7 @@ namespace SurviveI95.Game
         GameObject phone, cup, smoke;
         /// <summary>Tests: a way to hold the wheel by name, and what a hand is doing.</summary>
         public static string TestHold = "", TestHand = "", TestBody = "";
-        public Person Who => person;
+        public Person Who => person; RiderDoll falling;
 
         public void Init(PlayerCar owner) { car = owner; }
 
@@ -50,7 +50,7 @@ namespace SurviveI95.Game
         {
             string want = TestBody != "" && !car.IsBike ? TestBody : car.IsBike || car.InMenu && car.Life.Who == null ? "" : car.Life.Who != null ? car.Life.Who.id : "nico";
             string key = want == "" ? "" : want + "/" + car.VehicleId; if (key == made) { if (wheel == null && person != null) Measure(); return; }
-            made = key; if (person != null) { Destroy(person.gameObject); person = null; phone = cup = smoke = null; }
+            made = key; falling = null; if (person != null) { Destroy(person.gameObject); person = null; phone = cup = smoke = null; }
             if (want == "") return;
             person = Person.Make(want, car.transform); if (person == null) return;
             // Everyone's seat is set so their eyes are at the car's own eye point, and people differ a little less sitting than standing.
@@ -169,6 +169,13 @@ namespace SurviveI95.Game
         void LateUpdate()
         {
             Make(); if (person == null) return;
+            // Through the windshield (7.6): the body goes with the ragdoll, as a fallen motorcyclist's does.
+            var fall = car.IsBike ? null : car.Thrown; if (fall != null && !car.InMenu && fall.Pelvis != null)
+            {
+                if (fall != falling) { falling = fall; person.gameObject.SetActive(true); ThrownBody.Wear(person, fall, car.Traffic.SeatedFigure); foreach (var thing in new[] { phone, cup, smoke }) if (thing != null) thing.SetActive(false); }
+                person.Follow(fall); return;
+            }
+            if (falling != null) { falling = null; person.Face("open", 0f); for (int i = 0; i < 2; i++) { doing[i] = "wheel"; since[i] = 9f; slip[i] = 0f; } }
             bool see = (!car.InMenu || car.Life.Who != null) && !car.OnFoot; if (person.gameObject.activeSelf != see) person.gameObject.SetActive(see); if (!see || wheel == null) return;
             float dt = Time.deltaTime, t = Time.time; if (dt <= 0f) return; var sim = car.Sim; float mph = Mathf.Abs(sim.Speed) * DriveSim.MetersPerSecondToMph; var life = car.Life; var mind = life.Mind;
             person.HideHead(car.Cockpit && !car.LookingBack);

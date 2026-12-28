@@ -85,6 +85,20 @@ PEOPLE['rider_cruiser'] = dict(gear='cruiser', m=dict(gender=1, age=.68, muscle=
                face=dict(photo='old_caucasian_male', age=.7, lid=.1, brow=dict(h=.0165, arch=.004, thick=.0055, wild=.4)),
                top=dict(c='#5a4330', kind='moto', cloth='leather', sleeve=.985, th=.013, neck=.010, flat='RiderSuit_cruiser', rough=.55, tape='#2b1f16'), legs=dict(c='#3f4a61', kind='jeans', th=.012, flat='RiderPants_cruiser', rough=.85), shoe=dict(c='#262626', sole='#141414', laces=False), high=.14)
 
+# Six people nobody knows (7.6), for whoever comes out through a windshield in traffic: the same skin, hair and shirt as the six drivers seen
+# through the glass (TrafficBody.Looks), in that order. All grown up, thirty to seventy.
+def _plain(sex, age, weight, race, skin, hc, top, legs, photo, cut, **more):
+    f = dict(gender=1 - sex, age=age, muscle=.5, weight=weight, height=.55, proportions=.5, race=race)
+    if sex: f['cupsize'] = .45
+    d = dict(m=f, skin=skin, lips='#8f574a' if race[2] < .5 else '#6b4038', iris='#3a2619', brow=hc, t={}, face=dict(photo=photo, age=max(0., age * 1.6 - .8), lid=.1, brow=dict(h=.018, arch=.004, thick=.0044, len=.040)), cut=cut, hc=hc,
+             top=top, legs=legs, shoe=dict(c='#2b2a2c', sole='#d8d4ca')); d.update(more); return d
+PEOPLE['traffic_0'] = _plain(0, .60, .55, (.05, .85, .10), '#bb9379', '#2a2019', dict(c='#54698c', kind='shirt', sleeve=.5, th=.010, neck=.010), dict(c='#5a5346', kind='crease', th=.011), 'middleage_caucasian_male', 'short02', hair='short', length=.035, sides=.5)
+PEOPLE['traffic_1'] = _plain(0, .56, .52, (.02, .06, .92), '#73533f', '#15110f', dict(c='#c4c4c2', kind='tee', sleeve=.5, th=.008, neck=-.006), dict(c='#33405a', kind='jeans', th=.010), 'middleage_african_male', 'short01', hair='short', length=.010, sides=.5)
+PEOPLE['traffic_2'] = _plain(1, .58, .50, (.03, .94, .03), '#c8a28c', '#7d6242', dict(c='#9c3430', kind='tee', sleeve=.45, th=.007, neck=-.008), dict(c='#3b4a68', kind='jeans', th=.009), 'middleage_caucasian_female', 'long01', hair='bob', part=.02, hang=.02, trim=.012, clear=.060)
+PEOPLE['traffic_3'] = _plain(0, .55, .60, (.30, .50, .20), '#997459', '#1a1613', dict(c='#353538', kind='tee', sleeve=.5, th=.008, neck=-.006), dict(c='#6a6152', kind='jeans', th=.011), 'middleage_caucasian_male', 'short01', hair='short', length=.022, sides=.5, stubble=.4)
+PEOPLE['traffic_4'] = _plain(0, .85, .58, (.03, .94, .03), '#c5a089', '#a6a4a2', dict(c='#708673', kind='shirt', sleeve=.5, th=.011, neck=.010), dict(c='#8d7c5e', kind='crease', th=.012), 'old_caucasian_male', 'short02', hair='short', length=.028, sides=.4)
+PEOPLE['traffic_5'] = _plain(1, .57, .56, (.02, .04, .94), '#533a2d', '#120f0e', dict(c='#cc9c3f', kind='tee', sleeve=.45, th=.008, neck=-.006), dict(c='#2b2d38', kind='jeans', th=.010), 'middleage_african_female', 'afro01', hair='curls')
+
 # ---------------------------------------------------------------------------------------------- small tools
 def mat(name, color, rough=.8, metal=0., tex=None, both=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = not both

@@ -23,6 +23,8 @@ namespace SurviveI95.Sim
         public string id, name, dial, band, genre, color, news; public string[] hosts; public float reachFrom, reachTo;
         /// <summary>Mostly talk (news, traffic, callers), with a little music between; the others are mostly music.</summary>
         public bool talkShow;
+        /// <summary>One song after another: no host, no ads, and no news over the music (the creator's own stations).</summary>
+        public bool nonstop;
         public RadioSong[] songs; public RadioTalk[] idents, links, ads, bulletins;
         public string Label => band == "AM" ? dial + " AM" : dial;
     }
@@ -64,6 +66,8 @@ namespace SurviveI95.Sim
         internal int SongAt, SinceBreak; internal float TrafficAt; internal Random Dice; internal int TalkTurn;
         /// <summary>For tests: how many things have gone out.</summary>
         public int Aired;
+        /// <summary>For tests: that much further into what is on.</summary>
+        public void Skip(float seconds) => At += seconds;
         internal RadioStation(RadioStationDef def) { Def = def; }
         /// <summary>The line being said now, if any (a bulletin over a song first).</summary>
         public RadioLine Line => Over != null ? Over.LineAt(OverAt) : Now?.LineAt(At);
@@ -123,7 +127,7 @@ namespace SurviveI95.Sim
                 s.At += dt;
                 if (s.Over != null) { s.OverAt += dt; if (s.OverAt >= s.Over.Length) s.Over = null; }
                 // Big news breaks in: over a song at once, otherwise as the next thing said.
-                if (s.Over == null && News.Big(road, id => heard.Contains(id) || s.Used.Contains(id)) is RadioReport big)
+                if (!s.Def.nonstop && s.Over == null && News.Big(road, id => heard.Contains(id) || s.Used.Contains(id)) is RadioReport big)
                 {
                     var item = Report(s, big, RadioKind.News);
                     if (s.Now.Song != null && s.Now.Length - s.At > item.Length + 2f) { s.Over = item; s.OverAt = 0f; }
@@ -140,7 +144,7 @@ namespace SurviveI95.Sim
         {
             // Planned a minute ago, and heard on another station since: skip it.
             while (s.Queue.Count > 0) { var item = s.Queue.Dequeue(); if (item.Song != null || !heard.Contains(item.Lines[0].Id)) return item; }
-            if (s.Def.talkShow) PlanTalk(s, road); else PlanMusic(s, road);
+            if (s.Def.nonstop) return SongItem(s); if (s.Def.talkShow) PlanTalk(s, road); else PlanMusic(s, road);
             return s.Queue.Count > 0 ? s.Queue.Dequeue() : SongItem(s);
         }
 

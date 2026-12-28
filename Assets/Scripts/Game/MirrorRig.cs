@@ -7,6 +7,15 @@ namespace SurviveI95.Game
     public class MirrorRig : MonoBehaviour
     {
         Camera[] cams;
+        readonly System.Collections.Generic.List<(Camera cam, Quaternion rest)> all = new System.Collections.Generic.List<(Camera, Quaternion)>();
+        /// <summary>The glass shivering, degrees across and up (M10); zero for everyone but the Cannonballer.</summary>
+        [System.NonSerialized] public Vector2 Shake; bool shook;
+
+        void LateUpdate()
+        {
+            if (Shake == Vector2.zero && !shook) return; shook = Shake != Vector2.zero;
+            for (int i = all.Count - 1; i >= 0; i--) { var (c, rest) = all[i]; if (c == null) { all.RemoveAt(i); continue; } c.transform.localRotation = rest * Quaternion.Euler(Shake.y, Shake.x, 0f); }
+        }
 
         void Awake()
         {
@@ -39,6 +48,7 @@ namespace SurviveI95.Game
             mat.SetTexture("_BaseMap", rt);
             mat.SetColor("_BaseColor", new Color(.86f, .88f, .9f));
             r.sharedMaterial = mat;
+            all.Add((cam, cam.transform.localRotation));
             return cam;
         }
 
@@ -74,6 +84,7 @@ namespace SurviveI95.Game
             // A mirror shows the world reversed left to right: flip the picture across.
             mat.SetTextureScale("_BaseMap", new Vector2(-1f, 1f)); mat.SetTextureOffset("_BaseMap", new Vector2(1f, 0f));
             glass.sharedMaterial = mat;
+            all.Add((cam, cam.transform.localRotation));
             return cam;
         }
     }

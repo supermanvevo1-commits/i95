@@ -164,6 +164,7 @@ namespace SurviveI95.Game
             Styles();
             float s = scale;
             if (car.OnFoot) { DrawFoot(); DrawTrip(); if (car.FlashText != null) Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); return; } // out of the car (10.8)
+            if (car.Cannon != null && car.Cannon.On) { DrawCannon(); return; } // a screen of their own (M10)
             float D = 270f * s, margin = 34f * s;
             bool right = Corner == 0 || Corner == 2, bottom = Corner < 2;
             float x = right ? Screen.width - margin - D : margin, y = bottom ? Screen.height - margin - D : margin;
@@ -252,6 +253,8 @@ namespace SurviveI95.Game
                 Text(new Rect(r.x + 6f * s, r.y, 56f * s, r.height), car.Sim.IsBike ? "BIKE" : "CAR", small, Ink);
             }
 
+            DrawBelt(rowX, rowY, right);
+
             // Turn signals: green arrows either side of the dial top, blinking with the lamps.
             bool blink = CarLamps.Blink;
             bool l = blink && (car.Hazards || car.Signal < 0), rr = blink && (car.Hazards || car.Signal > 0);
@@ -274,7 +277,15 @@ namespace SurviveI95.Game
             if (car.FlashText != null)
                 Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); // below the car, clear of it
             if (car.LookingBack) Text(new Rect(0, 18f * s, Screen.width, 40f * s), "LOOKING BACK", label, Ink);
-            if ((car.Sim.Disabled || car.Sim.Down) && !(car.Haul != null && car.Haul.On)) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
+            if ((car.Sim.Disabled || car.Sim.Down || car.Sim.Ejected) && !(car.Haul != null && car.Haul.On)) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : car.Sim.Ejected ? "THROWN FROM THE CAR  ·  PRESS R" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
+        }
+
+        static readonly Color BeltRed = new Color(1f, .27f, .2f);
+        /// <summary>The seatbelt light (7.6): words rather than a picture, since it has to say which key.</summary>
+        void DrawBelt(float x, float y, bool right)
+        {
+            if (!car.BeltLight) return; float s = scale, w = 188f * s; var r = new Rect(right ? x - w : x, y, w, 32f * s); Panel(r, ChipColor, 8f * s);
+            Text(r, "SEATBELT OFF  ·  L", small, BeltRed);
         }
 
         void Mark(Vector2 c, float R, float mph, Color tint)

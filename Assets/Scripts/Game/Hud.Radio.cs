@@ -3,8 +3,8 @@ using UnityEngine;
 namespace SurviveI95.Game
 {
     /// <summary>
-    /// The radio on screen (M7d.1): from outside the car, a card for three seconds after a change, or the list while it is held (from
-    /// the driver's seat the dashboard shows both); and what the hosts say about the road, as text, apart from the trip's own subtitles.
+    /// The radio on screen (M7d.1): the wheel of stations while N is held, a card with the station's picture for a few seconds after a
+    /// change; and what the hosts say about the road, as text, apart from the trip's own subtitles.
     /// </summary>
     public partial class Hud
     {
@@ -16,19 +16,20 @@ namespace SurviveI95.Game
         void DrawRadio()
         {
             var radio = car.Radio; if (radio == null || radio.Sim == null || car.InMenu) return; float s = scale;
-            bool show = !RadioOnDash && (radio.ListOpen || Time.unscaledTime - radio.ChangedAt < 3f); radioCard = Mathf.MoveTowards(radioCard, show ? 1f : 0f, Time.unscaledDeltaTime / .22f);
+            Wheel(radio, s);
+            // The card: whenever the station changes, and for the volume and the switch when there is no dashboard to read them on.
+            bool show = !radio.ListOpen && (Time.unscaledTime - radio.TunedAt < 3.5f || !RadioOnDash && Time.unscaledTime - radio.ChangedAt < 3f); radioCard = Mathf.MoveTowards(radioCard, show ? 1f : 0f, Time.unscaledDeltaTime / .22f);
             if (radioCard > .01f)
             {
                 // It slides in from the edge above the map, across from the speedometer.
-                float k = Mathf.SmoothStep(0f, 1f, radioCard), w = 340f * s, row = 58f * s, h = radio.ListOpen ? row * radio.StationCount + 12f * s : 78f * s; bool right = Corner == 1 || Corner == 3; float edge = 34f * s, y = Screen.height * .5f - h * .5f; if (!radio.ListOpen) y = Screen.height * .42f;
-                float x = right ? Screen.width - (edge + w) * k : edge * k - w * (1f - k); var r = new Rect(x, y, w, h); Panel(r, new Color(.04f, .05f, .06f, .86f * k), 12f * s);
-                if (radio.ListOpen) for (int i = 0; i < radio.StationCount; i++) RadioRow(radio.Show(i), new Rect(r.x + 6f * s, r.y + 6f * s + i * row, w - 12f * s, row), i == radio.Pointed, k, s);
-                else if (!radio.On) Text(r, "RADIO OFF", label, new Color(Dim.r, Dim.g, Dim.b, k));
+                float k = Mathf.SmoothStep(0f, 1f, radioCard), w = 400f * s, h = 104f * s; bool right = Corner == 1 || Corner == 3; float edge = 34f * s; float x = right ? Screen.width - (edge + w) * k : edge * k - w * (1f - k); var r = new Rect(x, Screen.height * .42f, w, h); Panel(r, new Color(.04f, .05f, .06f, .86f * k), 14f * s);
+                if (!radio.On) Text(r, "RADIO OFF", label, new Color(Dim.r, Dim.g, Dim.b, k));
                 else
                 {
-                    var on = radio.Show(radio.Station); Panel(new Rect(r.x, r.y + 10f * s, 6f * s, h - 20f * s), new Color(on.Color.r, on.Color.g, on.Color.b, k), 3f * s); var dial = Left(big, 40, s); float dw = dial.CalcSize(new GUIContent(on.Dial)).x; Text(new Rect(r.x + 20f * s, r.y, dw, h), on.Dial, dial, new Color(1f, 1f, 1f, k));
-                    float tx = r.x + 36f * s + dw, tw = r.xMax - tx - 14f * s; Clip(new Rect(tx, r.y + 9f * s, tw, 30f * s), on.Name, Left(label, 24, s), Lifted(on.Color, k)); Clip(new Rect(tx, r.y + 38f * s, tw, 26f * s), on.Title + (on.Under != "" ? "  ·  " + on.Under : ""), Left(tiny, 18, s), new Color(.86f, .88f, .9f, k));
-                    float v = radio.Volume; Fill(new Rect(r.x + 14f * s, r.yMax - 6f * s, w - 28f * s, 2.5f * s), new Color(1f, 1f, 1f, .16f * k)); Fill(new Rect(r.x + 14f * s, r.yMax - 6f * s, (w - 28f * s) * v, 2.5f * s), new Color(1f, 1f, 1f, .85f * k));
+                    var on = radio.Show(radio.Station); float art = 84f * s; Badge(on, new Vector2(r.x + 10f * s + art * .5f, r.center.y), art, k); float tx = r.x + 22f * s + art, tw = r.xMax - tx - 14f * s;
+                    var dial = Left(label, 20, s); float dw = dial.CalcSize(new GUIContent(on.Dial)).x; Text(new Rect(r.xMax - 14f * s - dw, r.y + 10f * s, dw + 2f, 30f * s), on.Dial, dial, new Color(1f, 1f, 1f, .7f * k), false); Clip(new Rect(tx, r.y + 9f * s, tw - dw - 8f * s, 32f * s), on.Name, Left(label, 26, s), Lifted(on.Color, k));
+                    Clip(new Rect(tx, r.y + 41f * s, tw, 26f * s), on.Title, Left(tiny, 20, s), new Color(1f, 1f, 1f, k)); Clip(new Rect(tx, r.y + 65f * s, tw, 22f * s), on.Under, Left(tiny, 16, s), new Color(.78f, .8f, .83f, k));
+                    float v = radio.Volume; Fill(new Rect(tx, r.yMax - 10f * s, tw, 2.5f * s), new Color(1f, 1f, 1f, .16f * k)); Fill(new Rect(tx, r.yMax - 10f * s, tw * v, 2.5f * s), new Color(1f, 1f, 1f, .85f * k));
                 }
             }
 
@@ -42,10 +43,34 @@ namespace SurviveI95.Game
             }
         }
 
-        void RadioRow(CarRadio.Shown on, Rect r, bool picked, float k, float s)
+        float wheelOpen; readonly System.Collections.Generic.List<float> wheelGrow = new System.Collections.Generic.List<float>();
+
+        /// <summary>The wheel of stations, while N is held: every station's picture in a ring, the one the mouse is on larger and lit, and in the middle what it is and what's playing on it right now.</summary>
+        void Wheel(CarRadio radio, float s)
         {
-            if (picked) Panel(r, new Color(on.Color.r, on.Color.g, on.Color.b, .92f * k), 8f * s); else Panel(new Rect(r.x + 2f * s, r.y + 12f * s, 5f * s, r.height - 24f * s), new Color(on.Color.r, on.Color.g, on.Color.b, k), 2f * s);
-            var ink = picked && on.Color.grayscale > .5f ? new Color(.03f, .03f, .04f, k) : new Color(1f, 1f, 1f, k); Text(new Rect(r.x + 16f * s, r.y, 84f * s, r.height), on.Dial, Left(big, 30, s), ink, false); Clip(new Rect(r.x + 104f * s, r.y + 6f * s, r.width - 112f * s, 26f * s), on.Name, Left(label, 23, s), ink); ink.a *= .75f; Clip(new Rect(r.x + 104f * s, r.y + 30f * s, r.width - 112f * s, 22f * s), on.Genre, Left(tiny, 16, s), ink);
+            wheelOpen = Mathf.MoveTowards(wheelOpen, radio.ListOpen ? 1f : 0f, Time.unscaledDeltaTime / .14f); if (wheelOpen <= .01f) return;
+            int n = radio.StationCount, at = radio.Pointed; float k = Mathf.SmoothStep(0f, 1f, wheelOpen), R = 330f * s * (.86f + .14f * k), size = Mathf.Min(142f * s, 2f * R * Mathf.Sin(Mathf.PI / Mathf.Max(3, n)) * .84f); var mid = new Vector2(Screen.width * .5f, Screen.height * .47f); while (wheelGrow.Count < n) wheelGrow.Add(0f);
+            Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, .34f * k));
+            for (int i = 0; i < n; i++)
+            {
+                if (Event.current.type == EventType.Repaint) wheelGrow[i] = Mathf.MoveTowards(wheelGrow[i], i == at ? 1f : 0f, Time.unscaledDeltaTime / .1f); float g = wheelGrow[i], a = i * 2f * Mathf.PI / n; var c = mid + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * R; var on = radio.Show(i);
+                if (g > .01f) { float d = size * (1f + .2f * g) + 12f * s; Panel(new Rect(c.x - d * .5f, c.y - d * .5f, d, d), new Color(on.Color.r, on.Color.g, on.Color.b, g * k), d * .5f); }
+                Badge(on, c, size * (1f + .2f * g), k * (.72f + .28f * g));
+                if (i == radio.Station && radio.On) { float d = 14f * s; var p = mid + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * (R - size * .5f - 24f * s); Panel(new Rect(p.x - d * .5f, p.y - d * .5f, d, d), new Color(1f, 1f, 1f, .9f * k), d * .5f); } // the one that's on
+            }
+            float hole = 2f * (R - size * .6f - 44f * s); Panel(new Rect(mid.x - hole * .5f, mid.y - hole * .5f, hole, hole), new Color(.03f, .035f, .05f, .8f * k), hole * .5f); // words need a quiet ground
+            var pick = radio.Show(at); float w = 2f * (R - size * .5f) - 90f * s; var box = new Rect(mid.x - w * .5f, mid.y - 100f * s, w, 200f * s);
+            Middle(new Rect(box.x, box.y, w, 30f * s), pick.Dial + (pick.Band != "" ? " " + pick.Band : ""), 24, new Color(1f, 1f, 1f, .75f * k), s); Middle(new Rect(box.x, box.y + 30f * s, w, 54f * s), pick.Name, 44, Lifted(pick.Color, k), s); Middle(new Rect(box.x, box.y + 84f * s, w, 26f * s), pick.Genre, 19, new Color(.82f, .85f, .88f, k), s);
+            Middle(new Rect(box.x, box.y + 128f * s, w, 32f * s), pick.Title, 25, new Color(1f, 1f, 1f, k), s); Middle(new Rect(box.x, box.y + 160f * s, w, 26f * s), pick.Under, 19, new Color(.82f, .85f, .88f, k), s);
+        }
+
+        void Middle(Rect r, string text, float size, Color c, float s) { if (string.IsNullOrEmpty(text)) return; var st = Left(label, size, s); st.alignment = TextAnchor.MiddleCenter; while (text.Length > 4 && st.CalcSize(new GUIContent(text)).x > r.width) text = text.Substring(0, text.Length - 2).TrimEnd('…', ' ') + "…"; Text(r, text, st, c); }
+
+        /// <summary>A station's round picture, or a disc of its color with the dial on it when it has none.</summary>
+        void Badge(CarRadio.Shown on, Vector2 c, float d, float alpha)
+        {
+            var r = new Rect(c.x - d * .5f, c.y - d * .5f, d, d); if (on.Art != null) { var keep = GUI.color; GUI.color = new Color(1f, 1f, 1f, alpha); GUI.DrawTexture(r, on.Art, ScaleMode.ScaleToFit, true); GUI.color = keep; return; }
+            Panel(r, new Color(on.Color.r * .6f, on.Color.g * .6f, on.Color.b * .6f, alpha), d * .5f); var st = Left(label, 24, scale); st.alignment = TextAnchor.MiddleCenter; Text(r, on.Dial, st, new Color(1f, 1f, 1f, alpha), false);
         }
 
         static Color Lifted(Color c, float a) { c = Color.Lerp(c, Color.white, .3f); c.a = a; return c; }

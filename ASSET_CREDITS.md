@@ -117,3 +117,4 @@
 - "Black Short Tight Knit Top" by Style3D CG, CC BY 4.0, https://sketchfab.com/3d-models/black-short-tight-knit-top-516d117ac5754b1ea90c5da23d2511a8 (the second new driver: refitted, thinned, dyed)
 - "Wide-Shoulder Blazer and Skirt Ensemble" by Style3D CG, CC BY 4.0, https://sketchfab.com/3d-models/wide-shoulder-blazer-and-skirt-ensemble-5fb3cf3e06dc4f13bec0e3b4060c43ff (the new driver, set 3: refitted, thinned, without the bag)
 - "Red cross-halter dress" by Style3D CG, CC BY 4.0, https://sketchfab.com/3d-models/red-cross-halter-dress-e20255aa8e564c349cd6c887aeec9f7c (the new driver, set 6: the dress only, refitted, thinned)
+- Screams in crashes: Freesound sounds 325548, 384213, 513318, 583595, 671355, 699908, 764370, 879834 (https://freesound.org/s/<number>/), all CC0, no credit needed. Fetched by Tools/fetch_screams.js.

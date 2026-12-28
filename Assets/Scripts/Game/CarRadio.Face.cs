@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SurviveI95.Sim;
 using UnityEngine;
 
@@ -8,14 +9,18 @@ namespace SurviveI95.Game
     {
         static readonly Color MineColor = new Color(.36f, .78f, .52f);
         /// <summary>One station as the screen and the HUD show it.</summary>
-        public struct Shown { public string Dial, Band, Name, Title, Under, Genre; public Color Color; public float Progress; public bool Talking; }
+        public struct Shown { public string Dial, Band, Name, Title, Under, Genre; public Color Color; public float Progress; public bool Talking; public Texture2D Art; }
+        static readonly Dictionary<string, Texture2D> pictures = new Dictionary<string, Texture2D>();
+        /// <summary>A station's round picture (Resources/RadioArt, painted by Tools/art/radio_art.py), or null.</summary>
+        static Texture2D Picture(string id) { if (!pictures.TryGetValue(id, out var t)) pictures[id] = t = Resources.Load<Texture2D>("RadioArt/" + id); return t; }
 
         public Shown Show(int i)
         {
-            if (i >= Sim.Stations.Count) return new Shown { Dial = "MY", Band = "MUSIC", Name = "My Music", Genre = mine.Count + (mine.Count == 1 ? " song" : " songs") + " of yours", Title = i == Station && mineTitle != "" ? mineTitle : "Your own songs", Under = i == Station ? mineArtist : "", Color = MineColor, Progress = own != null && own.clip != null ? own.time / own.clip.length : 0f };
+            if (Opening && i == Station) return new Shown { Dial = "AUX", Band = "", Name = "Your song", Genre = "Your song", Title = firstTitle, Under = firstArtist, Color = MineColor, Art = Picture("mine"), Progress = first != null && first.clip != null ? first.time / first.clip.length : 0f };
+            if (i >= Sim.Stations.Count) return new Shown { Dial = "MY", Band = "MUSIC", Name = "My Music", Genre = mine.Count + (mine.Count == 1 ? " song" : " songs") + " of yours", Title = i == Station && mineTitle != "" ? mineTitle : "Your own songs", Under = i == Station ? mineArtist : "", Color = MineColor, Art = Picture("mine"), Progress = own != null && own.clip != null ? own.time / own.clip.length : 0f };
             var s = Sim.Stations[i]; ColorUtility.TryParseHtmlString(s.Def.color, out var c); var line = s.Line; string host = string.Join(" & ", s.Def.hosts);
             bool news = s.Over != null || s.Now.Kind == RadioKind.Traffic || s.Now.Kind == RadioKind.News; string title = news ? "Traffic" : s.Now.Song != null ? s.Now.Song.title : s.Now.Kind == RadioKind.Ad ? "Back in a moment" : s.Def.talkShow ? "On the air" : "On the mic"; string under = news ? "HAL, The Ninety-Five" : s.Now.Song != null ? s.Now.Song.artist : s.Now.Kind == RadioKind.Ad ? "A word from somebody" : host;
-            return new Shown { Dial = s.Def.dial, Band = s.Def.band, Name = s.Def.name, Title = title, Under = under, Genre = s.Def.genre, Color = c, Progress = s.Now.Song != null ? Mathf.Clamp01(s.At / s.Now.Length) : 0f, Talking = line != null };
+            return new Shown { Dial = s.Def.dial, Band = s.Def.band, Name = s.Def.name, Title = title, Under = under, Genre = s.Def.genre, Color = c, Art = Picture(s.Def.id), Progress = s.Now.Song != null ? Mathf.Clamp01(s.At / s.Now.Length) : 0f, Talking = line != null };
         }
 
         static readonly Color Ink = DashScreen.Ink, Soft = DashScreen.Soft;
@@ -29,11 +34,11 @@ namespace SurviveI95.Game
             var s = Show(Station); bool upright = a.width < a.height; p.Fill(a, Dim(s.Color, .13f)); p.Fill(new Rect(a.x, a.y, a.width, 10f * u), s.Color);
             // The dial, its band small beside it, and the name of the station in its own color.
             float y = a.y + 22f * u, dial = p.Wide(s.Dial, big); p.Label(new Rect(a.x + pad, y, a.width - pad * 2f, 104f * u), s.Dial, big, Ink); p.Label(new Rect(a.x + pad + dial + 12f * u, y + 48f * u, a.width - pad * 2f - dial - 12f * u, 40f * u), s.Band, low, Soft);
-            if (!upright) Presets(p, new Rect(a.xMax - pad - 168f * u, y + 34f * u, 168f * u, 44f * u), u);
-            y += 106f * u; p.Label(new Rect(a.x + pad, y, a.width - pad * 2f, 48f * u), OnMine ? s.Genre : s.Name, mid, Bright(s.Color)); y += upright ? 62f * u : 50f * u;
+            float art = !upright && s.Art != null ? 196f * u : 0f; if (art > 0f) p.Picture(new Rect(a.xMax - pad - art, a.y + 24f * u, art, art), s.Art); else if (!upright) Presets(p, new Rect(a.xMax - pad - 168f * u, y + 34f * u, 168f * u, 44f * u), u);
+            y += 106f * u; p.Label(new Rect(a.x + pad, y, a.width - pad * 2f - art, 48f * u), OnMine ? s.Genre : s.Name, mid, Bright(s.Color)); y += upright ? 62f * u : 50f * u;
             // What's on: title and artist, with how far along it is. Talk gets bars that move with the voice.
             if (upright) { p.Fill(new Rect(a.x + pad, y, a.width - pad * 2f, 2f * u), new Color(1f, 1f, 1f, .14f)); y += 20f * u; }
-            float words = a.width - pad * 2f; if (upright && p.Wide(s.Title, mid) > words) { p.Text(new Rect(a.x + pad, y, words, 100f * u), s.Title, mid, Ink); y += 48f * u; } else p.Label(new Rect(a.x + pad, y, words, 44f * u), s.Title, mid, Ink); p.Label(new Rect(a.x + pad, y + 46f * u, words, 34f * u), s.Under, low, Soft, TextAnchor.MiddleLeft, true);
+            float words = a.width - pad * 2f - art; if (upright && p.Wide(s.Title, mid) > words) { p.Text(new Rect(a.x + pad, y, words, 100f * u), s.Title, mid, Ink); y += 48f * u; } else p.Label(new Rect(a.x + pad, y, words, 44f * u), s.Title, mid, Ink); p.Label(new Rect(a.x + pad, y + 46f * u, words, 34f * u), s.Under, low, Soft, TextAnchor.MiddleLeft, true);
             float foot = a.yMax - 50f * u; if (upright) { Presets(p, new Rect(a.x + pad, foot - 74f * u, a.width - pad * 2f, 48f * u), u); }
             Along(p, new Rect(a.x + pad, foot, a.width - pad * 2f - 120f * u, 26f * u), s, u); Loud(p, new Rect(a.xMax - pad - 104f * u, foot - 6f * u, 104f * u, 38f * u), u);
         }
@@ -63,18 +68,15 @@ namespace SurviveI95.Game
             var r = new Rect(x + 6f * u, a.y, a.xMax - x - 6f * u - (wide ? 124f * u : pad), a.height); p.Label(new Rect(r.x, a.y + 6f * u, r.width, 32f * u), s.Title, Px(27 * u), Ink); p.Label(new Rect(r.x, a.y + 37f * u, r.width, 28f * u), s.Talking || s.Under == "" ? s.Name : s.Under, Px(23 * u), Bright(s.Color)); if (wide) Loud(p, new Rect(a.xMax - pad - 96f * u, a.y, 96f * u, a.height), u);
         }
 
+        /// <summary>While the wheel is open the dashboard shows the station it points at: its picture, and its name if there's room.</summary>
         public void DrawList(DashPaint p, Rect a)
         {
-            if (Sim == null) return; int n = StationCount; float gap = a.height * .012f, h = (a.height - gap * (n + 1)) / n, u = Mathf.Min(h / 76f, a.width / 420f);
-            for (int i = 0; i < n; i++)
-            {
-                var s = Show(i); bool on = i == Pointed; var r = new Rect(a.x + gap, a.y + gap + i * (h + gap), a.width - gap * 2f, h); p.Fill(r, on ? s.Color : Dim(s.Color, .16f), 10f * u); if (!on) p.Fill(new Rect(r.x, r.y + 8f * u, 7f * u, r.height - 16f * u), s.Color, 3f * u);
-                var ink = on ? Dark(s.Color) ? Color.white : new Color(.03f, .03f, .04f) : Ink; float dial = 128f * u, cy = r.center.y; p.Label(new Rect(r.x + 20f * u, r.y, dial, h), s.Dial, Px(44 * u), ink);
-                p.Label(new Rect(r.x + 24f * u + dial, cy - 34f * u, r.width - dial - 36f * u, 38f * u), s.Name, Px(33 * u), ink); p.Label(new Rect(r.x + 24f * u + dial, cy + 3f * u, r.width - dial - 36f * u, 30f * u), i == Station ? s.Title : s.Genre, Px(24 * u), on ? new Color(ink.r, ink.g, ink.b, .82f) : Soft, TextAnchor.MiddleLeft, true);
-            }
+            if (Sim == null) return; var s = Show(Pointed); bool upright = a.width < a.height; float side = Mathf.Min(a.width, a.height), u = side / 360f, art = side * (upright ? .72f : .8f); p.Fill(a, Dim(s.Color, .13f));
+            var pic = upright ? new Rect(a.center.x - art * .5f, a.y + 24f * u, art, art) : new Rect(a.x + 24f * u, a.center.y - art * .5f, art, art); if (s.Art != null) p.Picture(pic, s.Art); else p.Fill(pic, s.Color, art * .5f);
+            var words = upright ? new Rect(a.x + 16f * u, pic.yMax + 14f * u, a.width - 32f * u, 150f * u) : new Rect(pic.xMax + 24f * u, a.center.y - 80f * u, a.xMax - pic.xMax - 40f * u, 160f * u); var side_ = upright ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            p.Label(new Rect(words.x, words.y, words.width, 78f * u), s.Dial, Px(70 * u), Ink, side_); p.Label(new Rect(words.x, words.y + 80f * u, words.width, 46f * u), s.Name, Px(36 * u), Bright(s.Color), side_);
         }
 
-        static bool Dark(Color c) => c.r * .3f + c.g * .59f + c.b * .11f < .5f;
         /// <summary>The station's color as letters: lifted toward white, so it reads on a dark screen.</summary>
         static Color Bright(Color c) => Color.Lerp(c, Color.white, .28f);
         static int Px(float v) => Mathf.Max(8, Mathf.RoundToInt(v));

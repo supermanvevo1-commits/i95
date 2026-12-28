@@ -70,6 +70,8 @@ namespace SurviveI95.Sim
         /// <summary>Motorcycles (7.5): the lean (degrees) where the pegs, floorboards or pipes touch the road (0 = not a bike;
         /// a sport bike about 52, a cruiser about 31), and how quickly a rider can roll it over in a hurry (degrees a second).</summary>
         public float maxLean, leanRate;
+        /// <summary>1 when the engine has a turbo: you hear it and feel it arrive on a Cannonball run (M10). It changes nothing about the pull, which is already in the figures.</summary>
+        public float turbo;
 
         /// <summary>A sheet of its own to change: a truck with another load on (10.5d).</summary>
         public CarHandling Copy() => (CarHandling)MemberwiseClone();
@@ -289,7 +291,7 @@ namespace SurviveI95.Sim
             Gear = 'P';
             ResetRoad(); ResetBike(); ResetLoad();
             ResetTires(); Damage = FrontCrush = 0f; crashDecel = crashTurn = stunned = 0f; pinS = float.PositiveInfinity; wallContact = sideContact = false;
-            RepairCount++;
+            Ejected = false; RepairCount++;
         }
 
         /// <summary>The brake that brought you to a stop is still down.</summary>
@@ -308,6 +310,7 @@ namespace SurviveI95.Sim
             S += sepS; Lateral += sepLat;
             float c = Mathf.Cos(Theta), s = Mathf.Sin(Theta);
             float along = Speed * c - SideSpeed * s + dvS, across = Speed * s + SideSpeed * c + dvLat;
+            MaybeEject(-(dvS * c + dvLat * s), along - dvS, across - dvLat);
             Speed = along * c + across * s;
             SideSpeed = -along * s + across * c;
             YawRate += yawKick;
@@ -398,6 +401,7 @@ namespace SurviveI95.Sim
             // In the air the wheels touch nothing: no throttle, no brakes, no steering grip (6.6).
             if (flying) { input.Throttle = 0f; input.Brake = 0f; input.Handbrake = false; }
             if (Disabled) input.Throttle = 0f;
+            if (Ejected) { input.Throttle = input.Brake = input.Steer = 0f; input.Handbrake = false; } // nobody at the wheel (7.6)
             StepTires(ref input, dt); // spiked tires (8.7)
             // Bent suspension pulls the car to one side.
             if (Mathf.Abs(Speed) > 2f) input.Steer = Mathf.Clamp(input.Steer + pullDirection * Damage * 0.07f, -1f, 1f);
@@ -853,6 +857,7 @@ namespace SurviveI95.Sim
                             float severity = o.kind == "pier" ? 1f : o.kind == "pole" ? 0.8f : 0.85f;
                             TakeDamage(Mathf.Pow(v / 31f, 2f) * 0.7f * severity, v, -dl);
                             FrontCrush = Mathf.Min(0.55f, FrontCrush + crush * 0.55f);
+                            MaybeEject(v, v, SideSpeed * Mathf.Cos(Theta) + Speed * Mathf.Sin(Theta));
                             crashDecel = v * v / (2f * crush);
                             // Off-center hits swing the car around the object.
                             float offset = Mathf.Clamp(-dl / (HalfWidth + o.halfLat), -1f, 1f);
@@ -973,6 +978,7 @@ namespace SurviveI95.Sim
                     if (!wallContact)
                     {
                         if (into > 1f) TakeDamage(0.5f * Mathf.Pow(into / 20f, 2f), into, Lateral);
+                        MaybeEject(into * .6f, Speed * Mathf.Cos(Theta), 0f); // over the wall, or along it
                         Speed = Mathf.MoveTowards(Speed, 0f, into * 0.6f);
                     }
                     wallContact = true;

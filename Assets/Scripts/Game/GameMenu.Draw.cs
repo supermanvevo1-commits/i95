@@ -314,7 +314,7 @@ namespace SurviveI95.Game
             var d = Driver; bool free = scenario == 1;
             Say(d.name, 0f, 330f, 1920f, 130f, White, 0); Box(560f, 486f, 800f * Mathf.Clamp01((t - .28f) / .2f), 8f, Orange);
             if (t > .62f) Say(Trucking ? "MIAMI FREIGHT YARD" : free ? "NOWHERE TO BE" : "MIAMI  →  FORT LAUDERDALE", 0f, 510f, 1920f, 72f, Yellow, 0);
-            if (t > .96f) Say(d.stop != null && d.standing != "clean" ? "Try not to get pulled over." : "Drive safe.", 0f, 620f, 1920f, 38f, Grey, 0, true);
+            if (t > .96f) Say(Cannoning ? "The clock starts when you move." : d.stop != null && d.standing != "clean" ? "Try not to get pulled over." : "Drive safe.", 0f, 620f, 1920f, 38f, Grey, 0, true);
             if (!ghost) { int beat = t > .96f ? 3 : t > .62f ? 2 : 1; if (beat != goBeat) { goBeat = beat; if (beat > 1) { hits.PlayOneShot(ArcadeSounds.Count, .9f); punch = Mathf.Max(punch, .45f); } } }
         }
         int goBeat;

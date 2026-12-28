@@ -33,7 +33,7 @@ namespace SurviveI95.Game
             public AudioSource Horn;
             // The body on its springs, and the trailer on its own (7.2, TrafficManager.Motion.cs).
             public readonly BodySprings Body = new BodySprings(), TowBody = new BodySprings(); public float LatVel, Push, TowPush, SwingAngle; public bool Fresh = true;
-            public string Key; public List<(Transform at, MeshRenderer shown, float radius, Vector3 home)> Wheels; public bool Close; public float Rolled; // its look, and wheels that turn (7.8, TrafficManager.Bodies.cs)
+            public string Key; public List<(Transform at, MeshRenderer shown, float radius, Vector3 home)> Wheels; public bool Close, Broken; public float Rolled; // its look, and wheels that turn (7.8, TrafficManager.Bodies.cs)
             // The trailer (7.4): its own piece on the hitch, its swing worked out by its own physics as the truck pulls it.
             public Trailer Rig; public Transform TrailerRoot; public MeshRenderer TrailerRenderer; public GameObject TSignalLeft, TSignalRight;
             public BikeParts Bike; // a motorcycle with its own model (7.5, TrafficManager.Bikes.cs)
@@ -63,7 +63,7 @@ namespace SurviveI95.Game
             Sim = new TrafficSim(player.Path, catalog, chapter, seed) { Target = carCount, Removed = Release, Notice = Show, BaseTarget = carCount, Honk = PlayHorn, ObjectRemoved = ReleaseObject, OncomingRemoved = Release };
             carHorn = MakeHorn(.38f, 415f, 518f); carHornLong = MakeHorn(1.3f, 415f, 518f);
             airHorn = MakeHorn(.6f, 233f, 294f); airHornLong = MakeHorn(1.6f, 233f, 294f);
-            root = new GameObject("Traffic").transform;
+            root = new GameObject("Traffic").transform; StartCoroutine(MakeSpares());
             // 95 Express (6.4): tolls go on the trip's bill; the poles, gantries and price signs are drawn by ExpressView.
             var trip = GetComponent<Trip>(); if (trip != null) { Sim.TollCharged = trip.PayToll; Sim.StopOver = trip.Stopped; Sim.ChaseOver = trip.Chased; Sim.CameraTicket = trip.CameraBill; }
             if (GetComponent<ExpressView>() == null) gameObject.AddComponent<ExpressView>();
@@ -135,7 +135,7 @@ namespace SurviveI95.Game
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Sim.Step(Time.fixedDeltaTime, player.Sim);
             Sim.HitPlayer(player.Sim);
-            SyncRiders(); // thrown riders: the ragdolls and the simulation agree on where they lie (7.5)
+            SyncThrown(); SyncRiders(); // thrown riders: the ragdolls and the simulation agree on where they lie (7.5)
             SimMs = Mathf.Lerp(SimMs, (float)sw.Elapsed.TotalMilliseconds, .05f);
         }
 

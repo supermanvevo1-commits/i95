@@ -23,7 +23,7 @@ namespace SurviveI95.EditorTools
         /// <summary>What must not ship, one line each; and how much is still a stand-in.</summary>
         public static List<string> Problems(out int madeUp, out int recorded)
         {
-            var bad = new List<string>(); madeUp = recorded = 0; var file = JsonUtility.FromJson<RadioFile>(File.ReadAllText("Assets/Resources/Data/radio.json")); var songs = file.stations.SelectMany(s => s.songs).ToDictionary(s => s.id); var found = new HashSet<string>();
+            var bad = new List<string>(); madeUp = recorded = 0; var file = JsonUtility.FromJson<RadioFile>(File.ReadAllText("Assets/Resources/Data/radio.json")); const string own = "Assets/ThirdParty/Radio/Resources/Radio/my_stations.json"; var all = File.Exists(own) ? file.stations.Concat(JsonUtility.FromJson<RadioFile>(File.ReadAllText(own)).stations) : file.stations; /* the creator's own songs, which nobody has cleared */ var songs = all.SelectMany(s => s.songs).ToDictionary(s => s.id); var found = new HashSet<string>();
             foreach (var f in AssetDatabase.GetAllAssetPaths().Where(p => p.Contains("/Resources/Radio/") && Sounds.Contains(Path.GetExtension(p).ToLowerInvariant())))
             {
                 string n = Path.GetFileNameWithoutExtension(f); if (f.Contains("/Voices/")) { if (n.StartsWith("temp_")) bad.Add("temporary computer voice: " + f); continue; }

@@ -31,6 +31,7 @@ namespace SurviveI95.Game
         /// <summary>Puts this person in the car (null: nobody in particular). Their wallet and tank come with the trip's start.</summary>
         public void Begin(DriverSheet who)
         {
+            car.Sim.Belted = who == null; // you've just got in: nobody has buckled up yet (7.6)
             Who = who; Mind = who == null ? null : new DriverMind(who, Random.Range(1, 100000));
             EyesDown = EyesShut = 0f; AskedAt = -99f; impacts = car.Sim.ImpactCount;
             if (traffic == null) traffic = GetComponent<TrafficManager>();

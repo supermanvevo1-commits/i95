@@ -33,6 +33,8 @@ namespace SurviveI95.Game
         float rpm = 890f, shiftHold, demand;
         public float Rpm => rpm;
         public int Gear => gear;
+        /// <summary>How loud everyone else on the road is (M10: the Cannonballer's wind drowns them), 1 as it is.</summary>
+        [System.NonSerialized] public float Others = 1f;
 
         // mph per 1,000 RPM in each gear of a six-speed automatic, spaced like a compact sedan's (cars without their own).
         static readonly float[] SedanGears = { 6.5f, 11f, 16f, 21.5f, 27.5f, 34f };
@@ -147,7 +149,7 @@ namespace SurviveI95.Game
             float roar = Mathf.Pow(Mathf.Clamp01(mph / 75f), 1.4f) * .42f + Mathf.Pow(Mathf.Clamp01((mph - 75f) / 70f), 1.5f) * .3f
                 + Mathf.Pow(Mathf.Clamp01((mph - 115f) / 60f), 1.3f) * .22f; // past 115 the wind keeps building: louder, not just faster
             bool off = s.OffRoad && v > 1f;
-            road.volume = Mathf.MoveTowards(road.volume, roar * (car.Cockpit ? .85f : 1f) * (off ? .45f : 1f), dt * (off ? 3f : 1f));
+            road.volume = Mathf.MoveTowards(road.volume, roar * (car.Radio != null && car.Radio.Opening ? .65f : 1f) * (car.Cockpit ? .85f : 1f) * (off ? .45f : 1f), dt * (off ? 3f : 1f));
             // Rumble strips: a hard low buzz the moment the tires touch them, at the rate they hit the grooves.
             rumbleFx.Rate = v / RumbleStripSound.GrooveSpacing;
             float strip = s.OnRumble && v > 2f ? Mathf.Pow(Mathf.Clamp01(mph / 45f), .7f) * .6f : 0f;
@@ -253,6 +255,11 @@ namespace SurviveI95.Game
             if (mph > 25f) OneShot(crashGlass, at, vol * .8f, Random.Range(.95f, 1.05f), player);
         }
 
+        /// <summary>A windshield giving way, a body landing on the road, and a seatbelt's buckle (7.6).</summary>
+        public void Glass(Vector3 at) => OneShot(crashGlass, at, .9f, Random.Range(.9f, 1f));
+        public void Thud(Vector3 at) => OneShot(thumpClip, at, 1f, Random.Range(.62f, .74f));
+        public void Click() { if (thumpClip != null && thumpSrc != null) { thumpSrc.pitch = 2.6f; thumpSrc.PlayOneShot(thumpClip, .35f); } }
+
         void OneShot(AudioClip clip, Vector3 at, float vol, float pitch, bool close = false, float minDist = 6f)
         {
             if (clip == null) return;
@@ -349,10 +356,10 @@ namespace SurviveI95.Game
                 float sp = Mathf.Abs(c.Speed), mph = sp * DriveSim.MetersPerSecondToMph;
                 bool big = c.Def.category == "freight" || c.Def.category == "recreation", bike = c.Def.category == "motorcycle";
                 // Tire hiss carries a car at highway speed; trucks are deeper and louder.
-                float tv = Mathf.Pow(Mathf.Clamp01(mph / 70f), 1.3f) * (big ? .5f : .32f) * (c.Wrecked ? 0f : 1f);
+                float tv = Mathf.Pow(Mathf.Clamp01(mph / 70f), 1.3f) * (big ? .5f : .32f) * (c.Wrecked ? 0f : 1f) * Others;
                 v.tires.volume = Mathf.MoveTowards(v.tires.volume, tv, dt * 2f);
                 v.tires.pitch = (big ? .7f : .9f) + Mathf.Clamp01(mph / 80f) * .25f;
-                float mv = (big ? .45f : bike ? .4f : .14f) * (c.Wrecked ? 0f : 1f) * Mathf.Lerp(.7f, 1f, Mathf.Clamp01(c.Accel / 2f));
+                float mv = (big ? .45f : bike ? .4f : .14f) * (c.Wrecked ? 0f : 1f) * Mathf.Lerp(.7f, 1f, Mathf.Clamp01(c.Accel / 2f)) * Others;
                 v.motor.volume = Mathf.MoveTowards(v.motor.volume, mv, dt * 2f);
                 // Each kind at its own engine speed for its road speed.
                 v.motor.pitch = big ? .75f + Mathf.Clamp01(mph / 70f) * .55f : bike ? .8f + Mathf.Clamp01(mph / 90f) * .5f : .8f + Mathf.Clamp01(mph / 80f) * .3f;

@@ -27,7 +27,7 @@ namespace SurviveI95.EditorTools
             var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
             var movie = ScriptableObject.CreateInstance<MovieRecorderSettings>();
             movie.name = name; movie.Enabled = true;
-            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Medium };
+            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High };
             movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1280, OutputHeight = 720 };
             movie.AudioInputSettings.PreserveAudio = true;
             movie.OutputFile = Path.Combine(dir, name);

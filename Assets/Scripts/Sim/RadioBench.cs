@@ -51,7 +51,7 @@ namespace SurviveI95.Sim
                     if (road.Fires.Count > 0 && !fireSaid && fireFrom < 0f) fireFrom = t;
                     talkFor = line != null ? talkFor + dt : 0f; longest.TryGetValue(on.Def.id, out float l); longest[on.Def.id] = Math.Max(l, talkFor);
                 }
-                if ((d + 1) % 3 == 0) { fires++; if (!fireSaid) missedFire++; } if ((d + 1) % 2 == 0) { crashes++; if (crashSaid) crashHeard++; }
+                if ((d + 1) % 3 == 0 && !sim.Stations[d % sim.Stations.Count].Def.nonstop) /* a station with no news can't mention it */ { fires++; if (!fireSaid) missedFire++; } if ((d + 1) % 2 == 0) { crashes++; if (crashSaid) crashHeard++; }
             }
             var sb = new StringBuilder($"{drives} drives of {minutes:0} min, {aired} things aired: silence {gaps}, two at once {overlaps}, songs back within a {tripMinutes:0} min trip {songBack} (soonest {soonest / 60f:0.0} min), lines heard twice {twice}, false reports {false_}; ");
             sb.Append($"tanker fires never mentioned {missedFire} of {fires} (longest wait {worstFire:0} s); own wreck on the news in {crashHeard} of {crashes}. Talk on a trip:");
