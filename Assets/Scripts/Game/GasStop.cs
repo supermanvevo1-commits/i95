@@ -28,7 +28,17 @@ namespace SurviveI95.Game
         [System.NonSerialized] public bool TestPump;
 
         static string Key(RouteSite site) => site.Row.id == "ives_gas" ? "gatorGasStock" : "gasStock_" + site.Row.id;
-        void Awake() { car = GetComponent<PlayerCar>(); }
+        void Awake() { car = GetComponent<PlayerCar>(); gameObject.AddComponent<StoreSound>(); Shelf = gameObject.AddComponent<ShelfView>(); Scratch = gameObject.AddComponent<ScratchView>(); Wild = gameObject.AddComponent<Wildlife>(); Trouble = gameObject.AddComponent<Scuffle>(); Body = gameObject.AddComponent<WalkBody>(); Body.DoorSound = shut => Play(shut ? DoorThud : DoorClick, shut ? .7f : .5f); }
+        /// <summary>Whoever is looking for a fight, or a dollar.</summary>
+        public Scuffle Trouble { get; private set; }
+        /// <summary>The clerk has something to say to the whole store.</summary>
+        public void Shout(string on) => Clerk(on);
+        /// <summary>The animals round here.</summary>
+        public Wildlife Wild { get; private set; }
+        /// <summary>Your own body, out of the car.</summary>
+        public WalkBody Body { get; private set; }
+        /// <summary>What you point at, carry and lay on the counter in the store.</summary>
+        public ShelfView Shelf { get; private set; }
         public GasStation StationOf(RouteSite site)
         {
             if (!stations.TryGetValue(site, out var s)) stations[site] = s = new GasStation(PlayerPrefs.GetFloat(Key(site), GasStation.Opening), site.Row.markup);
@@ -59,14 +69,17 @@ namespace SurviveI95.Game
             if (car.Phone != null && !car.IsBike) car.Phone.Alert("Your bank", line); else car.Flash("Your bank: " + line, 7f);
         }
 
+        /// <summary>The button you've pressed on the pump, and which ones this pump has. The diesel handle is right there beside them, as it is.</summary>
+        public Fuel Grade { get; private set; } = Fuel.Regular;
+        public List<Fuel> Grades { get { var l = new List<Fuel>(); if (Pump == null || Pump.Diesel) return l; l.Add(Fuel.Regular); l.Add(Fuel.Plus); l.Add(Fuel.Premium); if (Here != null && Here.Row.e85) l.Add(Fuel.E85); l.Add(Fuel.Diesel); return l; } }
         /// <summary>What you pay a gallon: less at the counter than with a card at the pump.</summary>
-        public float Price => Station.Price(Pump != null && Pump.Diesel) - (Visit != null && Visit.GasInside ? GasStation.CashOff : 0f);
+        public float Price => Station.Price(Pump != null && Pump.Diesel ? Fuel.Diesel : Grade) - (Visit != null && Visit.GasInside ? GasStation.CashOff : 0f);
 
         void Update()
         {
             var sim = car.Sim; bool stopped = Mathf.Abs(sim.Speed) < .3f && !sim.Disabled && !sim.Down;
             var site = sim.Site != null && sim.Site.IsStation && stopped && !car.InMenu ? sim.Site : null;
-            if (site != Here) { if (Here != null && site == null) StopWalking(); Here = site; Gallons = Dollars = 0f; Visit = site != null ? new StoreVisit() : null; if (site != null) Station = StationOf(site); }
+            if (site != Here) { if (Here != null && site == null) StopWalking(); Here = site; Gallons = Dollars = 0f; Grade = Fuel.Regular; Visit = site != null ? new StoreVisit(site.Row.shelf) : null; ringing = false; if (site != null) Station = StationOf(site); }
             Pump = Here != null ? GasStation.PumpAt(sim) : null;
             if (Time.timeScale > 0f && !car.InMenu) Bank();
             if (Here == null || Time.timeScale <= 0f) { Pumping = false; Sound(false); return; }
@@ -76,7 +89,7 @@ namespace SurviveI95.Game
             if (Pump != null && hold && (Me != null && !Me.Indoors || TestPump) && !banned.Contains(Here) && AtPump)
             {
                 float g = GasStation.Flow(Pump.Diesel) * Time.deltaTime, before = car.Trip.Gallons; float price = Price;
-                Pumping = car.Trip.Fill(g, price); g = car.Trip.Gallons - before; Gallons += g; if (!car.Trip.CompanyFuel) Dollars += g * price; Station.Sell(g); if (Gallons > .5f) Visit.Customer = true; PumpedAt = Time.time;
+                Pumping = car.Trip.Fill(g, price, Pump.Diesel ? Fuel.Diesel : Grade); g = car.Trip.Gallons - before; Gallons += g; if (!car.Trip.CompanyFuel) Dollars += g * price; Station.Sell(g); if (Gallons > .5f) Visit.Customer = true; PumpedAt = Time.time;
                 if (Tampered(Pump) && !Visit.GasInside && !car.Trip.CompanyFuel && Gallons > .3f && bankAt < 0f) bankAt = Time.time + Random.Range(150f, 330f);
             }
             if (was && !Pumping) Save();
@@ -90,7 +103,7 @@ namespace SurviveI95.Game
         /// <summary>Something eaten, drunk, smoked or taped on, and what to say about it.</summary>
         string Use(string what, string name, float strength)
         {
-            if (what == "tape") { car.Sim.Patch(.35f); return "Patched up. It'll hold."; }
+            if (what == "water") what = "snack"; if (what == "tape") { car.Sim.Patch(.35f); return "Patched up. It'll hold."; }
             var mind = car.Life != null ? car.Life.Mind : null; bool right = mind != null && mind.Treat(what, strength);
             return name + (right ? strength >= 1f ? ". Exactly what was needed." : ". That helps." : what == "smokes" ? ". For somebody else, then." : ". Better.");
         }

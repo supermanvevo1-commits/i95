@@ -6,11 +6,12 @@ Keep it current: when the creator decides something, likes or rejects something,
 
 Written from the project chats of 2026-12-23 to 2026-12-25. Where this file and the code disagree, trust the code and fix this file.
 
-## Where things stand (2026-12-28, evening)
+## Where things stand (2026-12-30)
 - **The road:** Miami to Fort Lauderdale, 25.3 miles, 12 exits you can drive.
 - **Playable from the menu:** Road Trip, Just Driving, Trucker, Cannonballer. **Shown but locked:** Family, Smuggler, Medical Courier. **Ideas only:** rideshare, tow or repo driver, moving truck.
 - **Working in the game:** traffic with 38 bodies of our own that bounce and lean, crashes, police stops, hidden troopers, chases with a helicopter, the phone, the radio (placeholder songs and mumbled hosts), truck jobs, four walk-in gas stations, rain, fog and the graphics upgrade.
 - **Added and saved to GitHub on 2026-12-28:** the Cannonballer (10.9), people thrown through windshields and seatbelts (7.6), the one-scream rule in crashes, "Life Is Real" opening the Road Trip, and the creator's own radio stations. The songs and scream recordings themselves are only on the PC.
+- **Added on 2026-12-30:** the hand really turning the knobs and holding the shifter, doors that open and getting in and out like GTA, the driver seen on foot, 130 things to buy with a basket and a teller who scans them, scratch tickets, errands by text, gas grades and wrong gas, breakdowns with a tow truck and a garage, animals, a car wash, and a fight now and then. How it all works: `Docs/STATIONS.md`.
 - Many roadmap entries say "NOT yet tested in Unity" although the feature was tested later that day. Check the commit log before believing that line.
 
 ## Versions and copies on the creator's PC
@@ -58,8 +59,12 @@ One highway on one night, and who you are changes what you see. Every scenario s
 - Screams: the first set was rejected on 2026-12-25 as fake, repetitive and badly timed. The rule now: one agonized scream at the moment of the crash, nothing before or after it, and every recording heard once before any repeats. 23 screams by eight real people (Freesound, CC0; the creator said yes to the download), played as recorded. The creator hasn't judged the new ones yet.
 
 ## Road, traffic and places
-- Traffic must feel alive, never gliding stiffly. Some cars blast Dominican music (dembow, merengue, bachata) as they pass. The tracks are our own, because real songs need licenses.
+- Traffic must feel alive, never gliding stiffly. Cars that twitch in a turn are noticed (fixed 2026-12-30: it was the road, not the cars). Some cars blast Dominican music (dembow, merengue, bachata) as they pass. The tracks are our own, because real songs need licenses.
 - Gas stations each have their own mood, from the creator's photos: foggy yellow neon, a giant travel center, all red neon. Light, wet ground and clutter matter more than the building. You get out, pump and pay yourself; paying inside is safer than the pump, where a skimmer may wait.
+- Some stations are cheap and some are a rip-off, and money is tight on purpose: gas has to come out of the same wallet (asked for 2026-12-30). The wrong gas hurts the car.
+- You must see the driver: getting out like in GTA with the door opening, walking in, their arms carrying things, and a teller who takes each thing and scans it. A crouch instead of a door was noticed at once.
+- **Jacksonville is to be the chaotic, scary city** (2026-12-30: "chaotic as fuck", "a scary place to be"). Saved for it, once the road reaches there: the tire story. You're inside getting food, somebody asks "is that your car on 6?", they're taking your tires, and you run out and confront them; how it goes depends on the driver's size and personality. It comes from a true story, so keep it recognizable and leave real people out. `Scuffle.Weigh` already works out who gets listened to.
+- Saved for the Unreal version, because this one is the demo: screens with ads on the pumps, and richer pump textures.
 - The truck job borrows from American Truck Simulator: take a load, drive it, back it in, get paid, take the next.
 - **Agreed but not started:** rooms you can see behind every window (interior mapping), and wave function collapse for store interiors, alleys, lots and empty fields. Not for the streets, which come from the real map. Claude suggested rooms first.
 
@@ -69,6 +74,9 @@ One highway on one night, and who you are changes what you see. Every scenario s
 - Easy, medium and hard presets, each setting changeable, plus the player's own custom presets.
 - The creator's own 97 songs are six stations on the car radio, with round pictures on a wheel like GTA 5's (hold N; asked for 2026-12-28). The sorting, names and pictures are Claude's; the creator asked for pictures from Pinterest or similar, and Claude drew them instead so they are ours to keep. None of the songs is cleared: they stay off GitHub and must come out before the game is sold.
 - Volume: the creator asked for a knob or setting (2026-12-28). Both are in: the mouse wheel while looking at the radio, and the pause page. The air conditioning was a "maybe", so it is a simple one: a hot cabin makes the driver a little worse, the fan costs a little gas. The creator said it looks pretty good (2026-12-30), but noticed that the driver's hand doesn't reach the console to turn the knobs: that is to be built.
+- No made-up music on the radio (2026-12-30). The creator hated "Hold Music No. 4", the computer-made elevator tune under the Cannonballer's chase in a clip, then said to pull every made-up song and keep the hosts and the traffic news. All 28 are gone, and so is the code that made them. Never add computer-made songs to the radio or a clip again.
+- So the hosts now play the creator's own songs between their talk (Claude's choice): Lorna on Blacktop from Feral, Marisol on Causeway from Afterglow, Dex on Overpass from Undertow. The Ninety-Five is talk, with a song from Long Way Home about every ten turns. The Cannonballer starts on Feral, whoever drives.
+- The Dominican tracks from passing cars are ours and made up too, but the creator finds them funny: they stay (2026-12-30).
 - Radio hosts will be voiced by real people, not computer voices. Songs need written licenses. "Life Is Real" by Dj Johnny By opens the Road Trip (the creator's song, Claude's pick of scenario). It is a released record, so it needs a license before the game is sold.
 
 ## Police and law
@@ -81,7 +89,6 @@ One highway on one night, and who you are changes what you see. Every scenario s
 ## Waiting for the creator
 - Names for the two new drivers.
 - How the Cannonballer feels: is 150 intense enough, is 13:33 the right time to beat in traffic, is the night too dark, and how do the wind, heartbeat and breathing sound?
-- Whether any of the six Dominican tracks sound wrong.
 
 ## Design documents (Claude Docs, private to the creator)
 - Game design: https://claude.ai/artifact/JUggd3xGSXasPELeM9vHZv
@@ -89,3 +96,4 @@ One highway on one night, and who you are changes what you see. Every scenario s
 - Radio: https://claude.ai/artifact/NFSABxrX4C1Ydf1cx3F5zZ
 - Florida traffic law: https://claude.ai/artifact/T8K7wQ622SRekGfgMEDvmD
 - Characters and wardrobe, for Unreal: https://claude.ai/artifact/1DMvwDbHUCYKddhfvCXPZF
+- Gas stations, 2026-12-30: X said yes to "Local Forecast - Elevator" by Kevin MacLeod (CC BY 4.0) in the stores; he must be named in the game's credits before release. X wants relaxed arms, a gliding camera and nothing you can walk through. A full set of walking animations waits for Unreal. The work is in the main folder and on `claude/project-thread-7q12kq`; the version before it is the tag `kept/before-stations-life`. How it works: `Docs/STATIONS.md`.

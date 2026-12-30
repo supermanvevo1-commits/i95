@@ -12,6 +12,11 @@ namespace SurviveI95.Game
     {
         readonly Person p; readonly Person.Hand[] held = new Person.Hand[2]; bool begun; float yaw, pitch, walk, phase, seed; GameObject phone, smoke, cup, bag;
         public Bystander(Person person, float seed) { p = person; this.seed = seed; }
+        readonly bool[] busyHand = new bool[2]; static readonly Person.Grip Soft = new Person.Grip(22f, 27f, 32f, 36f, 12f, 14f);
+        /// <summary>Down on their haunches (0-1).</summary>
+        public float Crouch;
+        /// <summary>Somebody else decides what a hand does (0 left): given what it would do, says what it does.</summary>
+        public System.Func<int, Person.Hand, Person.Hand> Hands;
 
         /// <summary>One frame. look: degrees to their right of straight ahead that whatever they're watching is; down: degrees below their eyes.</summary>
         public void Pose(Act act, float speed, float walked, float look, float down, bool hasCup, bool hasBag, bool talking, float t, float dt)
@@ -25,9 +30,9 @@ namespace SurviveI95.Game
 
             // The stride: each foot is on the ground a little over half the time, and while it is it doesn't slide.
             float stride = (1.16f + .16f * Mathf.Clamp(speed, 0f, 4f)) * k; phase = walked / stride; float step = Mathf.Cos(phase * 4f * Mathf.PI), swing = Mathf.Cos(phase * 2f * Mathf.PI);
-            float sway = Mathf.Sin(t * .42f), breathe = Mathf.Sin(t * 1.5f), still = 1f - w; float hipX = .026f * sway * still + .018f * Mathf.Sin(phase * 2f * Mathf.PI) * w;
+            float sway = Mathf.Sin(t * .42f), breathe = Mathf.Sin(t * 1.5f), still = 1f - w; float hipX = .026f * sway * still + .024f * Mathf.Sin(phase * 2f * Mathf.PI) * w;
             float hipY = leg + p.AnkleHeight - Mathf.Lerp(.020f + .006f * Mathf.Abs(sway), .046f + .014f * step, w) * k; float lean = act == Act.Eat && w < .3f ? 9f : act == Act.Serve ? 7f : act == Act.Dodge ? -6f : 2f + 2.5f * w;
-            p.Torso(new Vector3(hipX, hipY, 0f), false, Quaternion.Euler(1.5f * w, 5.5f * swing * w, 2.4f * sway * still + 1.6f * Mathf.Sin(phase * 2f * Mathf.PI) * w), Quaternion.Euler(lean + breathe * .5f + (reads ? 4f : 0f), -6f * swing * w + yaw * .16f * still, -2f * sway * still), Quaternion.Euler(pitch, yaw + (talking ? Mathf.Sin(t * 2.3f) * 3f : 0f), 1.2f * sway * still));
+            hipY = Mathf.Lerp(hipY, leg * .42f + p.AnkleHeight, Crouch); lean += 34f * Crouch; p.Torso(new Vector3(hipX, hipY, -.16f * Crouch), false, Quaternion.Euler(1.5f * w, 5.5f * swing * w, 2.4f * sway * still + 1.6f * Mathf.Sin(phase * 2f * Mathf.PI) * w), Quaternion.Euler(lean + breathe * .5f + (reads ? 4f : 0f), -8.5f * swing * w + yaw * .16f * still, -2f * sway * still - 1.8f * Mathf.Sin(phase * 2f * Mathf.PI + .3f) * w), Quaternion.Euler(pitch, yaw + (talking ? Mathf.Sin(t * 2.3f) * 3f : 0f), 1.2f * sway * still));
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? -1f : 1f, f = Mathf.Repeat(phase + i * .5f, 1f), z, y, toe; const float Down = .6f;
@@ -41,8 +46,8 @@ namespace SurviveI95.Game
             for (int i = 0; i < 2; i++)
             {
                 // Arms swing against the legs from the shoulder, the elbow giving a little more on the way forward.
-                float s = i == 0 ? -1f : 1f, a = -Mathf.Cos((phase + i * .5f) * 2f * Mathf.PI) * 23f * w * (speed > 2.5f ? 1.5f : 1f) + 4f, bend = Mathf.Lerp(.985f, .93f - .05f * Mathf.Max(0f, a) / 27f, w); bool carries = i == 0 && hasBag || i == 1 && hasCup; if (carries) a *= .35f; var chest = p.Shoulder(i); float r = a * Mathf.Deg2Rad;
-                var hang = p.Reach(chest + new Vector3(.06f * s, -Mathf.Cos(r) * p.ArmLength * bend, Mathf.Sin(r) * p.ArmLength * bend + .05f), new Vector3(0f, -Mathf.Cos(r), Mathf.Sin(r) + .14f), new Vector3(-s, 0f, .1f), Person.Grip.Relaxed); var h = hang; float q;
+                float s = i == 0 ? -1f : 1f, a = -Mathf.Cos((phase + i * .5f) * 2f * Mathf.PI - .25f) * 19f * w * (speed > 2.5f ? 1.7f : 1f) + 3f + 2f * w, bend = Mathf.Lerp(.965f + .006f * Mathf.Sin(t * .9f + i), (speed > 2.5f ? .80f : .945f) - .075f * Mathf.Max(0f, a) / 24f, w); bool carries = i == 0 && hasBag || i == 1 && hasCup; if (carries) a *= .35f; var chest = p.Shoulder(i); float r = a * Mathf.Deg2Rad;
+                var hang = p.Reach(chest + new Vector3((.030f - .035f * Mathf.Max(0f, a) / 24f * w) * s, -Mathf.Cos(r) * p.ArmLength * bend, Mathf.Sin(r) * p.ArmLength * bend + .055f), new Vector3(-.05f * s, -Mathf.Cos(r), Mathf.Sin(r) + .22f), new Vector3(-s, 0f, -.35f), Soft); /* close to the leg, the palm turned a little back */ var h = hang; float q;
                 if (i == 1 && hasCup) h = p.Reach(chest + new Vector3(-.03f, -.36f + .01f * step * w, .30f), new Vector3(-.75f, .1f, .65f), new Vector3(-.5f, 0f, -.6f), Person.Grip.Cup, .035f);
                 if (i == 0 && hasBag) h.Grip = Person.Grip.Fist;
                 if (w < .6f)
@@ -58,8 +63,9 @@ namespace SurviveI95.Game
                         case Act.Dodge: h = p.Reach(chest + new Vector3(.12f * s, -.08f, .42f), new Vector3(0f, 1f, .25f), new Vector3(0f, -.1f, 1f), Person.Grip.Flat); break;
                     }
                 if (talking && i == 1 && !hasCup && act != Act.Pump && act != Act.Phone) { float beat = Mathf.Sin(t * 3.1f) * .5f + Mathf.Sin(t * 5.3f) * .3f; h = p.Reach(chest + new Vector3(.03f, -.30f + .05f * beat, .32f), new Vector3(-.2f, .15f + .15f * beat, 1f), new Vector3(-.6f, .7f, 0f), Person.Grip.Relaxed); }
+                busyHand[i] = false; if (Hands != null) { var was = h; h = Hands(i, h); busyHand[i] = (h.Wrist - was.Wrist).sqrMagnitude > .0004f; }
                 // A hand takes a moment to get anywhere; while walking it keeps up with the arm's swing.
-                held[i] = begun ? Person.Hand.Lerp(held[i], h, 1f - Mathf.Exp(-dt * Mathf.Lerp(7f, 30f, w))) : h; p.Arm(i, held[i], new Vector3(.42f * s, -1f, -.55f));
+                held[i] = begun ? Person.Hand.Lerp(held[i], h, 1f - Mathf.Exp(-dt * (Hands != null ? 26f : Mathf.Lerp(7f, 30f, w)))) : h; bool idle = act == Act.Walk || act == Act.Stand || w > .6f; p.Arm(i, held[i], idle && !(Hands != null && busyHand[i]) ? new Vector3(.10f * s, -.25f, -1f) : new Vector3(.42f * s, -1f, -.55f)); /* the elbow points behind, not out to the side */
             }
             begun = true; p.Talking = talking; p.Mood = act == Act.Dodge ? -.8f : talking ? .35f : .05f; p.Expression(t, dt);
             Things(reads, act == Act.Smoke && w < .4f, hasCup, hasBag, act == Act.Eat && w < .3f);

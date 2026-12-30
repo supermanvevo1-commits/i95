@@ -112,7 +112,7 @@ namespace SurviveI95.Game
                 bikeRider.localRotation = bikeRiderRest * Quaternion.Euler(0f, 0f, -riderHang * 9f);
             }
             // From the helmet the rider's own head is out of the picture (the camera is inside it).
-            if (bikeHead != null && !(Rider != null && Rider.Riding)) foreach (var r in bikeHead) if (r != null) r.enabled = !Cockpit;
+            if (bikeHead != null && !OnFoot && !(Rider != null && Rider.Riding)) foreach (var r in bikeHead) if (r != null) r.enabled = !Cockpit;
             // The rider leaves the bike when it goes down, and is back on it after a reset.
             if (Sim.Down && doll == null) ThrowRider();
             else if (!Sim.Down && doll != null) DropDoll();

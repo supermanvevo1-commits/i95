@@ -92,6 +92,9 @@ namespace SurviveI95.EditorTools
                     if (a.Length > 3 && a[2] != "sam") { string bw = string.Join(" ", a, 3, a.Length - 3); if (bw == "auto") bw = ""; if (a[2] == "hold") DriverBody.TestHold = bw; else DriverBody.TestHand = bw; }
                     if (a.Length > 3 && a[2] == "sam") { PassengerBody.Test = a[3] == "auto" ? "" : a[3]; return car.Passenger.Status(); }
                     return car.Driver.Status() + "\n" + car.Passenger.Status() + "\n" + car.Rider.Status();
+                case "cabinshot": return CabinProbe.Shot(car, a[2], new Vector3(F(a, 3), F(a, 4), F(a, 5)), new Vector3(F(a, 6), F(a, 7), F(a, 8)), a.Length > 9 ? F(a, 9) : 40f); // name x y z tx ty tz [fov], from the driver's eye
+                case "knobgrip": DriverBody.Knobbing = new Person.Grip(F(a, 2), F(a, 3), F(a, 4), F(a, 5), F(a, 6), F(a, 7)); return "grip"; // index middle ring little thumb oppose: while looking for how a hand holds a knob
+                case "cabinprobe": return CabinProbe.Run(car, a[2], F(a, 3), F(a, 4), F(a, 5), F(a, 6), a.Length > 7 ? F(a, 7) : .05f); // down x0 x1 z0 z1 [step] | ahead x0 x1 y0 y1 [step]: the inside of the car, from the driver's eye
                 case "people": // on|off: the driver, the passenger and the rider, to measure what they cost (7c)
                     foreach (var pb in new MonoBehaviour[] { car.Driver, car.Passenger, car.Rider }) if (pb != null) pb.enabled = a[2] == "on";
                     foreach (var who in car.GetComponentsInChildren<Person>(true)) who.gameObject.SetActive(a[2] == "on");
@@ -299,6 +302,20 @@ namespace SurviveI95.EditorTools
                 case "swishes": { var pb = car.GetComponent<SurviveI95.Game.PassBy>(); return pb == null ? "no pass-by" : "swishes " + pb.Swishes; }
                 case "nightlamps": { int tails = 0, lows = 0, cars = 0; foreach (var tf in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include)) { if (tf.name == "Tail" && tf.gameObject.activeInHierarchy) tails++; if (tf.name == "Low" && tf.gameObject.activeInHierarchy) lows++; if (tf.name == "Brake") cars++; } return $"traffic cars {cars}, tail lamps lit {tails}, headlights lit {lows}, player lights {car.LightsOn}"; }
                 case "daynight": { var dn = UnityEngine.Object.FindAnyObjectByType<SurviveI95.Game.DayNight>(); return dn == null ? "no day-night" : dn.Status(); }
+                case "scratchbench": return SurviveI95.Sim.ScratchCard.Bench(); // what the tickets pay (no Play mode)
+                case "scratch": { var sv = car.Shop.Scratch; if (a.Length > 3 && a[2] == "give") sv.Add(SurviveI95.Sim.StoreVisit.IndexOf(a[3])); else if (a.Length > 2 && a[2] == "take") sv.Take(); else if (a.Length > 4 && a[2] == "rub") sv.Move(new Vector2(F(a, 3), F(a, 4))); else if (a.Length > 2 && a[2] == "close") sv.Close(); return sv.Status(); } // give <id>|take|rub <x> <y>|close
+                case "door": if (car.Door == null) return "no door"; if (a.Length > 2) car.Door.Open = F(a, 2); return car.Door.Status(); // [0-1]: how far the driver's door is open
+                case "getout": WalkBody.TestAt = a[2] == "off" ? -1f : F(a, 2); return "held at " + WalkBody.TestAt; // 0-1|off: getting out of the car, held there for a look
+                case "twitch": { var tw = new System.Text.StringBuilder("route " + car.Path.Twitch()); foreach (var jt in car.Path.Junctions) if (jt.road != null) tw.Append("\nramp " + jt.road.Twitch()); foreach (var st1 in car.Path.Sites) if (st1.IsStation) tw.Append("\n" + st1.Row.id + " (deg per half meter / change of it): " + new SurviveI95.Sim.StationCrowd(st1, SurviveI95.Data.GameData.LoadVehicles(), 3).Turns()); return tw.ToString(); } // how smoothly the road and the lots turn a car
+                case "care": return car.Trouble.Test(a); // the engine, tank and tires: [set <coolant|oil|wear|temp> <v> | pour <fuel> <gal> | nail [s] | pick <n> | ok | again] (9.5)
+                case "carebench": return SurviveI95.Sim.CarCare.Bench(); // no Play mode
+                case "wild": { var wl = car.Shop.Wild; if (a.Length > 4 && a[2] == "shot") { var wt = wl.First(a[3]); if (wt == null) return "none here: " + wl.Test(a); float wz = wt.localScale.x; var wm = car.BodySpace.inverse; Vector3 WE(Vector3 p) => wm.MultiplyPoint3x4(wt.TransformPoint(p)) - car.Eye; float wa = (a.Length > 5 ? F(a, 5) : 50f) * Mathf.Deg2Rad, wr = a.Length > 6 ? F(a, 6) : 1.3f; return CabinProbe.Shot(car, a[4], WE(new Vector3(Mathf.Sin(wa) * wr, .45f * wr, Mathf.Cos(wa) * wr)), WE(new Vector3(0f, .14f, 0f)), 42f); } return wl.Test(a); } // animals: [all|cat|iguana|ibis|gator|panther|none|trust|forget] | shot <kind> <name> [angle] [m]
+                case "scuffle": return car.Shop.Trouble.Test(a.Length > 2 ? a[2] : ""); // start|fists|beggar|e: a fight in the store, or somebody by the door
+                case "walkcheck": return WalkCheck.Run(car); // every station: can you reach everything, and can you get inside anything (writes shots/walk_<id>.png)
+                case "walkmap": { var wm = car.Shop.Here; var wt = new System.Text.StringBuilder(); for (float v = 13f; v > -3f; v -= .25f) { wt.Append(v.ToString("00.0")).Append(" "); for (float u = -7f; u <= 7f; u += .25f) wt.Append(OnFoot.Solid(wm, wm.Store.DoorS + u, wm.Store.FrontLat + v, OnFoot.Radius) ? "#" : "."); wt.Append("\n"); } return wt.ToString(); } // the store floor you are at, u -7 to 7
+                case "footview": WalkBody.Behind = a[2] != "eyes"; return "on foot: " + (WalkBody.Behind ? "over the shoulder" : "through their eyes"); // behind|eyes
+                case "storesound": { var ss = UnityEngine.Object.FindAnyObjectByType<StoreSound>(); if (a.Length > 2) StoreSound.Music = a[2] != "off"; return ss != null ? ss.Status() : "not playing"; } // [on|off] the tune in the store
+                case "errand": return car.Trip.TestTask(a.Length > 2 ? a[2] : ""); // [id]: asked for now (Data/errands.json, one of this driver's)
                 case "trip": if (a.Length > 2 && a[2] == "begin") car.Trip.Begin(); return car.Trip.Status(); // [begin]: the first trip, from the start
                 case "body": return FormattableString.Invariant($"roll={car.BodyRoll:F2} pitch={car.BodyPitch:F2} latG={car.Sim.LateralAccel / 9.81f:F2} longG={car.Sim.LongAccel / 9.81f:F2} shift={car.Sim.LoadShift * 100f:F0}% mph={car.Sim.Speed * DriveSim.MetersPerSecondToMph:F0}");
                 case "fakewheel": return TestWheel.Command(a); // add | remove | set steer gas brake [buttons]
@@ -314,7 +331,7 @@ namespace SurviveI95.EditorTools
                     return "holding steering";
                 case "reverse": PlayerCar.AutoDriver = (p, c) => new DriveInput { Brake = c.HeldStill ? 0f : 1f }; return "reversing"; // stops first, lets go, presses again
                 case "park": PlayerCar.AutoDriver = (p, c) => new DriveInput(); return "no input";
-                case "lever": car.LeverOverride = a[2][0]; return "lever to " + a[2];
+                case "lever": car.LeverOverride = a[2] == "auto" ? (char?)null : a[2][0]; return "lever to " + a[2];
                 case "teleport": car.Place(F(a, 2)); car.Sim.Lateral = car.Path.HalfWidth(F(a, 2)) + F(a, 3); return "teleported";
                 case "aim":
                     foreach (var o in car.Path.Obstacles)

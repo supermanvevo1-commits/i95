@@ -62,10 +62,12 @@ def goods():
 # ---------------------------------------------------------------- drinks: 8 by 2 cells, 256 wide and 512 tall: one bottle or can each, unrolled
 
 DRINKS = [('GLADE\nCOLA', (58, 16, 10), (200, 24, 30), (255, 255, 255), 'b'), ('GLADE\nZERO', (40, 14, 10), (22, 22, 26), (220, 30, 40), 'b'), ('LIMÓN\nSPRINGS', (110, 200, 60), (20, 130, 60), (250, 250, 120), 'b'), ('ORANGE\nGROVE', (250, 130, 20), (240, 100, 10), (255, 250, 230), 'b'), ('KEYS\nWATER', (190, 226, 240), (30, 110, 190), (255, 255, 255), 'b'), ('RAZZ\nTEA', (170, 60, 40), (250, 210, 170), (150, 20, 60), 'b'), ('BLUE\nHOLE', (30, 130, 230), (14, 40, 120), (190, 240, 255), 'b'), ('GRAPE\nCAPE', (90, 30, 130), (120, 50, 170), (255, 220, 255), 'b'),
-    ('VOLT\nMULE', (12, 12, 14), (12, 12, 14), (120, 255, 40), 'c'), ('RED\nPELICAN', (190, 196, 204), (190, 196, 204), (214, 24, 40), 'c'), ('HEAT\nINDEX', (240, 90, 20), (200, 30, 20), (255, 240, 90), 'c'), ('CAFÉ\nCON HIELO', (120, 78, 48), (236, 220, 196), (90, 40, 20), 'c'), ('GINGER\nBITE', (30, 100, 60), (30, 100, 60), (250, 214, 90), 'c'), ('SQUALL\nLINE', (30, 60, 200), (30, 60, 200), (255, 255, 255), 'c'), ('PINK\nGUAVA', (250, 120, 150), (250, 120, 150), (255, 250, 240), 'c'), ('PIÑA\nFIZZ', (250, 214, 60), (250, 214, 60), (30, 110, 70), 'c')]
+    ('VOLT\nMULE', (12, 12, 14), (12, 12, 14), (120, 255, 40), 'c'), ('RED\nPELICAN', (190, 196, 204), (190, 196, 204), (214, 24, 40), 'c'), ('HEAT\nINDEX', (240, 90, 20), (200, 30, 20), (255, 240, 90), 'c'), ('CAFÉ\nCON HIELO', (120, 78, 48), (236, 220, 196), (90, 40, 20), 'c'), ('GINGER\nBITE', (30, 100, 60), (30, 100, 60), (250, 214, 90), 'c'), ('SQUALL\nLINE', (30, 60, 200), (30, 60, 200), (255, 255, 255), 'c'), ('PINK\nGUAVA', (250, 120, 150), (250, 120, 150), (255, 250, 240), 'c'), ('PIÑA\nFIZZ', (250, 214, 60), (250, 214, 60), (30, 110, 70), 'c'),
+    ('DAISY\nMILK', (246, 246, 242), (30, 100, 190), (255, 255, 255), 'b'), ('CHOCO\nCOW', (110, 66, 40), (250, 214, 90), (90, 40, 20), 'b'), ('INDIAN\nRIVER OJ', (250, 170, 30), (20, 120, 50), (255, 240, 200), 'b'), ('NIGHT\nBREW', (40, 24, 16), (226, 206, 170), (40, 24, 16), 'b'), ('SPRING\nGALLON', (200, 230, 244), (240, 250, 255), (20, 90, 170), 'b'), ('COCO\nLOCO', (236, 240, 232), (40, 150, 80), (255, 255, 255), 'b'), ('BULK\nSHAKE', (200, 160, 120), (20, 20, 26), (250, 90, 40), 'b'), ('ELECTRO\nLIME', (170, 230, 60), (16, 60, 30), (210, 255, 90), 'b'),
+    ('CAUSEWAY\nLAGER', (236, 226, 196), (20, 60, 120), (255, 255, 255), 'c'), ('SWAMP\nTHING', (40, 70, 40), (40, 70, 40), (190, 230, 90), 'c'), ('MALECÓN', (250, 210, 70), (250, 210, 70), (150, 20, 30), 'c'), ('MILE\nZERO', (220, 226, 232), (220, 226, 232), (20, 70, 150), 'c'), ('FLAMINGO\nSELTZER', (255, 236, 240), (255, 236, 240), (230, 60, 120), 'c'), ('RUSTY\nANCHOR', (150, 60, 30), (150, 60, 30), (255, 226, 170), 'c'), ('GATOR\nTALL BOY', (20, 90, 50), (20, 90, 50), (255, 214, 60), 'c'), ('NIGHT\nSHIFT', (20, 18, 22), (20, 18, 22), (214, 180, 110), 'c')]
 
 def drinks():
-    W, H = 256, 512; im = Image.new('RGB', (2048, 1024)); rough = np.full((1024, 2048), .14); metal = np.zeros((1024, 2048))
+    W, H = 256, 512; im = Image.new('RGB', (2048, 2048)); rough = np.full((2048, 2048), .14); metal = np.zeros((2048, 2048)) # 8 across, 4 down: bottles, cans, bottles, cans
     for i, (name, liquid, label, ink, kind) in enumerate(DRINKS):
         c = shade((W, H), lerp(liquid, (255, 255, 255), .12), lerp(liquid, (0, 0, 0), .18)); d = ImageDraw.Draw(c); x, y = (i % 8) * W, (i // 8) * H
         if kind == 'b':
@@ -77,7 +79,88 @@ def drinks():
             d.rectangle([0, 0, W, 26], fill=(196, 200, 206)); d.rectangle([0, H - 22, W, H], fill=(180, 184, 190)); metal[y:y + H, x:x + W] = .55; rough[y:y + H, x:x + W] = .26
             for q in (64, 192): burst(d, q, 250, 62, 48, 9, lerp(label, (0, 0, 0), .35) if sum(label) > 200 else (40, 44, 48)); word(c, name, q, 250, 116, 170, ink, (0, 0, 0) if sum(label) > 160 else None, 2 if sum(label) > 160 else 0, turn=90 if i % 3 == 0 else 8)
         im.paste(c, (x, y))
-    col = np.asarray(im, float) / 255; T.save('drinks', col, np.zeros((1024, 2048)), 1, rough=rough, metal=metal)
+    col = np.asarray(im, float) / 255; T.save('drinks', col, np.zeros((2048, 2048)), 1, rough=rough, metal=metal)
+
+# ---------------------------------------------------------------- everything that isn't a snack or a drink: 8 by 8 cells of 256 (goods_list.py says what)
+
+def picture(d, what, x, y, r, a, b, rng):
+    """A simple printed picture about r in radius. a is the ground it stands on, b the ink."""
+    W, K = (255, 255, 255), (24, 22, 24); C = lambda cx, cy, q, f, **k: d.ellipse([x + (cx - q) * r, y + (cy - q) * r, x + (cx + q) * r, y + (cy + q) * r], fill=f, **k); O = lambda x0, y0, x1, y1, f, **k: d.ellipse([x + x0 * r, y + y0 * r, x + x1 * r, y + y1 * r], fill=f, **k)
+    R = lambda x0, y0, x1, y1, q, f, **k: d.rounded_rectangle([x + x0 * r, y + y0 * r, x + x1 * r, y + y1 * r], q * r, fill=f, **k); G = lambda pts, f: d.polygon([(x + u * r, y + v * r) for u, v in pts], fill=f); L = lambda pts, f, w: d.line([(x + u * r, y + v * r) for u, v in pts], fill=f, width=max(1, int(w * r)), joint='curve')
+    if what == 'cat': fur = (240, 160, 70); G([(-.7, -.2), (-.62, -.95), (-.15, -.6)], fur); G([(.7, -.2), (.62, -.95), (.15, -.6)], fur); O(-.75, -.7, .75, .75, fur); [O(e - .15, -.22, e + .15, .12, (90, 200, 90)) or O(e - .05, -.2, e + .05, .1, K) for e in (-.32, .32)]; G([(-.1, .2), (.1, .2), (0, .32)], (230, 90, 110)); [L([(s * .2, .3 + k * .1), (s * .95, .2 + k * .16)], W, .03) for s in (-1, 1) for k in range(3)]; [L([(u, -.65), (u * .8, -.4)], (190, 100, 30), .07) for u in (-.18, 0, .18)]
+    elif what == 'dog': fur = (196, 132, 74); O(-.95, -.55, -.35, .55, (120, 72, 40)); O(.35, -.55, .95, .55, (120, 72, 40)); O(-.65, -.75, .65, .65, fur); O(-.38, 0, .38, .7, (246, 226, 200)); [C(e, -.18, .1, K) for e in (-.27, .27)]; O(-.15, .02, .15, .24, K); R(-.12, .45, .12, .85, .1, (236, 100, 110))
+    elif what in ('gator',): g = (60, 140, 50); O(-1, -.2, .35, .45, g); R(.1, -.02, 1.1, .22, .1, g); R(.1, .16, 1.05, .34, .08, (190, 210, 120)); [G([(.25 + k * .15, .2), (.32 + k * .15, .34), (.4 + k * .15, .2)], W) for k in range(5)]; C(.2, -.18, .17, g); C(.22, -.2, .09, W); C(.24, -.2, .045, K); [G([(-.9 + k * .2, -.1), (-.8 + k * .2, -.4), (-.7 + k * .2, -.1)], (40, 100, 36)) for k in range(5)]
+    elif what == 'steak': O(-.9, -.6, .8, .7, (120, 40, 26)); O(-.76, -.46, .66, .56, (170, 64, 40)); [L([(-.6 + k * .3, -.35), (-.35 + k * .3, .4)], (90, 26, 16), .07) for k in range(4)]; C(.35, -.1, .13, (240, 214, 180))
+    elif what == 'flame': G([(0, -1), (.35, -.4), (.55, -.6), (.7, .2), (.4, .8), (-.4, .8), (-.7, .2), (-.45, -.35), (-.25, -.1)], (255, 150, 20)); G([(0, -.35), (.3, .25), (.2, .72), (-.22, .72), (-.3, .25)], (255, 236, 120))
+    elif what == 'pig': p = (244, 160, 170); G([(-.65, -.3), (-.6, -.8), (-.2, -.55)], p); G([(.65, -.3), (.6, -.8), (.2, -.55)], p); O(-.75, -.65, .75, .7, p); O(-.32, .02, .32, .42, (226, 120, 136)); [C(e, .22, .06, (120, 40, 60)) for e in (-.12, .12)]; [C(e, -.15, .08, K) for e in (-.3, .3)]
+    elif what == 'plantain': [O(-.8 + k * .33, -.4 + (k % 2) * .25, -.25 + k * .33, .15 + (k % 2) * .25, (246, 206, 80), outline=(200, 150, 40), width=3) for k in range(4)]; [C(-.52 + k * .33, -.12 + (k % 2) * .25, .06, (190, 140, 50)) for k in range(4)]
+    elif what in ('pop', 'cloud'): c = (255, 246, 214) if what == 'pop' else W; [C(math.cos(k * 1.1) * .5 * (k % 3) / 2, math.sin(k * 1.7) * .4, .34, c) for k in range(10)]
+    elif what == 'pastry': G([(-.8, .4), (0, -.6), (.8, .4)], (222, 160, 84)); G([(-.4, .28), (0, -.22), (.4, .28)], (190, 30, 60)); L([(-.8, .4), (.8, .4)], (180, 116, 50), .08)
+    elif what == 'leaf': [G([(0, .7), (s * .75, .1), (s * .6, -.6), (0, -.2)], (60, 200, 130)) for s in (-1, 1)]; L([(0, .8), (0, -.3)], W, .06)
+    elif what == 'bone': R(-.55, -.16, .55, .16, .1, W); [C(sx * .62, sy * .18, .24, W) for sx in (-1, 1) for sy in (-1, 1)]
+    elif what == 'baby': O(-.65, -.6, .65, .7, (250, 212, 184)); [O(e - .09, -.12, e + .09, .1, K) for e in (-.26, .26)]; d.arc([x - .25 * r, y + .05 * r, x + .25 * r, y + .45 * r], 10, 170, fill=(200, 60, 70), width=max(2, int(.07 * r))); L([(0, -.6), (.12, -.85), (-.06, -.8)], (130, 80, 40), .07)
+    elif what == 'drop': G([(0, -.9), (.55, .15), (-.55, .15)], b); O(-.58, -.3, .58, .8, b); O(-.34, .1, -.08, .5, lerp(b, W, .6))
+    elif what == 'roll': O(-.7, -.55, .7, .1, W); d.rectangle([x - .7 * r, y - .22 * r, x + .7 * r, y + .5 * r], fill=W); O(-.7, .2, .7, .8, W); O(-.25, -.36, .25, -.1, (150, 120, 90)); L([(.7, -.1), (.7, .8)], (200, 206, 214), .05)
+    elif what == 'ring': [d.ellipse([x + (k * .28 - .62) * r, y - .42 * r, x + (k * .28 + .22) * r, y + .42 * r], outline=b, width=max(3, int(.10 * r))) for k in range(3)]
+    elif what == 'pill': [R(-.75, -.5 + k * .6, .15 + k * .5, -.1 + k * .6, .2, W) or R(-.3 + k * .1, -.5 + k * .6, .15 + k * .5, -.1 + k * .6, .2, b if sum(b) < 700 else (240, 190, 40)) for k in range(2)]
+    elif what == 'wave': [L([(-1 + t * .1, -.3 + k * .35 + math.sin(t * .63 + k) * .14) for t in range(21)], lerp(b, a, k * .2), .13) for k in range(3)]
+    elif what == 'tooth': O(-.6, -.7, .1, .2, (236, 244, 250), outline=b, width=3); O(-.1, -.7, .6, .2, (236, 244, 250), outline=b, width=3); G([(-.55, -.2), (.55, -.2), (.35, .8), (.1, .2), (-.1, .2), (-.35, .8)], (236, 244, 250))
+    elif what == 'sun': burst(d, x, y, r * .95, r * .62, 12, (255, 220, 60)); C(0, 0, .52, (255, 180, 30))
+    elif what == 'cross': R(-.8, -.3, .8, .3, .28, (226, 178, 130)); R(-.28, -.24, .28, .24, .05, (246, 220, 190)); [C(e + f * .1, g * .1, .03, (180, 130, 90)) for e in (-.55, .55) for f in (-1, 1) for g in (-1, 1)]
+    elif what == 'bug': O(-.35, -.35, .35, .8, K); C(0, -.5, .24, K); [O(s * .35 - .4, -.35, s * .35 + .4, .15, (200, 220, 230)) for s in (-1, 1)]; [L([(s * .2, .1 + k * .22), (s * .75, -.05 + k * .35)], K, .06) for s in (-1, 1) for k in range(3)]; d.ellipse([x - r, y - r, x + r, y + r], outline=(220, 30, 30), width=max(3, int(.12 * r))); L([(-.7, -.7), (.7, .7)], (220, 30, 30), .12)
+    elif what == 'eye': O(-.95, -.5, .95, .5, W, outline=b, width=4); C(0, 0, .42, (70, 150, 220)); C(0, 0, .2, K); C(-.12, -.14, .08, W)
+    elif what == 'moon': C(0, 0, .75, (255, 240, 170)); C(.32, -.18, .62, a); [burst(d, x + u * r, y + v * r, r * .13, r * .05, 5, W) for u, v in ((.5, -.3), (.2, .1), (.75, .3))]
+    elif what in ('noodle', 'bowl'): [L([(-.55 + k * .22, -.1), (-.45 + k * .2 + .1 * math.sin(k), -.75)], (250, 220, 130), .08) for k in range(6)]; G([(-.85, -.1), (.85, -.1), (.5, .7), (-.5, .7)], W); L([(-.85, -.05), (.85, -.05)], b, .10)
+    elif what == 'loaf': R(-.85, -.3, .85, .6, .1, (226, 160, 84)); [O(-.9 + k * .42, -.62, -.35 + k * .42, .1, (206, 130, 60)) for k in range(4)]
+    elif what == 'egg': [O(-.95 + k * .48, -.45, -.48 + k * .48, .35, (250, 240, 226), outline=(190, 150, 110), width=3) for k in range(4)]
+    elif what in ('nuts', 'beans', 'grain'): f = dict(nuts=(222, 164, 90), beans=(70, 40, 60), grain=(240, 234, 214))[what]; [d.ellipse([x + (u - .2) * r, y + (v - .13) * r, x + (u + .2) * r, y + (v + .13) * r], fill=f, outline=lerp(f, K, .4), width=2) for u, v in [(rng.random() * 1.6 - .8, rng.random() * 1.2 - .5) for _ in range(16)]]
+    elif what == 'rings': [d.ellipse([x + (u - .22) * r, y + (v - .22) * r, x + (u + .22) * r, y + (v + .22) * r], outline=c, width=max(4, int(.12 * r))) for u, v, c in [(rng.random() * 1.5 - .75, rng.random() * 1.2 - .6, rng.choice([(240, 60, 60), (250, 200, 40), (60, 110, 230), (250, 130, 30)])) for _ in range(13)]]
+    elif what == 'cup': R(-.6, -.4, .4, .6, .18, W); d.arc([x + .2 * r, y - .2 * r, x + .8 * r, y + .4 * r], 270, 90, fill=W, width=max(4, int(.13 * r))); O(-.52, -.45, .32, -.2, (80, 40, 20)); R(-.85, .6, .65, .72, .05, W)
+    elif what == 'battery': [R(-.7 + k * .52, -.6, -.3 + k * .52, .75, .06, b) or R(-.6 + k * .52, -.75, -.4 + k * .52, -.58, .03, (200, 204, 210)) or R(-.7 + k * .52, -.1, -.3 + k * .52, .75, .06, (40, 40, 46)) for k in range(3)]
+    elif what == 'snow': [L([(-math.cos(q) * .85, -math.sin(q) * .85), (math.cos(q) * .85, math.sin(q) * .85)], W, .12) for q in (0, math.pi / 3, 2 * math.pi / 3)]
+    elif what == 'tire': C(0, 0, .85, (24, 24, 26)); C(0, 0, .48, (190, 194, 200)); [C(math.cos(k * 1.257) * .28, math.sin(k * 1.257) * .28, .07, K) for k in range(5)]
+    elif what == 'bolt': G([(.15, -.95), (-.55, .15), (-.05, .15), (-.2, .95), (.55, -.2), (.05, -.2)], b)
+    elif what == 'palm': L([(0, .9), (.05, .2), (-.05, -.3)], (130, 90, 50), .16); [L([(-.05, -.3), (math.cos(q) * .5, -.3 - math.sin(q) * .5 - .1), (math.cos(q) * .95, -.3 - math.sin(q) * .4 + .25)], (70, 210, 110), .16) for q in (0, .7, 1.57, 2.4, 3.14)]
+    elif what == 'plug': R(-.4, -.3, .4, .5, .12, b); R(-.25, -.7, -.12, -.3, .03, (120, 124, 130)); R(.12, -.7, .25, -.3, .03, (120, 124, 130)); L([(0, .5), (0, .95)], b, .12)
+    elif what == 'note': L([(-.3, .5), (-.3, -.6), (.5, -.75), (.5, .35)], b, .12); C(-.45, .52, .2, b); C(.35, .38, .2, b)
+    elif what == 'spade': G([(0, -.9), (.75, .2), (-.75, .2)], K if sum(a) > 380 else W); [C(s * .36, .25, .38, K if sum(a) > 380 else W) for s in (-1, 1)]; G([(0, .2), (.25, .95), (-.25, .95)], K if sum(a) > 380 else W)
+    elif what == 'bulb': G([(-.2, -.1), (-.95, -.8), (.95, -.8), (.2, -.1)], (255, 250, 210)); R(-.24, -.1, .24, .95, .08, K); R(-.32, -.2, .32, .02, .05, (120, 124, 130))
+    elif what == 'heart': [C(s * .36, -.25, .42, (220, 30, 60)) for s in (-1, 1)]; G([(-.76, -.08), (.76, -.08), (0, .85)], (220, 30, 60))
+    elif what == 'star': burst(d, x, y, r * .9, r * .4, 5, (255, 236, 90))
+
+def ware(i, S=256):
+    words, a, b, what = __import__('goods_list').WARES[i]; rng = random.Random(i * 13 + 5); im = shade((S, S), lerp(a, (255, 255, 255), .10), lerp(a, (0, 0, 0), .22)); d = ImageDraw.Draw(im); dark = sum(a) < 380; soft = lerp(a, (255, 255, 255) if dark else (0, 0, 0), .16)
+    if what == 'band': # a cigarette pack: the lid's line, a crest, a stripe, the warning
+        d.rectangle([0, S * .30, S, S * .31], fill=lerp(a, (0, 0, 0), .5)); d.polygon([(0, S * .44), (S * .5, S * .36), (S, S * .44), (S, S * .70), (S * .5, S * .62), (0, S * .70)], fill=b); word(im, words, S / 2, S * .535, S * .78, S * .19, a if sum(a) < 640 else (255, 255, 255)); burst(d, S / 2, S * .16, S * .10, S * .07, 8, b); d.rectangle([0, S * .80, S, S], fill=(244, 244, 240)); word(im, 'SURGEON GENERAL\nWARNING: YOU KNOW', S / 2, S * .90, S * .9, S * .15, (16, 16, 18)); return np.asarray(im, float) / 255
+    k = i % 4
+    if k == 0: d.polygon([(0, S * .50), (S, S * .36), (S, S), (0, S)], fill=soft)
+    elif k == 1: d.ellipse([S * .06, S * .34, S * .94, S * 1.10], fill=soft)
+    elif k == 2: [d.polygon([(q * S * .2 - S * .3, S), (q * S * .2 - S * .2, S), (q * S * .2 + S * .3, 0), (q * S * .2 + S * .2, 0)], fill=lerp(a, soft, .55)) for q in range(8)]
+    else: d.rectangle([0, S * .40, S, S * .86], fill=soft)
+    picture(d, what, S * .5, S * .635, S * .215, a, b, rng); word(im, words, S / 2, S * .215, S * .86, S * .33, b, (12, 12, 14) if sum(b) > 420 else None, 4 if sum(b) > 420 and dark or sum(b) > 600 else 0)
+    d.rectangle([0, S * .915, S, S], fill=lerp(a, (0, 0, 0), .55)); word(im, rng.choice(['NEW LOOK, SAME STUFF', 'MADE IN HIALEAH', 'AS SEEN ON A BILLBOARD', 'VALUE SIZE', 'QUALITY SINCE 1995', 'ASK YOUR COUSIN']), S / 2, S * .957, S * .8, S * .05, (240, 240, 236))
+    for q in range(16): d.rectangle([S * (.80 + q * .0085), S * .845, S * (.80 + q * .0085) + (1 if q % 3 else 2), S * .895], fill=(16, 16, 18)) if q == 0 or rng.random() > .25 else None
+    return np.asarray(im, float) / 255
+
+def wares():
+    """2048: 8 by 8 boxes, bags, jugs and tins."""
+    S = 256; col = np.zeros((2048, 2048, 3)); rough = np.full((2048, 2048), .38); f = T.fbm(6, 9, 4, S)
+    for i in range(64): y, x = (i // 8) * S, (i % 8) * S; col[y:y + S, x:x + S] = np.clip(ware(i, S) * (.97 + .06 * f[..., None]), 0, 1)
+    T.save('wares', col, np.zeros((2048, 2048)), 1, rough=rough)
+
+def tickets():
+    """1536 by 1024: scratch-offs, 4 across and 2 down. The six spots' places are Game/ScratchView.Spot; the silver is put on in the game."""
+    W, H = 384, 512; sheet = Image.new('RGB', (W * 4, H * 2), (30, 30, 34)); looks = [('LUCKY\nGATOR', '$1', (24, 120, 50), (230, 250, 90), 'gator', '$1,000'), ('CAFECITO\nCASH', '$2', (110, 50, 20), (255, 220, 150), 'cup', '$2,000'), ('SUNSHINE\n7s', '$5', (250, 150, 20), (255, 255, 255), 'sun', '$5,000'), ('I-95\nJACKPOT', '$10', (20, 50, 150), (255, 255, 255), 'bolt', '$10,000'), ('FULL\nTANK', '$20', (150, 12, 26), (255, 214, 80), 'drop', '$20,000')]
+    for i, (name, price, a, b, what, top) in enumerate(looks):
+        im = shade((W, H), lerp(a, (255, 255, 255), .25), lerp(a, (0, 0, 0), .35)); d = ImageDraw.Draw(im); rng = random.Random(i)
+        for k in range(24): t = k / 24 * 2 * math.pi; d.polygon([(W / 2, H * .22), (W / 2 + math.cos(t) * 700, H * .22 + math.sin(t) * 700), (W / 2 + math.cos(t + .13) * 700, H * .22 + math.sin(t + .13) * 700)], fill=lerp(a, (255, 255, 255), .16))
+        picture(d, what, W * .82, H * .115, W * .115, a, b, rng); word(im, name, W * .40, H * .135, W * .66, H * .20, b, (16, 14, 18), 6, turn=4); d.rounded_rectangle([W * .06, H * .255, W * .94, H * .345], 12, fill=(16, 14, 18)); word(im, 'WIN UP TO ' + top, W / 2, H * .30, W * .82, H * .06, (255, 214, 60))
+        d.rounded_rectangle([W * .05, H * .395, W * .95, H * .84], 16, fill=lerp(a, (0, 0, 0), .55), outline=b, width=5); word(im, 'MATCH 3 LIKE AMOUNTS', W / 2, H * .413, W * .6, H * .026, b)
+        d.rectangle([0, H * .875, W, H], fill=(245, 242, 232)); word(im, price, W * .13, H * .935, W * .2, H * .09, (170, 16, 30)); word(im, 'MUST BE 18. OVERALL ODDS: ABOUT 1 IN 4.\nMOSTLY YOUR OWN MONEY BACK.', W * .47, H * .935, W * .44, H * .05, (40, 40, 44)); [d.rectangle([W * (.73 + q * .0095), H * .90, W * (.73 + q * .0095) + (2 if q % 3 else 3), H * .975], fill=(16, 16, 18)) for q in range(25) if rng.random() > .3]
+        for r in range(2):
+            for c in range(3): x, y = (.085 + c * .285) * W, (.43 + r * .20) * H; d.rounded_rectangle([x, y, x + .26 * W, y + .175 * H], 14, fill=(182, 184, 190)); word(im, '$', x + .13 * W, y + .0875 * H, 60, 56, (150, 152, 160))
+        sheet.paste(im, ((i % 4) * W, (i // 4) * H))
+    col = np.asarray(sheet, float) / 255; T.save('tickets', col, np.zeros((H * 2, W * 4)), 1, rough=.3)
 
 # ---------------------------------------------------------------- posters: 4 by 4 cells of 512
 
@@ -149,4 +232,4 @@ def neon():
     """The red tube sign on Sunny Side's brick wall: a rounded frame and one word in thin letters, 1024 by 384, see-through."""
     im = Image.new('RGBA', (2048, 768), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle([30, 30, 2018, 738], 120, outline=(255, 60, 60, 255), width=30); f = fit("SUNNY'S", 1660, 430, 760); d.text((1024, 384), "SUNNY'S", font=f, anchor='mm', fill=(0, 0, 0, 0), stroke_width=13, stroke_fill=(255, 60, 60, 255)); m = Image.new('L', im.size, 0); ImageDraw.Draw(m).text((1024, 384), "SUNNY'S", font=f, anchor='mm', fill=255); a = np.asarray(im).copy(); a[..., 3] = np.where(np.asarray(m.filter(ImageFilter.MinFilter(15))) > 128, 0, a[..., 3]); a[..., :3] = (255, 60, 60); Image.fromarray(a).resize((1024, 384), Image.LANCZOS).save(os.path.join(T.OUT, 'neon_c.png'), optimize=True); print('neon')
 
-SETS = dict(goods=goods, drinks=drinks, posters=posters, signs=signs, neon=neon)
+SETS = dict(goods=goods, wares=wares, tickets=tickets, drinks=drinks, posters=posters, signs=signs, neon=neon)

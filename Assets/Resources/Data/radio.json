@@ -38,7 +38,7 @@
    "name": "Blacktop",
    "dial": "94.6",
    "band": "FM",
-   "genre": "Rock and metal",
+   "genre": "Loud, with Lorna",
    "color": "#F2A81D",
    "hosts": [
     "LORNA"
@@ -47,160 +47,7 @@
    "reachFrom": -60,
    "reachTo": 140,
    "talkShow": false,
-   "songs": [
-    {
-     "id": "bt1",
-     "title": "Mile Marker Zero",
-     "artist": "Guardrail Saints",
-     "style": "rock",
-     "bpm": 132,
-     "seconds": 256,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt2",
-     "title": "Salt Eats Steel",
-     "artist": "Sawgrass Funeral",
-     "style": "metal",
-     "bpm": 158,
-     "seconds": 275,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt3",
-     "title": "Last Good Transmission",
-     "artist": "The Shoulder",
-     "style": "rock",
-     "bpm": 118,
-     "seconds": 267,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt4",
-     "title": "Wrong Way Ramp",
-     "artist": "Guardrail Saints",
-     "style": "rock",
-     "bpm": 140,
-     "seconds": 232,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt5",
-     "title": "Iron Heron",
-     "artist": "Sawgrass Funeral",
-     "style": "metal",
-     "bpm": 172,
-     "seconds": 284,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt6",
-     "title": "Motel Ice",
-     "artist": "Dry County Radio",
-     "style": "rock",
-     "bpm": 104,
-     "seconds": 261,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt7",
-     "title": "Category Six",
-     "artist": "Hurricane Party",
-     "style": "metal",
-     "bpm": 164,
-     "seconds": 246,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "bt8",
-     "title": "Halfway to Maine",
-     "artist": "The Shoulder",
-     "style": "rock",
-     "bpm": 124,
-     "seconds": 290,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    }
-   ],
+   "songs": [],
    "idents": [
     {
      "id": "bti1",
@@ -363,14 +210,15 @@
       "AD|We had a slogan. We were too tired."
      ]
     }
-   ]
+   ],
+   "songsFrom": "feral"
   },
   {
    "id": "causeway",
    "name": "Causeway",
    "dial": "98.4",
    "band": "FM",
-   "genre": "Latin",
+   "genre": "House, with Marisol",
    "color": "#FF5A4D",
    "hosts": [
     "MARISOL"
@@ -379,160 +227,7 @@
    "reachFrom": -60,
    "reachTo": 130,
    "talkShow": false,
-   "songs": [
-    {
-     "id": "cw1",
-     "title": "Lluvia de Agosto",
-     "artist": "Las Primas de Hialeah",
-     "style": "reggaeton",
-     "bpm": 94,
-     "seconds": 249,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw2",
-     "title": "Cafecito a las Tres",
-     "artist": "Orquesta Flagler",
-     "style": "salsa",
-     "bpm": 184,
-     "seconds": 271,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw3",
-     "title": "Dime Cuándo",
-     "artist": "Marea Alta",
-     "style": "latinpop",
-     "bpm": 104,
-     "seconds": 242,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw4",
-     "title": "Semáforo",
-     "artist": "Yunior del Oeste",
-     "style": "reggaeton",
-     "bpm": 92,
-     "seconds": 236,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw5",
-     "title": "La Suegra Maneja",
-     "artist": "Orquesta Flagler",
-     "style": "salsa",
-     "bpm": 190,
-     "seconds": 279,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw6",
-     "title": "Neón y Sal",
-     "artist": "Marea Alta",
-     "style": "latinpop",
-     "bpm": 112,
-     "seconds": 247,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw7",
-     "title": "Carril Izquierdo",
-     "artist": "Las Primas de Hialeah",
-     "style": "reggaeton",
-     "bpm": 96,
-     "seconds": 255,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "cw8",
-     "title": "Te Veo en la Salida",
-     "artist": "Dani Bayfront",
-     "style": "latinpop",
-     "bpm": 108,
-     "seconds": 260,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    }
-   ],
+   "songs": [],
    "idents": [
     {
      "id": "cwi1",
@@ -695,14 +390,15 @@
       "AD|Gables Motor Clinic. No names. No judgment. Some judgment."
      ]
     }
-   ]
+   ],
+   "songsFrom": "afterglow"
   },
   {
    "id": "overpass",
    "name": "Overpass",
    "dial": "101.2",
    "band": "FM",
-   "genre": "Hip-hop and bass",
+   "genre": "Bass, with Dex",
    "color": "#8B5CFF",
    "hosts": [
     "DEX"
@@ -711,160 +407,7 @@
    "reachFrom": -60,
    "reachTo": 110,
    "talkShow": false,
-   "songs": [
-    {
-     "id": "op1",
-     "title": "Merge",
-     "artist": "Kid Causeway",
-     "style": "hiphop",
-     "bpm": 88,
-     "seconds": 240,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op2",
-     "title": "Trunk Weather",
-     "artist": "Bassline Bettye",
-     "style": "bass",
-     "bpm": 128,
-     "seconds": 252,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op3",
-     "title": "Two Drink Minimum",
-     "artist": "Vanta Lane",
-     "style": "club",
-     "bpm": 124,
-     "seconds": 264,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op4",
-     "title": "Exit Wounds",
-     "artist": "Lil Culvert",
-     "style": "hiphop",
-     "bpm": 78,
-     "seconds": 247,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op5",
-     "title": "Shake the Plates",
-     "artist": "Bassline Bettye",
-     "style": "bass",
-     "bpm": 132,
-     "seconds": 245,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op6",
-     "title": "Nobody Home on Biscayne",
-     "artist": "Vanta Lane",
-     "style": "club",
-     "bpm": 122,
-     "seconds": 269,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op7",
-     "title": "Paid Parking",
-     "artist": "Kid Causeway",
-     "style": "hiphop",
-     "bpm": 92,
-     "seconds": 254,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "op8",
-     "title": "Rattle",
-     "artist": "Opa Locka Low End",
-     "style": "bass",
-     "bpm": 130,
-     "seconds": 258,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    }
-   ],
+   "songs": [],
    "idents": [
     {
      "id": "opi1",
@@ -1027,7 +570,8 @@
       "AD|Chrome Dome. Come in dull."
      ]
     }
-   ]
+   ],
+   "songsFrom": "undertow"
   },
   {
    "id": "ninetyfive",
@@ -1044,84 +588,7 @@
    "reachFrom": -80,
    "reachTo": 160,
    "talkShow": true,
-   "songs": [
-    {
-     "id": "nf1",
-     "title": "Hold Music No. 1",
-     "artist": "The Ninety-Five",
-     "style": "hold",
-     "bpm": 96,
-     "seconds": 38,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "nf2",
-     "title": "Hold Music No. 4",
-     "artist": "The Ninety-Five",
-     "style": "hold",
-     "bpm": 104,
-     "seconds": 34,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "nf3",
-     "title": "Hold Music No. 7",
-     "artist": "The Ninety-Five",
-     "style": "hold",
-     "bpm": 88,
-     "seconds": 41,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    },
-    {
-     "id": "nf4",
-     "title": "Hold Music No. 9",
-     "artist": "The Ninety-Five",
-     "style": "hold",
-     "bpm": 112,
-     "seconds": 36,
-     "gainDb": 0.0,
-     "placeholder": true,
-     "license": {
-      "owner": "",
-      "song": false,
-      "recording": false,
-      "clips": false,
-      "streams": false,
-      "signed": "",
-      "credit": ""
-     }
-    }
-   ],
+   "songs": [],
    "idents": [
     {
      "id": "nfi1",
@@ -1538,16 +1005,6 @@
      ]
     },
     {
-     "id": "nfl36",
-     "when": "",
-     "say": [
-      "HAL|I've got a letter here about our theme music. It says, please stop.",
-      "BEV|Which one is it about?",
-      "HAL|It doesn't say. It just says, please stop.",
-      "BEV|Play number seven. Nobody's ever written about number seven."
-     ]
-    },
-    {
      "id": "nfl37",
      "when": "",
      "say": [
@@ -1792,7 +1249,8 @@
       "HAL|State engineers have been counting cars at the Golden Glades all week. They've asked for more fingers."
      ]
     }
-   ]
+   ],
+   "songsFrom": "longway"
   }
  ]
 }

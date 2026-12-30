@@ -21,7 +21,9 @@ namespace SurviveI95.Game
         public void Init(PlayerCar owner) { car = owner; Air.Fan = Mathf.Clamp(PlayerPrefs.GetInt("acFan", 1), 0, CabinAir.Most); fan = new GameObject("FanSound").AddComponent<AudioSource>(); fan.transform.SetParent(transform, false); fan.clip = Hum(); fan.loop = true; fan.playOnAwake = false; fan.spatialBlend = 0f; fan.volume = 0f; }
 
         public void Turn(int step) { if (!Has) return; Set(Air.Fan + step); }
-        public void Set(int to) { Air.Fan = Mathf.Clamp(to, 0, CabinAir.Most); PlayerPrefs.SetInt("acFan", Air.Fan); ChangedAt = Time.unscaledTime; car.Dash?.Dirty(); }
+        public void Set(int to) { Air.Fan = Mathf.Clamp(to, 0, CabinAir.Most); PlayerPrefs.SetInt("acFan", Air.Fan); ChangedAt = Time.unscaledTime; car.Dash?.Dirty(); if (car.TakeHand("climate")) { if (Time.time > handUntil) turnAt = Time.time + .34f; handUntil = Time.time + 1.5f; } }
+        // The right hand goes to the fan knob and turns it, if the phone hasn't got it; the knob itself turns once the hand is there.
+        float handUntil = -1f, turnAt = -1f;
 
         float Outside => CabinAir.Outside(traffic != null && traffic.Sim != null ? traffic.Sim.DayMinutes : 940f, Weather.Rain);
         float Sun => (1f - car.Night) * (1f - .8f * Weather.Rain);
@@ -30,6 +32,7 @@ namespace SurviveI95.Game
         {
             if (traffic == null) traffic = GetComponent<TrafficManager>(); float dt = Time.deltaTime; bool driving = !car.InMenu && Time.timeScale > 0f && !car.OnFoot;
             float trip = car.Trip != null ? car.Trip.Elapsed : 0f; if (tripWas < 0f || trip < tripWas - 1f || carWas != car.VehicleId) { Air.Park(Outside, Sun); told = false; hotFor = 0f; carWas = car.VehicleId; } tripWas = trip;
+            if (Time.time > handUntil) car.FreeHand("climate"); if (car.Dash != null && Time.time >= turnAt) car.Dash.TurnFan(Air.Fan / (float)CabinAir.Most);
             var k = Keyboard.current; if (driving && k != null) { if (k.iKey.wasPressedThisFrame) Turn(1); if (k.uKey.wasPressedThisFrame) Turn(-1); }
             if (driving && Has) Air.Step(dt, Outside, Sun, car.Sim.Speed); float heat = Has ? Air.Heat : 0f; if (car.Life != null && car.Life.Mind != null) car.Life.Mind.Hot = heat;
             // Said once a drive, when it has been hot for a while with the air off.

@@ -10,7 +10,7 @@ namespace SurviveI95.Sim
     /// </summary>
     public class GasStation
     {
-        /// <summary>Florida's averages: regular $3.31 (AAA, 14 Dec 2026), diesel $5.00 (23 Dec 2026).</summary>
+        /// <summary>Florida's averages: regular $3.31 (AAA, 14 Dec 2026; 3.27 a week later), diesel $5.00 (23 Dec 2026).</summary>
         public const float Regular = 3.31f, DieselPrice = 5.00f, Capacity = 12000f, Opening = 4200f, Reserve = 600f;
         public float Stock { get; private set; } = Opening;
 
@@ -27,6 +27,9 @@ namespace SurviveI95.Sim
             float low = Mathf.Clamp01((Capacity * .5f - Stock) / (Capacity * .5f - Reserve));
             return Mathf.Round(((diesel ? DieselPrice : Regular) + Markup + .6f * low - .08f * Mathf.InverseLerp(Capacity * .5f, Capacity, Stock)) * 100f) / 100f - .001f;
         }
+
+        /// <summary>What each kind costs here: plus and premium over regular by what Florida stations add, E85 under it (it takes you less far).</summary>
+        public float Price(Fuel f) => f == Fuel.Diesel ? Price(true) : Price(false) + (f == Fuel.Plus ? .45f : f == Fuel.Premium ? .85f : f == Fuel.E85 ? -.60f : 0f);
 
         public void Deliver(float gallons) => Stock = Mathf.Min(Capacity, Stock + gallons);
         /// <summary>A day's customers between runs (a busy station sells a few thousand gallons a day; this is one evening).</summary>

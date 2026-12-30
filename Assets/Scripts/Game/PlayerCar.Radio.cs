@@ -20,21 +20,31 @@ namespace SurviveI95.Game
         /// <summary>The mouse is choosing a station, so it doesn't turn the head.</summary>
         bool MouseTaken => Radio != null && Radio.ListOpen;
 
-        void AddDash() { Dash = gameObject.AddComponent<DashScreen>(); Dash.Init(this); Radio = gameObject.AddComponent<CarRadio>(); Radio.Init(this); Climate = gameObject.AddComponent<CabinClimate>(); Climate.Init(this); }
+        void AddDash() { Dash = gameObject.AddComponent<DashScreen>(); Dash.Init(this); Radio = gameObject.AddComponent<CarRadio>(); Radio.Init(this); Climate = gameObject.AddComponent<CabinClimate>(); Climate.Init(this); Lever = gameObject.AddComponent<ShiftLever>(); Lever.Init(this); Trouble = gameObject.AddComponent<Roadside>(); Trouble.Init(this); }
+        /// <summary>What's wrong with the car, and getting it put right (9.5).</summary>
+        public Roadside Trouble { get; private set; }
+        /// <summary>The shift lever, in cars whose model has none of its own.</summary>
+        public ShiftLever Lever { get; private set; }
         /// <summary>The air conditioning.</summary>
         public CabinClimate Climate { get; private set; }
 
         /// <summary>From the driver's seat, looking down at the radio: the mouse wheel is on the volume knob instead of the cruise control.</summary>
-        public bool AtKnob
+        public bool AtKnob => Knobbed() == DashScreen.Volume;
+        /// <summary>Looking at the air conditioning's knob: the mouse wheel is on that one.</summary>
+        public bool AtFan => Knobbed() == DashScreen.Fan;
+        /// <summary>The knob the driver is looking at, or -1.</summary>
+        int Knobbed()
         {
-            get
-            {
-                if (!Cockpit || InMenu || OnFoot || Glance > .3f || LookingBack || Dash == null || Radio == null || Sim.IsBike || chaseCamera == null) return false; var eye = chaseCamera.transform;
-                bool Near(Vector3 at, float within) => Vector3.Angle(eye.forward, Dash.InWorld(at) - eye.position) < within; return Near(Dash.VolumeKnob, 11f) || Near(Dash.ScreenAt, 9f);
-            }
+            if (!Cockpit || InMenu || OnFoot || Glance > .3f || LookingBack || Dash == null || Radio == null || Sim.IsBike || chaseCamera == null) return -1; var eye = chaseCamera.transform;
+            float Off(Vector3 at) => Vector3.Angle(eye.forward, Dash.InWorld(at) - eye.position); float volume = Mathf.Min(Off(Dash.VolumeKnob) - 2f, Off(Dash.ScreenAt)), fan = Off(Dash.FanKnob);
+            return fan < 9f && fan < volume ? DashScreen.Fan : volume < 9f ? DashScreen.Volume : -1;
         }
-        /// <summary>A turn of the mouse wheel goes to the volume when the station wheel is open or the driver is looking at the knob. True if it did.</summary>
-        public bool ScrollKnob(int notches) { if (Radio == null || !Radio.ListOpen && !AtKnob) return false; Radio.Louder(notches); lookIdle = 0f; return true; }
+        /// <summary>A turn of the mouse wheel goes to the volume when the station wheel is open or the driver is looking at the knob, and to the fan when they look at that. True if it did.</summary>
+        public bool ScrollKnob(int notches)
+        {
+            if (Radio == null) return false; if (!Radio.ListOpen && AtFan && Climate != null && Climate.Has) { Climate.Turn(notches > 0 ? 1 : -1); lookIdle = 0f; return true; }
+            if (!Radio.ListOpen && !AtKnob) return false; Radio.Louder(notches); lookIdle = 0f; return true;
+        }
 
         // ---- the eyes
         readonly Dictionary<string, (float amount, Vector3 at)> looks = new Dictionary<string, (float, Vector3)>();
@@ -68,11 +78,11 @@ namespace SurviveI95.Game
         float GazePitch => eyesPitch * .72f * Mathf.SmoothStep(0f, 1f, eyesOff);
 
         // ---- the free hand
-        /// <summary>Who has the driver's right hand: "phone", "radio", or nobody.</summary>
+        /// <summary>Who has the driver's right hand: "phone", "radio", "climate", or nobody.</summary>
         public string HandBy { get; private set; } = "";
         static int HandRank(string who) => who == "phone" ? 2 : who == "" ? 0 : 1;
-        /// <summary>Asks for the right hand. The phone takes it from the radio; the radio never takes it from the phone.</summary>
-        public bool TakeHand(string who) { if (HandBy != who && HandRank(HandBy) >= HandRank(who)) return false; HandBy = who; return true; }
+        /// <summary>Asks for the right hand. The phone takes it from the knobs, never the other way round; the radio and the air conditioning take turns.</summary>
+        public bool TakeHand(string who) { if (HandBy != who && HandRank(HandBy) > HandRank(who)) return false; HandBy = who; return true; }
         public void FreeHand(string who) { if (HandBy == who) HandBy = ""; }
 
         /// <summary>One hand on the wheel and eyes in the cabin let the car wander, a little and a little more, the same as the driver's own habits do.</summary>

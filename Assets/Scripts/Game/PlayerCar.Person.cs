@@ -42,10 +42,15 @@ namespace SurviveI95.Game
         {
             get
             {
-                if (steeringPivot == sceneSteeringNow && shifter != null) { var b = new Bounds(); bool any = false; foreach (var r in shifter.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); } if (any) { var c = BodySpace.inverse.MultiplyPoint3x4(new Vector3(b.center.x, b.max.y, b.center.z)); return c; } }
+                if (Lever != null) { Lever.Fit(); if (Lever.Has) return Lever.Knob; }
+                if (!IsRig && steeringPivot == sceneSteeringNow && shifter != null) { var b = new Bounds(); bool any = false; foreach (var r in shifter.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); } if (any) { var c = BodySpace.inverse.MultiplyPoint3x4(new Vector3(b.center.x, b.max.y, b.center.z)); return c; } }
                 return cockpitEye + new Vector3(.37f, -.50f, .36f);
             }
         }
+        /// <summary>The driver's seat is this much nearer the wheel than the car's own eye point, for someone with shorter arms (DriverBody): the view comes along.</summary>
+        [System.NonSerialized] public float SeatForward; /* and leaning over to something past arm's reach */ [System.NonSerialized] public Vector3 ReachLean;
+        /// <summary>The lever is on its way to another gear, or about to be.</summary>
+        public bool LeverMoving { get; private set; }
         Transform sceneSteeringNow => sceneSaved ? sceneSteering : steeringPivot;
     }
 }

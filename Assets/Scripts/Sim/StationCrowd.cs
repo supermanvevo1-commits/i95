@@ -307,8 +307,23 @@ namespace SurviveI95.Sim
                 for (; need < d; need += .5f) { var q = raw[i] + (raw[i + 1] - raw[i]) * (need / d); h = Mathf.Atan2(raw[i + 1].y - raw[i].y, raw[i + 1].x - raw[i].x) + (reverse ? Mathf.PI : 0f); o.Add(new CustomerCar.At { S = q.x, Lat = q.y, Y = Ground(q.x, q.y), Heading = h }); }
                 need -= d;
             }
-            var end = raw[raw.Count - 1]; o.Add(new CustomerCar.At { S = end.x, Lat = end.y, Y = Ground(end.x, end.y), Heading = h }); return o;
+            var end = raw[raw.Count - 1]; o.Add(new CustomerCar.At { S = end.x, Lat = end.y, Y = Ground(end.x, end.y), Heading = h }); return Axles(o, reverse);
         }
+        /// <summary>
+        /// A car turns with both its axles on the line, not by spinning about its middle: at every point it lies along the straight line
+        /// between where its front and its back wheels are. Its nose comes round evenly, and its tail follows through the corner.
+        /// </summary>
+        static List<CustomerCar.At> Axles(List<CustomerCar.At> o, bool reverse)
+        {
+            const float Half = 1.4f; int n = o.Count; if (n < 4) return o; Vector2 P(float i) { if (i <= 0f) { var d = Dir(o[0], reverse); return new Vector2(o[0].S, o[0].Lat) + d * (i * .5f); } if (i >= n - 1) { var d = Dir(o[n - 1], reverse); return new Vector2(o[n - 1].S, o[n - 1].Lat) + d * ((i - n + 1) * .5f); } int k = (int)i; float t = i - k; return Vector2.Lerp(new Vector2(o[k].S, o[k].Lat), new Vector2(o[k + 1].S, o[k + 1].Lat), t); }
+            var r = new List<CustomerCar.At>(n); for (int i = 0; i < n; i++) { var a = P(i - Half / .5f); var b = P(i + Half / .5f); var m = (a + b) * .5f; var at = o[i]; var d = b - a; if (d.sqrMagnitude > .01f) at.Heading = Mathf.Atan2(d.y, d.x) + (reverse ? Mathf.PI : 0f); at.S = m.x; at.Lat = m.y; r.Add(at); }
+            // And hands on a wheel don't jump either: the turn builds and eases.
+            for (int pass = 0; pass < 3; pass++) for (int i = 1; i + 1 < n; i++) { var at = r[i]; at.Heading = Mathf.LerpAngle(at.Heading * Mathf.Rad2Deg, Mathf.LerpAngle(r[i - 1].Heading * Mathf.Rad2Deg, r[i + 1].Heading * Mathf.Rad2Deg, .5f), .5f) * Mathf.Deg2Rad; at.Y = Mathf.Lerp(at.Y, (r[i - 1].Y + r[i + 1].Y) * .5f, .5f); r[i] = at; } return r;
+        }
+        static Vector2 Dir(CustomerCar.At a, bool reverse) { float h = a.Heading + (reverse ? Mathf.PI : 0f); return new Vector2(Mathf.Cos(h), Mathf.Sin(h)); }
+        /// <summary>For tests: the biggest change of heading over half a meter on this line, and the biggest change of that.</summary>
+        public static Vector2 Jerk(List<CustomerCar.At> l) { float a = 0f, b = 0f, was = 0f; for (int i = 1; i < l.Count; i++) { float d = Mathf.DeltaAngle(l[i - 1].Heading * Mathf.Rad2Deg, l[i].Heading * Mathf.Rad2Deg); a = Mathf.Max(a, Mathf.Abs(d)); if (i > 1) b = Mathf.Max(b, Mathf.Abs(d - was)); was = d; } return new Vector2(a, b); }
+        public string Turns() { string s = ""; foreach (var bay in Site.Bays) if (bay.Kind == BayKind.Pump && !bay.Diesel) { var j = Jerk(In(bay)); s += System.FormattableString.Invariant($"{bay.Name} in {j.x:F1}/{j.y:F1} "); } for (int i = 0; i < Site.Stalls.Count; i += 2) { var j = Jerk(OutStall(i)); s += System.FormattableString.Invariant($"stall {i} back {j.x:F1}/{j.y:F1} "); } return s; }
         float Ground(float s, float lat) { if (lat > -Site.Half && s > 0f && s < Site.Length) return Site.GroundY(s) + .045f; Site.ToExitRoad(Site.World(s, lat), out float q, out _); return Site.Exit.road.Center(q).y + .05f; }
 
         void Put(CustomerCar v)

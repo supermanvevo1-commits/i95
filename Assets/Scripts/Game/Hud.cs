@@ -163,7 +163,7 @@ namespace SurviveI95.Game
             if (car == null || car.Sim == null || Event.current.type != EventType.Repaint) return;
             Styles();
             float s = scale;
-            if (car.OnFoot) { DrawFoot(); DrawTrip(); if (car.FlashText != null) Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); return; } // out of the car (10.8)
+            if (car.OnFoot) { DrawFoot(); DrawTrip(); car.Shop.Scratch.Draw(s, car.hudFontBold, white); if (car.FlashText != null) Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); return; } // out of the car (10.8)
             if (car.Cannon != null && car.Cannon.On) { DrawCannon(); return; } // a screen of their own (M10)
             float D = 270f * s, margin = 34f * s;
             bool right = Corner == 0 || Corner == 2, bottom = Corner < 2;
@@ -267,7 +267,7 @@ namespace SurviveI95.Game
 
             DrawMap(!right, bottom); // across from the speedometer
             DrawCard();
-            DrawTrip();
+            DrawTrip(); DrawRoadside();
             DrawRadio();
             DrawDriver();
             DrawStop();
@@ -277,7 +277,7 @@ namespace SurviveI95.Game
             if (car.FlashText != null)
                 Text(new Rect(0, Screen.height - 64f * s, Screen.width, 40f * s), car.FlashText, label, Ink); // below the car, clear of it
             if (car.LookingBack) Text(new Rect(0, 18f * s, Screen.width, 40f * s), "LOOKING BACK", label, Ink);
-            if ((car.Sim.Disabled || car.Sim.Down || car.Sim.Ejected) && !(car.Haul != null && car.Haul.On)) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : car.Sim.Ejected ? "THROWN FROM THE CAR  ·  PRESS R" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
+            if ((car.Sim.Disabled && (car.Trouble == null || car.Trouble.Stuck == "") || car.Sim.Down || car.Sim.Ejected) && !(car.Haul != null && car.Haul.On)) Text(new Rect(0, Screen.height * .3f, Screen.width, 60f * s), car.Sim.IsBike ? "DOWN  ·  PRESS R TO GET BACK ON" : car.Sim.Ejected ? "THROWN FROM THE CAR  ·  PRESS R" : "CAR DISABLED  ·  PRESS R TO RECOVER", notice, Accent);
         }
 
         static readonly Color BeltRed = new Color(1f, .27f, .2f);

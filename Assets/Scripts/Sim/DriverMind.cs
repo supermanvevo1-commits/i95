@@ -14,6 +14,8 @@ namespace SurviveI95.Sim
         public int phoneTickets;
         public string[] record, pros, cons, ask, fed, snap, texts;
         public float hands = 1f, reflexes = 1f, nerve = 1f, luck = .5f, police = .5f, needEvery, wallet, lateMin, startFuel = .7f;
+        /// <summary>How big they are next to other people, 0 to 1: who gets listened to in a doorway (Game/Scuffle.cs).</summary>
+        public float size = .55f;
 
         [Serializable] class Table { public List<DriverSheet> characters = new List<DriverSheet>(); }
         public static List<DriverSheet> All()

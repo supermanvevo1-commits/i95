@@ -126,6 +126,8 @@ namespace SurviveI95.Game
 
         /// <summary>How much of an arm's length a wrist there would take, from where the shoulder is now: 1 is a straight arm.</summary>
         public float ReachOf(int side, Vector3 wrist) => (wrist - Now("upperarm_" + Sides[side])).magnitude / ArmLength;
+        /// <summary>The tip of a finger ("index", "thumb"...) as the hand is now, in the root's space.</summary>
+        public Vector3 Tip(int side, string finger) { string q = Sides[side]; var b = Now(finger + "_03_" + q); return b + (b - Now(finger + "_02_" + q)).normalized * (finger == "thumb" ? .026f : .022f); }
         /// <summary>From a wrist toward its middle knuckle, in the world.</summary>
         public Vector3 HandWay(int side) => (joints["middle_01_" + Sides[side]].T.position - joints["hand_" + Sides[side]].T.position).normalized;
         /// <summary>The angle inside the elbow: 180 is a straight arm.</summary>

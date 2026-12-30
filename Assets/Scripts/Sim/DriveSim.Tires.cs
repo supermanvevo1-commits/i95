@@ -15,11 +15,13 @@ namespace SurviveI95.Sim
         public bool Leaking { get; private set; }
         const float LeakSeconds = 20f, RimSpeed = 14f;
 
-        public void Puncture() { if (!IsBike) Leaking = true; }
+        public void Puncture(float seconds = LeakSeconds) { if (IsBike) return; Leaking = true; leakOver = seconds; } float leakOver = LeakSeconds;
+        /// <summary>A wheel changed, or the hole sealed.</summary>
+        public void FixTires() => ResetTires();
 
         void StepTires(ref DriveInput input, float dt)
         {
-            if (Leaking) Flat = Mathf.MoveTowards(Flat, 1f, dt / LeakSeconds);
+            if (Leaking) Flat = Mathf.MoveTowards(Flat, 1f, dt / leakOver);
             if (Flat <= 0f || Mathf.Abs(Speed) < 2f) return;
             // The wheels wander and tug, never the same way for long.
             input.Steer = Mathf.Clamp(input.Steer + Flat * .06f * Mathf.Sin(S * .045f) + Flat * .04f * Mathf.Sin(S * .11f + 1f), -1f, 1f);

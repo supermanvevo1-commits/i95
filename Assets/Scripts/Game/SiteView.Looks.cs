@@ -15,8 +15,8 @@ namespace SurviveI95.Game
         struct Lit { public Material M; public Color C; public float Day, Night; }
         readonly List<Lit> lits = new List<Lit>(); float litFor = -1f;
         /// <summary>Things only worth drawing from close by: what's on the shelves.</summary>
-        static readonly HashSet<string> Small = new HashSet<string> { "goods", "drinks", "tags", "raillight", "coldwall", "sausage", "lining", "tile", "ceiling", "counter", "tube" };
-        static readonly HashSet<string> NoShadow = new HashSet<string> { "goods", "drinks", "tags", "raillight", "coldwall", "sausage", "signs", "neonsign", "posters", "edge", "tube", "lamp", "coolamp", "glow", "ceiling" };
+        static readonly HashSet<string> Small = new HashSet<string> { "goods", "wares", "tickets", "screen", "drinks", "tags", "raillight", "coldwall", "sausage", "lining", "tile", "ceiling", "counter", "tube" };
+        static readonly HashSet<string> NoShadow = new HashSet<string> { "goods", "wares", "tickets", "screen", "drinks", "tags", "raillight", "coldwall", "sausage", "signs", "neonsign", "posters", "edge", "tube", "lamp", "coolamp", "glow", "ceiling" };
 
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
@@ -69,7 +69,7 @@ namespace SurviveI95.Game
                 case "coolamp": return Glow(Plain(C(.8f, .92f, 1f), .3f), C(.72f, .9f, 1f), .2f, 9f); case "tube": return Glow(Plain(Color.white, .3f), C(1f, .98f, .92f), 5f, 5f); case "coldwall": return Glow(Plain(C(.9f, .93f, .95f), .3f, 0f, 0f), C(.86f, .95f, 1f), .8f, .8f);
                 // Pictures.
                 case "signs": return Cutout("signs", .35f, 1.7f, false); case "neonsign": return Cutout("neon", 1.6f, 5f, true);
-                case "posters": return Glow(Tex("posters", 1f, Color.white, .1f), Color.white, .12f, .3f); case "goods": return Tex("goods", 1f, C(.92f, .92f, .92f), 0f, .32f); case "drinks": return Glow(Tex("drinks", 1f, Color.white, 0f), Color.white, .3f, .3f);
+                case "posters": return Glow(Tex("posters", 1f, Color.white, .1f), Color.white, .12f, .3f); case "goods": return Tex("goods", 1f, C(.92f, .92f, .92f), 0f, .32f); case "wares": return Tex("wares", 1f, C(.92f, .92f, .92f), 0f, .3f); case "tickets": return Tex("tickets", 1f, Color.white, 0f, .2f); case "screen": return Plain(C(.02f, .035f, .04f), .75f); case "drinks": return Glow(Tex("drinks", 1f, Color.white, 0f), Color.white, .3f, .3f);
                 // Inside.
                 case "tile": return style == "deco" ? Tex("terrazzo", 1.5f, Color.white, 0f) : Tex("plank", 2.4f, By(C(.95f, .92f, .88f), Color.white, C(.62f, .60f, .6f), Color.white), 0f); case "ceiling": return Glow(Tex("ceiling", 1.22f, Color.white, 0f), Color.white, .2f, .2f); case "lining": return Plain(By(C(.80f, .77f, .69f), C(.84f, .80f, .72f), C(.6f, .6f, .62f), C(.80f, .88f, .86f)), .3f, 0f, 0f); case "counter": return Tex("terrazzo", 1.5f, C(.42f, .40f, .38f), 0f);
                 case "counterside": return Tex(night || travel ? "plank" : "panel", 1.6f, night ? C(.55f, .42f, .32f) : travel ? C(.62f, .5f, .4f) : brand * .75f, 0f); case "brandin": return Plain(brand * (neon ? .75f : .8f), .45f, 0f, 0f);

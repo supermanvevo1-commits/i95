@@ -16,6 +16,8 @@ namespace SurviveI95.Sim
         public float Yaw, Pitch;
         /// <summary>Meters walked, for the bob of the head and the footsteps.</summary>
         public float Walked { get; private set; } public float Speed { get; private set; }
+        /// <summary>The way they are walking, as Yaw; the last one while standing.</summary>
+        public float Heading { get; private set; }
         float vs, vl; static readonly LotBox me = new LotBox { HalfS = Radius, HalfLat = Radius };
 
         public OnFoot(RouteSite site, float s, float lat, float yaw) { Site = site; S = s; Lat = lat; Yaw = yaw; }
@@ -45,7 +47,7 @@ namespace SurviveI95.Sim
         {
             if (s < .6f || s > site.Length - .6f || lat < -site.Half + .6f || lat > site.Half - .6f) return true;
             foreach (var b in site.Boxes) if (b.Kind != "store" && b.Kind != "fence" && b.Kind != "bed" && Hits(b, s, lat, radius)) return true;
-            if (site.Store != null) foreach (var b in site.Store.Solids) if (Hits(b, s, lat, radius)) return true; return false;
+            if (site.Store != null) foreach (var b in site.Store.Solids) if (Hits(b, s, lat, radius)) return true; return site.Bumps != null && site.Bumps.Hits(s, lat, radius);
         }
         /// <summary>Within radius of a box that may stand at an angle (a parked car).</summary>
         public static bool InBox(LotBox b, float s, float lat, float radius)
@@ -55,16 +57,27 @@ namespace SurviveI95.Sim
         static LotBox Set(float s, float lat) { me.S = s; me.Lat = lat; return me; }
         static bool Hits(LotBox b, float s, float lat, float radius) => Mathf.Abs(s - b.S) < b.HalfS + radius && Mathf.Abs(lat - b.Lat) < b.HalfLat + radius;
 
+        static readonly float[] Turns = { 0f, 25f, -25f, 50f, -50f, 75f, -75f };
+        /// <summary>Other people, so you walk round them and not through them: where each stands (S, Lat). Set by whoever knows.</summary>
+        public System.Collections.Generic.List<Vector2> Others;
+        bool Crowded(float s, float l) { if (Others == null) return false; foreach (var o in Others) { float now = (o.x - S) * (o.x - S) + (o.y - Lat) * (o.y - Lat), then = (o.x - s) * (o.x - s) + (o.y - l) * (o.y - l); if (then < .46f * .46f && then < now) return true; } return false; }
+
         /// <summary>One step: ahead and right are -1 to 1. Slides along whatever is in the way.</summary>
         public void Step(float dt, float ahead, float right, bool hurry, DriveSim car)
         {
             float a = Yaw * Mathf.Deg2Rad, c = Mathf.Cos(a), n = Mathf.Sin(a), len = Mathf.Sqrt(ahead * ahead + right * right); if (len > 1f) { ahead /= len; right /= len; }
-            float top = hurry ? Hurry : Walk, ease = 1f - Mathf.Exp(-dt * 10f);
+            float top = hurry ? Hurry : Walk, ease = 1f - Mathf.Exp(-dt * (len > .1f ? 6.5f : 9f));
             vs = Mathf.Lerp(vs, (ahead * c - right * n) * top, ease); vl = Mathf.Lerp(vl, (ahead * n + right * c) * top, ease);
             float s0 = S, l0 = Lat;
-            if (!Blocked(Site, car, S + vs * dt, Lat)) S += vs * dt; else vs = 0f;
-            if (!Blocked(Site, car, S, Lat + vl * dt)) Lat += vl * dt; else vl = 0f;
-            float moved = Mathf.Sqrt((S - s0) * (S - s0) + (Lat - l0) * (Lat - l0)); Walked += moved; Speed = dt > 0f ? moved / dt : 0f;
+            // Straight on if it's clear; else a little to one side or the other, so you slip past a corner instead of stopping dead on it.
+            // Whoever starts out somewhere tight (beside a pump, a door just shut) may always walk out of it.
+            bool stuck = Blocked(Site, car, S, Lat); bool Clear(float s, float l) => stuck ? Room(s, l) > Room(S, Lat) || !Blocked(Site, car, s, l) : !Blocked(Site, car, s, l) && !Crowded(s, l); float Room(float s, float l) { for (float r = .24f; r > .02f; r -= .03f) if (!Solid(Site, s, l, r) && (car == null || car.ToCar(s, l) > r)) return r; return 0f; }
+            float ds = vs * dt, dl = vl * dt; if (ds * ds + dl * dl > 1e-10f)
+            {
+                bool gone = false; foreach (float turn in Turns) { float q = turn * Mathf.Deg2Rad, k = Mathf.Cos(q), cq = Mathf.Cos(q), sq = Mathf.Sin(q), a1 = (ds * cq - dl * sq) * k, b1 = (ds * sq + dl * cq) * k; if (!Clear(S + a1, Lat + b1)) continue; S += a1; Lat += b1; if (turn != 0f) { vs = Mathf.Lerp(vs, a1 / dt, .35f); vl = Mathf.Lerp(vl, b1 / dt, .35f); } gone = true; break; }
+                if (!gone) { vs *= .5f; vl *= .5f; }
+            }
+            float moved = Mathf.Sqrt((S - s0) * (S - s0) + (Lat - l0) * (Lat - l0)); Walked += moved; Speed = Mathf.Lerp(Speed, dt > 0f ? moved / dt : 0f, 1f - Mathf.Exp(-dt * 14f)); if (moved > .002f) Heading = Mathf.Atan2(Lat - l0, S - s0) * Mathf.Rad2Deg;
         }
     }
 }

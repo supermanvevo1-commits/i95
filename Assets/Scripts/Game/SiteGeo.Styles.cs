@@ -77,7 +77,7 @@ namespace SurviveI95.Game
                 string[] caps = { "red", "white", "yellow" }; for (int i = 0; i < 3; i++) Round(caps[i], b.Lat + 2.7f, .03f, b.S - 5f + i * 1.6f, .32f, .05f, 1, 14);
                 Say("TANKER ONLY", b.Lat + 2.7f, 1.5f, b.S - 7.5f, 0f, .04f, Black); Box("trailer", b.Lat + 2.7f, 1.5f, b.S - 7.4f, 1.9f, .5f, .05f); Round("steel", b.Lat + 2.7f, .75f, b.S - 7.36f, .04f, 1.5f, 1, 6);
             }
-            PriceSign(); Around();
+            PriceSign(); Around(); Edges();
         }
 
         // Round lamps let into a canopy's underside, some of them really lighting the ground.

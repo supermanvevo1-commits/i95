@@ -275,11 +275,18 @@ namespace SurviveI95.World
         }
 
         public Vector3 Center(float s) { int i = Index(s, out var t); return Vector3.Lerp(pos[i], pos[i + 1], t); }
+        /// <summary>The way the road runs. Each five-meter piece has a direction of its own, true at its middle; between middles it
+        /// turns evenly. (It used to hold still for five meters and then jump, and every car on a bend twitched with it.)</summary>
         public Vector3 Tangent(float s)
         {
-            int i = Index(s, out var t);
-            int a = Mathf.Max(0, i - 2), b = Mathf.Min(pos.Length - 1, i + 3);
-            return (pos[b] - pos[a]).normalized;
+            int i = Index(s, out var t); int j = t < .5f ? i - 1 : i; return Vector3.Lerp(Piece(j), Piece(j + 1), t < .5f ? t + .5f : t - .5f).normalized;
+        }
+        Vector3 Piece(int i) { i = Mathf.Clamp(i, 0, pos.Length - 2); return (pos[Mathf.Min(pos.Length - 1, i + 3)] - pos[Mathf.Max(0, i - 2)]).normalized; }
+        /// <summary>For tests: how far the direction jumps, in degrees, over a quarter of a meter anywhere on this road; as it is, and as it was.</summary>
+        public string Twitch()
+        {
+            float now = 0f, was = 0f, at = 0f; int n = 0; for (float s = 20f; s < Length - 20f; s += .25f) { float a = Vector3.Angle(Tangent(s), Tangent(s + .25f)); if (a > now) { now = a; at = s; } int i = Index(s, out _), j = Index(s + .25f, out _); if (i != j) { float b = Vector3.Angle(Piece(i), Piece(j)); was = Mathf.Max(was, b); if (b > .15f) n++; } }
+            return System.FormattableString.Invariant($"{Length:F0} m: worst step {now:F2} deg at {at:F0}, before {was:F2} deg ({n} jumps over 0.15)");
         }
         public Vector3 Right(float s) { var t = Tangent(s); return new Vector3(t.z, 0, -t.x).normalized; }
         public Vector3 Point(float s, float lateral) => Center(s) + Right(s) * lateral;

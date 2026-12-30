@@ -39,7 +39,7 @@ namespace SurviveI95.World
             // Cases of soda stacked in the open, a cash machine and an arcade cabinet by the restroom.
             Add("stack", .9f, 2.1f, 6.3f, 7.3f, 1.3f); Add("atm", 12.6f, 13.4f, .35f, 1.05f, 1.7f); Add("arcade", 16.75f, 17.6f, 3f, 3.8f, 1.85f); Add("freezer", 14.2f, 16.2f, .4f, 1.1f, .95f);
             Add("restroom", 12f, E - Wall, 7.4f, Deep - Wall, 3.4f);
-            ClerkS = DoorS + 6.35f; ClerkLat = FrontLat + 3.3f;
+            ClerkS = DoorS + 5.66f; ClerkLat = FrontLat + 3.5f;
             Spot(SpotKind.Coffee, "COFFEE", -16.6f, 4.1f, 2.6f, -17.4f, 4.1f); Spot(SpotKind.HotFood, "HOT FOOD", 2.2f, 10.5f, 2f, 2.2f, 11.4f); Spot(SpotKind.Cooler, "COLD DRINKS", -9f, 10.4f, 6.5f, -9f, 11.4f);
             Spot(SpotKind.Snacks, "SNACKS", -9f, 4.45f, 5.4f, -9f, 5.7f); Spot(SpotKind.Auto, "CAR STUFF", 8.3f, 10.6f, 2.4f, 8.3f, 11.5f); Spot(SpotKind.Counter, "COUNTER", 4f, 3.3f, 1.9f, 5f, 3.3f); Spot(SpotKind.Restroom, "RESTROOM", 14.9f, 6.8f, 1.6f, 14.9f, 7.4f);
         }

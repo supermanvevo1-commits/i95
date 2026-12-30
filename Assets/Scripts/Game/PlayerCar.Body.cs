@@ -14,6 +14,9 @@ namespace SurviveI95.Game
     public partial class PlayerCar
     {
         string bodyFor = "";
+        CarDoor sceneDoor, ownDoor, rigDoor;
+        /// <summary>The driver's door of whatever is on now, or null (a motorcycle).</summary>
+        public CarDoor Door { get { var d = IsBike ? null : IsRig ? rigDoor : bodyFor != "" ? ownDoor : sceneDoor; return d != null && d.Pivot != null ? d : null; } }
         readonly List<GameObject> bodyParts = new List<GameObject>();
         readonly List<(Transform pivot, string gauge)> bodyNeedles = new List<(Transform, string)>();
         readonly List<(Transform pivot, string gauge)> bikeNeedles = new List<(Transform, string)>(); // the motorcycle's clocks (7c.7)
@@ -189,7 +192,7 @@ namespace SurviveI95.Game
             // The front 1.2 m crumples in a crash: the paint, and with it the grille, bumper, lamps and whatever else is
             // there (these models carry those as parts of their own, so the paint alone would leave them standing). The
             // cabin is behind the zone.
-            crumple.Clear();
+            crumple.Clear(); ownDoor = CarDoor.Cut(this, root, bodyFor);
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (!r.enabled || !(r.name == "Body" || r.name.Contains("_body_") || r.name.StartsWith("Lamp_"))) continue;

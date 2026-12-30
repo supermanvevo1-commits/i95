@@ -27,7 +27,7 @@ namespace SurviveI95.Game
         public readonly List<Label> Labels = new List<Label>();
         /// <summary>Where the lot's lights shine down from.</summary>
         public readonly List<Vector3> Lamps = new List<Vector3>();
-        readonly RouteSite site; float Half => site.Half;
+        readonly RouteSite site; float Half => site != null ? site.Half : 0f;
 
         static readonly Color White = new Color(.95f, .95f, .93f), Black = new Color(.05f, .05f, .05f), Amber = new Color(1f, .72f, .12f);
 
@@ -37,7 +37,7 @@ namespace SurviveI95.Game
 
         Part P(string m) { if (!Parts.TryGetValue(m, out var p)) Parts[m] = p = new Part(); return p; }
         /// <summary>The exit road's pavement is drawn 5 cm over its center line; the lot's is level with it.</summary>
-        float H(float s) => site.GroundY(s) - site.Origin.y + .045f;
+        float H(float s) => site != null ? site.GroundY(s) - site.Origin.y + .045f : 0f;
 
         void Quad(string m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
         {
@@ -140,7 +140,7 @@ namespace SurviveI95.Game
                 case "pole": Round("steel", b.Lat, 5.5f, b.S, .12f, 11f, 1, 8); Box("concrete", b.Lat, .35f, b.S, .7f, .7f, .7f); Box("steel", b.Lat + 1.1f, 10.9f, b.S, 2.4f, .1f, .12f); Box("lamp", b.Lat + 2f, 10.82f, b.S, .8f, .1f, .4f); Lamps.Add(new Vector3(b.Lat + Half + 2f, H(b.S) + 10.6f, b.S)); break;
                 case "trailer": ParkedTrailer(b); break;
                 case "island": Island(b); break; case "column": break;
-                case "bed": Bed(b); break; case "palm": break; case "ice": break; case "foodtruck": FoodTruck(b); break; case "table": Table(b); break; case "bulbpole": Round("wood", b.Lat, 1.9f, b.S, .06f, 3.8f, 1, 7); break; case "dumpsters": Dumpsters(b); break; case "air": Air(b); break; case "propane": Propane(b); break;
+                case "bed": Bed(b); break; case "palm": break; case "ice": break; case "foodtruck": FoodTruck(b); break; case "table": Table(b); break; case "bulbpole": Round("wood", b.Lat, 1.9f, b.S, .06f, 3.8f, 1, 7); break; case "dumpsters": Dumpsters(b); break; case "air": Air(b); break; case "carwash": CarWash(b); break; case "vacuums": Vacuums(b); break; case "propane": Propane(b); break;
                 case "store": Store(b); break;
                 default: // the warehouse
                     Box("wall", b.Lat, b.Height / 2f - .6f, b.S, w, b.Height + 1.2f, l); Box("trim", b.Lat, b.Height - .35f, b.S, w + .16f, .7f, l + .16f); Box("trim", b.Lat, .3f, b.S, w + .08f, 1.8f, l + .08f); break;

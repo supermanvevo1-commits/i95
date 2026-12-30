@@ -118,6 +118,13 @@ namespace SurviveI95.Sim
             return System.FormattableString.Invariant($"{kind} at {at:F0} ({at - lastAnchor:F0} m ahead), ramp foot at {rear:F0}, lateral {shoulderMid:F1}");
         }
 
+        /// <summary>Somebody you called has come (9.5): parked on the shoulder in front of you, lights on, until PullOverLeft lets it go.</summary>
+        public TrafficCar SendHelp(string vehicle, float s, float lateral)
+        {
+            var def = pool.Find(v => v.id == vehicle); if (def == null || s > path.Length - 200f) return null; float at = s + def.lengthM * .5f, shoulder = Mathf.Max(3.1f, lateral - LaneCenter(at, 0)); foreach (var c in Cars) if (Mathf.Abs(c.S - at) < def.lengthM && Mathf.Abs(c.Lateral - LaneCenter(at, 0) - shoulder) < 1.6f) return null;
+            var truck = Create(def, DriverKind.Truck, at, 0, 0f); truck.PullingOver = true; truck.PullOverLeft = float.PositiveInfinity; truck.ShoulderOffset = truck.Offset = shoulder; truck.Lateral = truck.PrevLateral = LaneCenter(at, 0) + shoulder; truck.Desired = 0f; truck.HoldDesired = true; truck.StayInLane = true; truck.PhoneShare = 0f; return truck;
+        }
+
         void EndRoadside(RoadsideScene sc)
         {
             foreach (var o in sc.Objects) if (RoadObjects.Remove(o)) ObjectRemoved?.Invoke(o);

@@ -186,7 +186,7 @@ namespace SurviveI95.Game
 
         void Play(AudioClip clip, float volume)
         {
-            if (voice == null) { voice = gameObject.AddComponent<AudioSource>(); voice.spatialBlend = 0f; voice.playOnAwake = false; }
+            if (voice == null) { voice = gameObject.AddComponent<AudioSource>(); voice.spatialBlend = 0f; voice.playOnAwake = false; voice.bypassListenerEffects = true; }
             voice.PlayOneShot(clip, volume);
         }
 

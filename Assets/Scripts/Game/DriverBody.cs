@@ -43,6 +43,18 @@ namespace SurviveI95.Game
         /// <summary>Tests: a way to hold the wheel by name, and what a hand is doing.</summary>
         public static string TestHold = "", TestHand = "", TestBody = "";
         public Person Who => person; RiderDoll falling;
+        /// <summary>How finger and thumb meet round a knob. Set from tests while looking for it.</summary>
+        public static Person.Grip Knobbing = new Person.Grip(44f, 50f, 60f, 66f, 42.5f, 40f); 
+        int knobHeld = -1; float knobFrom, rollWas, regrip; bool learn; Vector3 tipsAt; readonly Vector3[] tipsOff = new Vector3[2];
+        // Hands differ, so where the fingertips really are is measured on this person and the wrist moved until they meet the knob (kept in the hand's own terms: along the fingers, out of the palm, across).
+        static Vector3 Across(Person.Hand h) => Vector3.Cross(h.Fingers, h.Palm).normalized;
+        Person.Hand Tips(Person.Hand h, bool point) { var o = tipsOff[point ? 1 : 0]; h.Wrist += h.Fingers * o.x + h.Palm * o.y + Across(h) * o.z; return h; }
+        void LearnTips(Person.Hand h)
+        {
+            if (!learn || (person.WristNow(1) - h.Wrist).magnitude > .006f) return; bool point = car.Dash.KnobRadius(knobHeldKind) <= 0f; var tip = point ? person.Tip(1, "index") : (person.Tip(1, "index") + person.Tip(1, "thumb")) / 2f; var off = (tipsAt - tip) * .3f;
+            int i = point ? 1 : 0; tipsOff[i] = Vector3.ClampMagnitude(tipsOff[i] + new Vector3(Vector3.Dot(off, h.Fingers), Vector3.Dot(off, h.Palm), Vector3.Dot(off, Across(h))), .14f);
+        }
+        int knobHeldKind;
 
         public void Init(PlayerCar owner) { car = owner; }
 
@@ -51,12 +63,12 @@ namespace SurviveI95.Game
             string want = TestBody != "" && !car.IsBike ? TestBody : car.IsBike || car.InMenu && car.Life.Who == null ? "" : car.Life.Who != null ? car.Life.Who.id : "nico";
             string key = want == "" ? "" : want + "/" + car.VehicleId; if (key == made) { if (wheel == null && person != null) Measure(); return; }
             made = key; falling = null; if (person != null) { Destroy(person.gameObject); person = null; phone = cup = smoke = null; }
-            if (want == "") return;
+            tipsOff[1] = Vector3.zero; tipsOff[0] = new Vector3(.070f, -.037f, .028f); if (want == "") { car.SeatForward = 0f; car.ReachLean = Vector3.zero; return; }
             person = Person.Make(want, car.transform); if (person == null) return;
             // Everyone's seat is set so their eyes are at the car's own eye point, and people differ a little less sitting than standing.
             scale = Mathf.Clamp(.735f / person.EyeOverHips, .93f, 1.07f); person.transform.localScale = Vector3.one * scale;
             scoot = 0f; upright = 0f; holdUntil = 0f; Measure(); for (int i = 0; i < 2; i++) { doing[i] = "wheel"; since[i] = 9f; slip[i] = 0f; }
-            gearWas = car.GearLetter;
+            gearWas = car.Sim.Gear.ToString();
             // The cabin's fill light is for the dashboard: inches from the hands it would bleach them, so it lights the car and not the person.
             foreach (var r in car.GetComponentsInChildren<Renderer>(true)) if (!r.transform.IsChildOf(person.transform)) r.renderingLayerMask |= 1u << 7;
             if (car.CabinLight != null) { var more = car.CabinLight.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>(); if (more == null) more = car.CabinLight.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>(); more.renderingLayers = 1u << 7; }
@@ -110,11 +122,19 @@ namespace SurviveI95.Game
             switch (what)
             {
                 case "wheel": { float a = (side == 0 ? hold.L : hold.R) ?? (side == 0 ? 178f : 2f); return OnRim(side, a + slip[side], hold.Wrap, hold.Grip); }
-                case "shifter": { var top = car.ShifterKnob; return Make(Car(top + new Vector3(0f, .012f, 0f)), new Vector3(-.15f, -.35f, 1f), new Vector3(-.12f, -1f, -.2f), new Person.Grip(44f, 48f, 50f, 52f, 26f, 30f), .02f, .8f); }
-                case "radio": // finger and thumb on the knob, a small twist as it turns; in the sport sedan the station is a tap on the glass
+                case "shifter": // the palm over the knob and the fingers down its far side, going with it from gear to gear
                 {
-                    var r = car.Radio; bool volume = r != null && r.HandOnVolume; var knob = volume ? car.Dash.VolumeKnob : car.Dash.TuneKnob; var into = -car.Dash.Facing; bool open = r != null && r.ListOpen; float twist = Mathf.Sin(Mathf.Clamp01((since[1] - .28f) / .3f) * Mathf.PI) * .35f;
-                    return Make(Car(knob - into * (open ? .012f : .002f)), new Vector3(-.10f, -.05f, 1f), new Vector3(-.45f + twist, -1f, -.1f), Person.Grip.Pinch, .004f, 1.55f);
+                    var top = car.ShifterKnob; bool semi = car.IsRig; return Make(Car(top + new Vector3(0f, .004f, 0f)), new Vector3(-.10f, -.42f, 1f), new Vector3(-.10f, -1f, -.38f), semi ? new Person.Grip(52f, 55f, 57f, 58f, 24f, 34f) : new Person.Grip(50f, 54f, 57f, 60f, 26f, 34f), .016f, .92f);
+                }
+                case "radio": case "climate": // finger and thumb round the knob, turning with it; where the station has no knob it is a tap on the glass
+                {
+                    var d = car.Dash; int knob = what == "climate" ? DashScreen.Fan : car.Radio != null && car.Radio.HandOnVolume ? DashScreen.Volume : DashScreen.Tune; knobHeldKind = knob; bool open = what == "radio" && car.Radio != null && car.Radio.ListOpen; var into = d.KnobInto(knob); learn = !open; tipsAt = Car(d.KnobAt(knob) + into * (d.KnobRadius(knob) <= 0f ? 0f : .007f));
+                    if (d.KnobRadius(knob) <= 0f) return Tips(Make(Car(d.KnobAt(knob) - into * (open ? .03f : .004f)), new Vector3(-.10f, -.05f, 1f), new Vector3(-.45f, -1f, -.1f), Person.Grip.Point, .004f, 1.95f), true);
+                    // The wrist goes as far as wrists go, then the fingers open, come back and take hold again.
+                    float now = d.KnobTurned(knob); if (knob != knobHeld || since[1] < .30f) { knobHeld = knob; knobFrom = now; regrip = 0f; } if (regrip <= 0f && Mathf.Abs(now - knobFrom) > 48f) { regrip = 1f; rollWas = Mathf.Clamp(now - knobFrom, -56f, 56f); }
+                    float roll = now - knobFrom, loose = 0f; if (regrip > 0f) { regrip = Mathf.Max(0f, regrip - Time.deltaTime / .20f); loose = Mathf.Sin(regrip * Mathf.PI); float back = -Mathf.Sign(rollWas) * 24f; roll = Mathf.Lerp(back, rollWas, Mathf.SmoothStep(0f, 1f, regrip)); if (regrip <= 0f) knobFrom = now - back; }
+                    var turn = Quaternion.AngleAxis(-Mathf.Clamp(roll, -58f, 58f), into); var at = Car(d.KnobAt(knob) + into * .006f - into * (open ? .02f : .012f * loose)); var pinch = Person.Grip.Lerp(Knobbing, Person.Grip.Relaxed, loose * .45f);
+                    learn = regrip <= 0f && since[1] > .5f; return Tips(Make(at, turn * (into + new Vector3(-.16f, .10f, 0f)), turn * new Vector3(-.80f, -.62f, -.05f), pinch, .030f, 1.62f), false);
                 }
                 case "door": return Make(Car(eye + new Vector3(-.27f, -.42f, .24f)), new Vector3(.25f, -.12f, 1f), new Vector3(.2f, -1f, 0f), Person.Grip.Relaxed);
                 case "horn": { var A = wheel.TransformDirection(axis); return Make(In(wheel.TransformPoint(hub) + A * .004f - car.transform.up * .02f), Dir(car.transform.up * .9f - A * .35f + car.transform.right * -s * .35f), Dir(-A), Person.Grip.Flat, .022f, .55f); }
@@ -190,12 +210,12 @@ namespace SurviveI95.Game
 
             // ---- what each hand is up to, most pressing last
             string L = hold.L != null ? "wheel" : hold.OffL, R = hold.R != null ? "wheel" : hold.OffR;
-            string gear = car.GearLetter; if (gear != gearWas) { gearWas = gear; leverAt = t; } if (gear == "P" || t - leverAt < .9f) { R = "shifter"; if (L != "wheel") L = "wheel"; }
+            string gear = (car.LeverOverride ?? car.Sim.Gear).ToString(); if (gear != gearWas) { gearWas = gear; leverAt = t; } if (car.LeverMoving) leverAt = Mathf.Max(leverAt, t - .4f); if (gear == "P" || t - leverAt < .9f) { R = "shifter"; if (L != "wheel") L = "wheel"; }
             // Little things people do with a free hand.
             if (t > gestureAt && !tense) { gestureAt = t + Random.Range(18f, 45f); gestureUntil = t + Random.Range(1.6f, 3.2f); gesture = person.Id == "roxy" || person.Id == "carla" || person.Id == "tee" ? (Random.value < .6f ? "hair" : "chin") : "chin"; }
             if (t < gestureUntil && !tense && !(car.Cockpit && !car.LookingBack) /* through their own eyes a hand at the chin is a hand in the way */ && (R != "wheel" || L == "wheel")) R = gesture;
             bool speaking = car.Trip != null && life.Who != null && t < car.Trip.LineUntil && car.Trip.Speaker == life.Who.@short; if (speaking && !tense && R != "wheel") R = "talk";
-            if (car.HandBy == "radio" && !tense && R != "shifter") R = "radio"; // the knob; trouble, the horn and their own needs come first
+            if ((car.HandBy == "radio" || car.HandBy == "climate") && !tense && (R != "shifter" || !car.LeverMoving)) R = car.HandBy; // the knob; trouble, the horn and their own needs come first
             if (car.Signal != signalWas) { signalWas = car.Signal; signalAt = t; } if (t - signalAt < .75f) L = "stalk";
             bool busy = mind != null && mind.Busy > 0f;
             if (busy) { if (busySince < 0f) busySince = t; } else busySince = -1f;
@@ -217,9 +237,11 @@ namespace SurviveI95.Game
             headroll = Mathf.Lerp(headroll, side, 1f - Mathf.Exp(-dt * 5f)); Look(t, dt, mph, tense);
             // Nobody drives with locked arms: whoever has to reach sits up from the seat back first, then has the seat nearer (below). A long reach to one side takes the shoulders and the back with it.
             for (int i = 0; i < 2; i++) { float w = Mathf.Clamp01((person.ReachOf(i, shown[i].Wrist) - .80f) / .22f) * (doing[i] == "wheel" ? .5f : 1f); give[i] = Mathf.Lerp(give[i], w, 1f - Mathf.Exp(-dt * 4f)); }
+            // Whatever is past the end of the arm is leaned to, from the hips: the head goes along, and comes back with the hand.
+            bool reaching = doing[1] == "climate" || doing[1] == "radio" || doing[1] == "shifter"; float beyond = reaching ? (person.ReachOf(1, shown[1].Wrist) - .955f) * person.ArmLength : -.1f; stretch = Mathf.Clamp(stretch + Mathf.Clamp(beyond * 9f, -.45f, .60f) * dt, 0f, .32f);
             bow = Mathf.Lerp(bow, car.Saying == "facepalm" ? 15f : 0f, 1f - Mathf.Exp(-dt * 8f)); float both = give[1] - give[0], wheelLean = Mathf.Clamp(turn * .05f, -5f, 5f); sway = Mathf.Lerp(sway, Mathf.PerlinNoise(t * .13f, 3f) - .5f, 1f - Mathf.Exp(-dt));
-            var pelvis = Quaternion.Euler(Mathf.Lerp(-24f, -15f, upright), -both * 3f, 0f); float poise = tense ? 0f : person.Poise; ease = Mathf.Lerp(ease, poise, 1f - Mathf.Exp(-dt * 2f)); var chest = Quaternion.Euler(Mathf.Lerp(-15f, -4f, upright) - 3f * ease + breathe * .4f + dive * .4f + 4f * Mathf.Max(give[0], give[1]), headYaw * .16f - both * 13f + wheelLean + sway * 2f, headroll * .6f - both * 6f + sway * 1.5f); var head = Quaternion.Euler(headPitch + 1f - 3f * ease + bow, headYaw, headroll * .4f - both * 1.5f + 2f * ease * Mathf.Sin(t * .23f));
-            person.Torso(person.transform.InverseTransformPoint(car.BodySpace.MultiplyPoint3x4(car.Eye)) + Vector3.forward * scoot, true, pelvis, chest, head);
+            var pelvis = Quaternion.Euler(Mathf.Lerp(-24f, -15f, upright), -both * 3f, 0f); float poise = tense ? 0f : person.Poise; ease = Mathf.Lerp(ease, poise, 1f - Mathf.Exp(-dt * 2f)); var chest = Quaternion.Euler(Mathf.Lerp(-15f, -4f, upright) - 3f * ease + breathe * .4f + dive * .4f + 4f * Mathf.Max(give[0], give[1]), headYaw * .16f - both * 13f - stretch * 45f + wheelLean + sway * 2f, headroll * .6f - both * 6f + sway * 1.5f); var head = Quaternion.Euler(headPitch + 1f - 3f * ease + bow, headYaw, headroll * .4f - both * 1.5f + 2f * ease * Mathf.Sin(t * .23f));
+            person.Torso(person.transform.InverseTransformPoint(car.BodySpace.MultiplyPoint3x4(car.Eye)) + Vector3.forward * scoot + Leaning, true, pelvis, chest, head);
 
             person.Glow.transform.localPosition = person.Eyes + new Vector3(.12f, .34f, .52f); person.Glow.intensity = Mathf.Lerp(.42f, .05f, car.Night); // up by the visor: any nearer the wheel it bleaches the hands
             Feet(dt);
@@ -235,7 +257,7 @@ namespace SurviveI95.Game
                 since[i] += dt; float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(since[i] / (tense || doing[i] == "umbrella" || doing[i] == "crook" ? .2f : car.Saying != "" && doing[i] == car.Saying ? .26f : .38f))); var to = Target(i); var h = k >= 1f ? to : Person.Hand.Lerp(from[i], to, k);
                 if (k < 1f) { h.Wrist += new Vector3(0f, .02f, -.045f) * Mathf.Sin(k * Mathf.PI); h.Grip = Person.Grip.Lerp(h.Grip, Person.Grip.Relaxed, Mathf.Sin(k * Mathf.PI) * .8f); } // off the rim, not through it
                 if (doing[i] == "wheel" && !tense && mph < 1f && i == 1) h.Grip.Index += Mathf.Max(0f, Mathf.Sin(t * 14f)) * -16f * (Mathf.PerlinNoise(t * .4f, 2f) > .55f ? 1f : 0f); // drumming at a stop
-                shown[i] = h; person.Arm(i, h, new Vector3(i == 0 ? -.42f : .42f, -1f, doing[i] == "wheel" ? -.1f : doing[i] == "umbrella" ? 1.4f : -.45f));
+                shown[i] = h; person.Arm(i, h, new Vector3(i == 0 ? -.42f : .42f, -1f, doing[i] == "wheel" ? -.1f : doing[i] == "umbrella" ? 1.4f : -.45f)); if (i == 1 && k >= 1f && (doing[1] == "radio" || doing[1] == "climate")) LearnTips(h);
             }
 
             // Someone with shorter arms has the seat further forward: found from how bent the arms are, so there is always some slack in the elbows.
@@ -245,6 +267,7 @@ namespace SurviveI95.Game
                 float off = shy <= 0f || Mathf.Abs(turn) > 20f ? 0f : shy > .86f ? shy - .86f : shy < .80f ? shy - .80f : 0f; // 1 is a straight arm; about .83 is an elbow at 110 degrees
                 if (off > 0f && upright < 1f || off < 0f && scoot <= 0f) upright = Mathf.Clamp01(upright + off * dt * 14f); else scoot = Mathf.Clamp(scoot + off * dt * (off > 0f ? 2.5f : .6f), 0f, .24f);
             }
+            car.SeatForward = scoot; car.ReachLean = Leaning * .65f;
             person.Lids = Mathf.Max(life.EyesShut, .14f * ease); person.Mood = mind != null && mind.Shock > .3f ? -.6f : life.Who != null && life.Who.need == "temper" && mind.Level > .7f ? -.8f : car.Saying == "finger" || car.Saying == "umbrella" || car.Saying == "mano" || car.Saying == "facepalm" ? -.45f : car.Saying != "" && car.Saying != "cuckoo" ? .75f : .12f + .26f * ease; person.Talking = speaking; person.Expression(t, dt);
         }
 
@@ -262,7 +285,8 @@ namespace SurviveI95.Game
             headYaw = Mathf.Lerp(headYaw, Mathf.Clamp(yaw * .72f, -70f, 70f), 1f - Mathf.Exp(-dt * 9f)); headPitch = Mathf.Lerp(headPitch, pitch * .7f, 1f - Mathf.Exp(-dt * (car.Life.EyesShut > .3f ? 1.5f : 9f))); eyeYaw = yaw;
             lookPitch = pitch;
         }
-        float lookPitch, scoot, bow, ease, upright, sway; readonly float[] give = new float[2];
+        Vector3 Leaning => new Vector3(.30f, -.12f, 1f) * stretch;
+        float stretch, lookPitch, scoot, bow, ease, upright, sway; readonly float[] give = new float[2];
 
         void Feet(float dt)
         {
@@ -292,7 +316,7 @@ namespace SurviveI95.Game
         {
             if (person == null || wheel == null) return "nobody in the seat (" + made + ")";
             float miss0 = (person.WristNow(0) - shown[0].Wrist).magnitude * scale, miss1 = (person.WristNow(1) - shown[1].Wrist).magnitude * scale;
-            return System.FormattableString.Invariant($"hold={hold.Name} left={doing[0]} right={doing[1]} short of the mark by {miss0 * 100f:F1}/{miss1 * 100f:F1} cm; elbows {person.Elbow(0):F0}/{person.Elbow(1):F0} deg, seat {scoot * 100f:F0} cm nearer, upright {upright:F2}; rim {rim * wheel.lossyScale.x:F3} m turned {WheelTurn():F0}; scale {scale:F2}; ") + person.Describe();
+            return System.FormattableString.Invariant($"hold={hold.Name} left={doing[0]} right={doing[1]} short of the mark by {miss0 * 100f:F1}/{miss1 * 100f:F1} cm; elbows {person.Elbow(0):F0}/{person.Elbow(1):F0} deg, seat {scoot * 100f:F0} cm nearer, upright {upright:F2}; rim {rim * wheel.lossyScale.x:F3} m turned {WheelTurn():F0}; scale {scale:F2}; fingertips {((person.Tip(1, "index") + person.Tip(1, "thumb")) / 2f - tipsAt) * 100f:F1} cm off, {(person.Tip(1, "index") - person.Tip(1, "thumb")).magnitude * 100f:F1} apart, leaning {stretch * 100f:F0}, moved {tipsOff[0] * 100f:F1}, learning {learn}; ") + person.Describe();
         }
     }
 }

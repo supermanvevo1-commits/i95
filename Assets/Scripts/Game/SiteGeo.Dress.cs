@@ -320,7 +320,50 @@ namespace SurviveI95.Game
 
         // ---------------------------------------------------------------- inside the store
 
-        void Shirt(string m, float u, float v) { In(m, u, v, 1.4f, .56f, .03f, .72f); foreach (float e in new[] { -1f, 1f }) In(m, u + e * .36f, v, 1.88f, .2f, .03f, .24f); Say("I SURVIVED\nI-95", F(v - .022f), 1.8f, U(u), 90f, .017f, White); }
+        /// <summary>A tunnel you could drive through if it weren't out of order: open ends, brushes, a sign with a wave on it. Every one of these is out of order.</summary>
+        void CarWash(LotBox b)
+        {
+            float w = b.HalfLat * 2f, l = b.HalfS * 2f, s = b.S, lat = b.Lat, near = lat - b.HalfLat; string wall = Look == "travel" ? "stone" : Look == "deco" ? "front" : Look == "neon" ? "ribdark" : "wall";
+            foreach (float e in new[] { -1f, 1f }) { Box(wall, lat, 1.9f, s + e * (b.HalfS - .15f), w, 3.8f, .3f); Box("edge", lat, .95f, s + e * (b.HalfS + .012f), w, .10f, .02f); for (int i = 0; i < 3; i++) Box("glass", lat - w * .3f + i * w * .3f, 2.1f, s + e * (b.HalfS - .15f), 2.2f, 1.1f, .34f); }
+            Box("brandin", lat, 3.95f, s, w + .5f, .75f, l + .5f); Box("edge", lat, 3.60f, s, w + .56f, .07f, l + .56f); Box("coping", lat, 4.36f, s, w + .3f, .08f, l + .3f); Box("concrete", lat, .02f, s, w, .05f, l - .5f); Box("dark", lat, .05f, s - 1.1f, w, .02f, .35f); Box("steel", lat, .07f, s + 1.1f, w, .05f, .12f);
+            // The brushes, blue and red, hanging where they stopped.
+            for (int i = 0; i < 3; i++) foreach (float e in new[] { -1f, 1f }) { float at = lat - w * .28f + i * w * .28f; Round(i % 2 == 0 ? "slush2" : "goods1", at, 1.6f, s + e * 2.3f, .52f, 2.5f, 1, 14); Round("steel", at, 1.9f, s + e * 2.3f, .06f, 3.6f, 1, 8); } Round("slush2", lat - 1f, 2.75f, s, .42f, l - 2f, 2, 14); foreach (float at in new[] { near + .5f, lat + b.HalfLat - .5f }) for (int i = 0; i < 9; i++) Box(i % 2 == 0 ? "goods3" : "white", at, 2.5f, s - 2.6f + i * .65f, .02f, 1.7f, .58f);
+            Card("posters", near - .27f, 3.95f, s, 90f, 1.1f, .72f, Ad(15)); foreach (float e in new[] { -1f, 1f }) Say("CAR WASH", near - .27f, 3.97f, s + e * 2.7f, 90f, .062f, White); Say("CAR WASH", lat, 3.97f, s - b.HalfS - .27f, 0f, .075f, White); Poster("yellow", "OUT OF ORDER\nSORRY", near - .1f, 1.55f, s, 90f, 1.5f, .62f, .03f, Black); foreach (float e in new[] { -1.5f, 1.5f }) { Round("goods6", near - .5f, .35f, s + e, .16f, .7f, 1, 10); Round("white", near - .5f, .48f, s + e, .145f, .10f, 1, 10); }
+            Spill(near - 1.5f, 3.4f, s, Look == "neon" ? "FF1408" : Look == "deco" ? "35D6FF" : "FFE2A8", 9f, 9f); Box("lamp", lat, 3.52f, s, w * .7f, .05f, .25f); for (int i = 0; i < 4; i++) Frame("white", near - 4.5f, s - 3f + i * 2f, 6f, .02f, .10f);
+        }
+        void Vacuums(LotBox b)
+        {
+            Box("concrete", b.Lat, .08f, b.S, b.HalfLat * 2f, .16f, b.HalfS * 2f); foreach (float e in new[] { -1f, 0f, 1f }) { float at = b.Lat + e * 3.3f; Round("goods1", at, 1.05f, b.S, .30f, 1.5f, 1, 16); Round("steel", at, 1.86f, b.S, .31f, .12f, 1, 16); Box("dark", at - .29f, 1.25f, b.S, .06f, .4f, .28f); Say("VACUUM\n$2", at - .33f, 1.27f, b.S, 90f, .016f, White); var to = Lot(at, 0f, b.S); Tube("tar", to, 8, new Ring(0f, 1.5f, .28f, .045f, .045f), new Ring(.1f, 1.75f, .55f, .045f, .045f), new Ring(.25f, 1.1f, .72f, .045f, .045f), new Ring(.3f, .35f, .62f, .045f, .045f), new Ring(.18f, .10f, .38f, .045f, .045f)); }
+            // A striped shade over them.
+            for (int i = 0; i < 9; i++) { float a = b.Lat - 4.3f + i * .956f; Quad(i % 2 == 0 ? "brandin" : "white", new Vector3(a + Half, H(b.S) + 2.75f, b.S - 1.7f), new Vector3(a + .956f + Half, H(b.S) + 2.75f, b.S - 1.7f), new Vector3(a + .956f + Half, H(b.S) + 3.15f, b.S + 1.5f), new Vector3(a + Half, H(b.S) + 3.15f, b.S + 1.5f), Vector3.up); Quad(i % 2 == 0 ? "brandin" : "white", new Vector3(a + Half, H(b.S) + 2.74f, b.S - 1.7f), new Vector3(a + .956f + Half, H(b.S) + 2.74f, b.S - 1.7f), new Vector3(a + .956f + Half, H(b.S) + 3.14f, b.S + 1.5f), new Vector3(a + Half, H(b.S) + 3.14f, b.S + 1.5f), Vector3.down); } foreach (float e in new[] { -4.2f, 0f, 4.2f }) Round("steel", b.Lat + e, 1.5f, b.S + .1f, .05f, 3f, 1, 8);
+        }
+
+        /// <summary>What collects at the edges of a lot: a hedge along the fence, wind-blown litter, weeds in the cracks, crates and pallets behind, a pay phone nobody took away, and on the rough one, what people write on walls.</summary>
+        void Edges()
+        {
+            var rng = new System.Random(site.Row.id.Length * 97 + 5); float R() => (float)rng.NextDouble(); float L = site.Length, back = Half - .9f, end = RouteSite.StoreTo + .02f, f = site.Store.FrontLat; bool rough = Look == "night";
+            // Sea grape along the back fence, thick in places and thin in others.
+            for (float s = 68f; s < L - 14f; s += 1.15f) { if (R() < .14f) continue; float r = .55f + .35f * R(); var to = Lot(back - .15f * R(), 0f, s, 1f, R() * 360f); Tube(R() < .5f ? "leaf" : "leafdark", to, 8, new Ring(0f, 0f, 0f, r * .55f, r * .55f), new Ring(.03f, r * .5f, .02f, r * .95f, r * .9f), new Ring(-.03f, r * 1.15f, 0f, r * .85f, r * .8f), new Ring(0f, r * 1.7f, .02f, r * .4f, r * .4f), new Ring(0f, r * 1.86f, 0f, .04f, .04f)); }
+            // The end wall by the parking stalls: meters, pipes, a hose, a gas cage of milk crates and pallets.
+            Box("steel", f + 3.2f, 1.45f, end + .12f, .42f, .62f, .22f); Box("coping", f + 3.8f, 1.35f, end + .10f, .36f, .46f, .18f); foreach (float v in new[] { 3.1f, 3.35f, 3.8f }) Round("steel", f + v, 2.7f, end + .05f, .03f, 2.2f, 1, 7); Round("yellow", f + 4.4f, .75f, end + .06f, .035f, 1.5f, 1, 8); Round("green", f + 5.3f, .85f, end + .14f, .24f, .12f, 2, 16); Round("dark", f + 5.3f, .85f, end + .14f, .12f, .13f, 2, 14);
+            for (int i = 0; i < 9; i++) { string c = new[] { "goods3", "goods1", "goods6", "dark" }[rng.Next(4)]; int col = i % 3, row = i / 3; if (row > 1 && col == 2) continue; Box(c, f + 7.2f + col * .37f, .15f + row * .29f, end + .28f + R() * .03f, .34f, .27f, .34f); } for (int i = 0; i < 5; i++) Box("wood", f + 9.6f, .08f + i * .145f, end + .75f + R() * .05f, 1.05f, .12f, 1.2f);
+            // The pay phone. It works. Nobody knows who pays for it.
+            Round("steel", f - .35f, .55f, end - .7f, .05f, 1.1f, 1, 8); Box("steel", f - .35f, 1.4f, end - .7f, .30f, .72f, .52f); Box("goods3", f - .51f, 1.72f, end - .7f, .03f, .14f, .50f); Box("dark", f - .51f, 1.36f, end - .76f, .05f, .34f, .22f); Say("PHONE", f - .53f, 1.72f, end - .7f, 90f, .014f, White);
+            // Litter against curbs, weeds where the slabs meet.
+            string[] trash = { "white", "goods1", "goods2", "goods5", "slush2", "goods6" }; for (int i = 0; i < (rough ? 60 : 24); i++) { float s = 3.5f + R() * (L - 8f), lat = R() < .5f ? Half - 14.6f - R() * .8f : -Half + 3f + R() * 1.4f; if (s > 28f && s < 68f && lat > 0f && !rough) continue; Box(trash[rng.Next(6)], lat, .018f + R() * .02f, s, .05f + .10f * R(), .015f + .05f * R(), .06f + .12f * R()); }
+            for (int i = 0; i < (rough ? 46 : 26); i++) { float s = 4f + R() * (L - 8f), lat = -Half + 4f + R() * (site.Depth - 20f); if (s > 36f && s < 72f) continue; var to = Lot(lat, 0f, s, .5f + R() * .6f, R() * 360f); for (int k = 0; k < 5; k++) { float a = k * 1.26f + R(), q = .10f + .10f * R(); Tri(R() < .3f ? "leafdry" : "leaf", to(new Vector3(Mathf.Cos(a + .5f) * .02f, 0f, Mathf.Sin(a + .5f) * .02f)), to(new Vector3(Mathf.Cos(a - .5f) * .02f, 0f, Mathf.Sin(a - .5f) * .02f)), to(new Vector3(Mathf.Cos(a) * q, .10f + .12f * R(), Mathf.Sin(a) * q)), true); } }
+            if (!rough) return; // the walls of the one on 62nd Street have been written on, painted over, and written on again
+            foreach (var (v, y, w, h) in new[] { (2.2f, 1.2f, 2.6f, 1.2f), (8.8f, 1.5f, 2.2f, 1.0f) }) Box("cream", f + v, y, end + .012f, w, h, .012f); foreach (var (t, v, y, size, c) in new[] { ("SLOW", 2.2f, 1.35f, .085f, new Color(.10f, .10f, .55f)), ("95 KINGS", 8.8f, 1.6f, .06f, new Color(.62f, .05f, .12f)), ("CALL YOUR\nMOTHER", 6.2f, 2.0f, .045f, new Color(.85f, .85f, .82f)) }) Say(t, f + v, y, end + .03f, 180f, size, c);
+        }
+
+        void Shirt(string m, float u, float v)
+        {
+            // Cut like a shirt, on a hanger: shoulders that slope, sleeves that hang, a hem that isn't quite straight.
+            Vector3 V(float x, float y, float off = 0f) => new Vector3(F(v - off) + Half, H(U(u)) + y, U(u + x)); void Q(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Quad(m, a, b, c, d, Vector3.left);
+            Q(V(-.25f, 1.40f, .03f), V(0f, 1.385f, .05f), V(0f, 1.98f, .045f), V(-.235f, 1.97f, .02f)); Q(V(0f, 1.385f, .05f), V(.25f, 1.40f, .03f), V(.235f, 1.97f, .02f), V(0f, 1.98f, .045f));
+            foreach (float e in new[] { -1f, 1f }) { Q(V(e * .235f, 1.97f, .02f), V(0f, 1.98f, .045f), V(e * .085f, 2.045f, .03f), V(e * .19f, 2.02f, .02f)); Q(V(e * .19f, 2.02f, .02f), V(e * .235f, 1.97f, .02f), V(e * .245f, 1.80f, .025f), V(e * .375f, 1.86f, .012f)); Q(V(e * .245f, 1.80f, .025f), V(e * .375f, 1.86f, .012f), V(e * .395f, 1.77f, .012f), V(e * .285f, 1.70f, .02f)); Q(V(e * .235f, 1.97f, .02f), V(e * .245f, 1.80f, .025f), V(e * .285f, 1.70f, .02f), V(e * .375f, 1.86f, .012f)); }
+            In("steel", u, v - .02f, 2.05f, .015f, .015f, .09f); In("steel", u, v - .02f, 2.035f, .20f, .012f, .012f); Say("I SURVIVED\nI-95", F(v - .062f), 1.80f, U(u), 90f, .0145f, White);
+        }
 
         void Arcade(float u, float v, float l, float d)
         {

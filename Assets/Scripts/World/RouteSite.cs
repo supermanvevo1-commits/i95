@@ -6,8 +6,8 @@ namespace SurviveI95.World
 {
     /// <summary>markup: dollars a gallon over the state average, for a station. color: its brand's, as hex. mascot: the statue on its
     /// roof. truck, dish and truckColor: the food truck on its lot. style: how a station is built (Game/SiteGeo.Styles.cs): night, travel,
-    /// neon or deco.</summary>
-    [Serializable] public class SiteRow { public string id, kind, name, street, color, mascot, truck, dish, truckColor, style; public float nearS, at, length, depth, markup; }
+    /// neon or deco. shelf: what the store asks against an ordinary one (1.5 is half again as much).</summary>
+    [Serializable] public class SiteRow { public string id, kind, name, street, color, mascot, truck, dish, truckColor, style; public float nearS, at, length, depth, markup, shelf; public bool e85, rough; }
     [Serializable] public class SiteFile { public SiteRow[] sites; }
 
     /// <summary>Something solid on a lot: a box square to the lot. Low ones (an island, a wheel stop) stand under a trailer's floor
@@ -55,6 +55,8 @@ namespace SurviveI95.World
         public readonly List<LotBay> Bays = new List<LotBay>();
         /// <summary>Customers' cars, solid wherever they are right now (10.8).</summary>
         public readonly List<LotBox> Movers = new List<LotBox>();
+        /// <summary>Everything drawn here that a person would bump into, once it has been drawn (Game/SiteGeo.Solid.cs). Null until then: the boxes alone.</summary>
+        public WalkMask Bumps;
         /// <summary>The store you can walk into (10.8), at a gas station.</summary>
         public StorePlan Store { get; private set; }
         public float InFrom => GateInset; public float InTo => GateInset + GateWidth;
@@ -206,6 +208,8 @@ namespace SurviveI95.World
             // Beds of grass with palms in them. A trunk stops you; the bed is a curb, so it stops a car.
             // An island of palms between the way in and the pumps, and one between the pumps and the way out, on the deeper lots.
             if (Depth > 50f && Pumps.Length < 3) foreach (float s in new[] { 66.2f }) Bed(s, s + 2.4f, -2f, Half - 15.5f, 2);
+            // The far end was empty pavement: a car wash there, its vacuums beside it, and an island of palms where you turn in.
+            Box("carwash", Length - 14.4f, Length - 5.4f, -8.5f, 4.5f, 4f); Box("vacuums", Length - 18.6f, Length - 17.8f, -6.5f, 2.5f, 2.4f); Bed(4.6f, 9.4f, -7.5f, Half - 17.5f, 2);
             Bed(.4f, 3f, -Half + .4f, Half - .4f, 4); Bed(Length - 3f, Length - .4f, -Half + .4f, Half - .4f, 4); Bed(InTo + 1.2f, OutFrom - 1.2f, -Half + .4f, -Half + 2.7f, 2); Bed(Length - 13f, Length - 3.4f, Half - 9f, Half - .6f, 3);
         }
 

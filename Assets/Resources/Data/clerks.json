@@ -38,6 +38,14 @@
     { "on": "bumped", "say": ["That's my CAR!", "You hit it! It was parked!"] },
     { "on": "truck", "say": ["Hot and ready. What'll it be?", "Next! That's you. You're next."] },
     { "on": "truckplate", "say": ["Careful, it's hot. Don't eat it doing seventy.", "Napkins are on the table. You'll want napkins."] },
-    { "on": "truckshort", "say": ["Come back when you've got it."] }
+    { "on": "truckshort", "say": ["Come back when you've got it."] },
+    {"on": "ringup", "say": ["Let's see what you got.", "Find everything?", "Put it right there.", "Okay, okay. That's all you?"]},
+    {"on": "total", "say": ["That's you.", "Bag?", "That's the damage.", "Receipt's in the bag, whether you want it or not."]},
+    {"on": "totalbig", "say": ["You moving in?", "Somebody's having a night.", "That's a lot of store, my friend."]},
+    {"on": "card", "say": ["ID? Sorry, they make me.", "Can I see some ID?", "Birthday on there somewhere? Okay. You're good."]},
+    {"on": "cardold", "say": ["I have to ask everybody. Everybody. ...Okay. Thank you.", "ID, please. Don't laugh, it's the law."]},
+    {"on": "fight", "say": ["HEY! Not in my store! OUTSIDE!", "I am calling the police! I'm dialing! I dialed the nine!", "Not by the SLUSH MACHINE!"]},
+    {"on": "fightover", "say": ["Out! Both of you! And you're paying for those!", "Every Friday. Every single Friday."]},
+    {"on": "fightthanks", "say": ["You want a job? ...Coffee's on me.", "That was something. Take a coffee. Take two.", "Nobody ever does that. Coffee's on the house."]}
   ]
 }

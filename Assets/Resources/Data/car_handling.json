@@ -13,21 +13,21 @@
       "mass": 1830, "frontWeight": 0.52, "cgHeight": 0.5, "stability": 0.8, "bodyLength": 4.92, "bodyWidth": 1.88, "bodyFront": 1.09,
       "rollPerG": 3.6, "divePerG": 2.2, "squatPerG": 2.0, "rideHz": 1.65,
       "drive": "rwd", "tire": "summer", "steerRatio": 13, "rideDamping": 0.4, "rearGrip": 1.06, "throttleLag": 0.97, "power": 128, "dragArea": 0.6, "engineLoud": 1.25,
-      "engine": "i6", "turbo": 1, "redline": 7000, "tankGal": 15.6, "mpgCity": 23, "mpgHwy": 32, "test060": 4.4, "test600": 107, "test5070": 2.8, "gears": [5.5, 8.6, 12.9, 16.0, 21.0, 27.6, 33.5, 43.1] },
+      "engine": "i6", "turbo": 1, "redline": 7000, "octane": 93, "tankGal": 15.6, "mpgCity": 23, "mpgHwy": 32, "test060": 4.4, "test600": 107, "test5070": 2.8, "gears": [5.5, 8.6, 12.9, 16.0, 21.0, 27.6, 33.5, 43.1] },
     { "id": "muscle", "name": "Muscle car",
       "basis": "A V8 muscle coupe (about 460 hp, rear drive) as US magazines test them: 0-60 about 4.4 s, 50-70 mph about 2.7 s (estimated for a ten-speed automatic), 0-100 about 9-10 s, 60-0 about 106 ft, 0.95 g on the skidpad, about 3,850 lb (1,750 kg) plus the driver, 107 in (2.72 m) wheelbase, 53% front, lower center of gravity, top speed limited to 155 mph. Firmer springs and more squat at the rear; stability control in its sport setting lets the tail out further before it steps in.",
       "topMph": 155, "pull": 1.05, "accel": 7.95, "brake": 10.8, "gripG": 0.95, "wheelbase": 2.72, "steerIn": 3.0, "steerOut": 6.5,
       "mass": 1830, "frontWeight": 0.53, "cgHeight": 0.50, "stability": 0.5, "bodyLength": 4.83, "bodyWidth": 1.92, "bodyFront": 1.14,
       "rollPerG": 4.0, "divePerG": 2.4, "squatPerG": 3.0, "rideHz": 1.6,
       "drive": "rwd", "tire": "summer", "steerRatio": 15.5, "rideDamping": 0.34, "rearGrip": 1.08, "throttleLag": 0.95, "power": 135, "dragArea": 0.72, "engineLoud": 1.7,
-      "engine": "v8", "redline": 7000, "tankGal": 16, "mpgCity": 15, "mpgHwy": 24, "test060": 4.4, "test600": 106, "test5070": 2.7, "gears": [7.8, 11.7, 16.9, 21.6, 28.5, 43.8] },
+      "engine": "v8", "redline": 7000, "octane": 93, "tankGal": 16, "mpgCity": 15, "mpgHwy": 24, "test060": 4.4, "test600": 106, "test5070": 2.7, "gears": [7.8, 11.7, 16.9, 21.6, 28.5, 43.8] },
     { "id": "pickup", "name": "Pickup truck",
       "basis": "A full-size half-ton crew-cab pickup with a V8 and a ten-speed automatic as US magazines test them: 0-60 about 6.3 s, 50-70 mph about 3.8 s (estimated, 3.3-3.8 s for lighter cabs), 60-0 about 133 ft, 0.76 g on the skidpad, about 5,200 lb (2,350 kg) plus the driver, 145 in (3.68 m) wheelbase, 58% front, a high center of gravity, slower steering, and a speed governor at about 107 mph. Soft, bouncy springs (leaf springs at the back, empty bed).",
       "topMph": 107, "freeMph": 115, "pull": 1.2, "accel": 6.19, "brake": 8.5, "gripG": 0.76, "wheelbase": 3.68, "steerIn": 2.1, "steerOut": 5.0,
       "mass": 2430, "frontWeight": 0.58, "cgHeight": 0.72, "stability": 1.0, "bodyLength": 5.36, "bodyWidth": 2.1, "bodyFront": 1.13,
       "rollPerG": 7.0, "divePerG": 4.0, "squatPerG": 1.6, "rideHz": 1.1,
       "drive": "rwd", "tire": "allseason", "rideDamping": 0.24, "rearGrip": 1.08, "throttleLag": 1.15, "power": 96, "dragArea": 1.35, "engineLoud": 0.85,
-      "engine": "v8", "redline": 6000, "tankGal": 26, "mpgCity": 16, "mpgHwy": 22, "test060": 6.3, "test600": 133, "test5070": 3.8, "gears": [5.7, 9.0, 12.5, 15.1, 17.6, 20.9, 26.8, 31.5, 38.8, 41.9] },
+      "engine": "v8", "redline": 6000, "flex": 1, "tankGal": 26, "mpgCity": 16, "mpgHwy": 22, "test060": 6.3, "test600": 133, "test5070": 3.8, "gears": [5.7, 9.0, 12.5, 15.1, 17.6, 20.9, 26.8, 31.5, 38.8, 41.9] },
     { "id": "coupe", "name": "Sport coupe",
       "basis": "A four-cylinder turbo or V6 sport coupe as US magazines test them: 0-60 about 5.5 s, 60-0 about 112 ft, 0.93 g on the skidpad, about 3,450 lb (1,565 kg), 107 in (2.72 m) wheelbase, top speed about 145 mph.",
       "topMph": 145, "pull": 1, "accel": 6.31, "brake": 9.97, "gripG": 0.93, "wheelbase": 2.72, "steerIn": 2.9, "steerOut": 6.3,
@@ -196,6 +196,6 @@
       "topMph": 165, "freeMph": 175, "pull": 0.9, "accel": 11.38, "brake": 9.7, "gripG": 1, "wheelbase": 1.4, "steerIn": 3.6, "steerOut": 7.4,
       "mass": 275, "frontWeight": 0.5, "cgHeight": 0.62, "stability": 0,
       "rideHz": 1.8, "maxLean": 54, "leanRate": 80, "bodyLength": 2.08, "bodyWidth": 0.74, "bodyFront": 0.33,
-      "engine": "i4", "redline": 13000, "tankGal": 4.5, "mpgCity": 35, "mpgHwy": 40, "test060": 3, "test600": 115 }
+      "engine": "i4", "redline": 13000, "octane": 91, "tankGal": 4.5, "mpgCity": 35, "mpgHwy": 40, "test060": 3, "test600": 115 }
   ]
 }

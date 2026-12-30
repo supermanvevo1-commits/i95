@@ -2,7 +2,7 @@
   "note": "The people you can drive as (7b.3). hands, reflexes, nerve, luck and police run 0-1 (1 is best). hands: how steady the wheel is held; reflexes: how quickly the foot gets to the brake; nerve: how fast they settle after a scare; luck: how often trouble happens on the road around them; police: how a stop would go (used from M8). need: what builds while they drive (tired, phone, mirror, thrill, temper, smoke, or none), needEvery is the seconds it takes to start asking. wallet is what they leave with, lateMin how many minutes late they leave, startFuel the share of a tank they left it with. standing: clean, points, suspended or warrant. People are invented.",
   "characters": [
     {
-      "id": "ray", "name": "RAY DELGADO", "short": "Ray", "age": 52, "job": "Long-haul trucker, off the clock", "from": "Ocala, FL",
+      "id": "ray", "size": 0.95, "name": "RAY DELGADO", "short": "Ray", "age": 52, "job": "Long-haul trucker, off the clock", "from": "Ocala, FL",
       "tag": "2.9 million miles. Zero patience for yours.",
       "reason": "He's missed four of his daughter's birthdays. He isn't missing this one.",
       "standing": "clean", "record": ["Clean license, 31 years", "One logbook fine, 2009"],
@@ -16,7 +16,7 @@
       "snap": ["...Huh? I'm up. I'm up.", "I was just resting my eyes."]
     },
     {
-      "id": "tee", "name": "TASHA MONROE", "short": "Tee", "age": 23, "job": "Nursing student, night shift", "from": "Miami Gardens, FL",
+      "id": "tee", "size": 0.35, "name": "TASHA MONROE", "short": "Tee", "age": 23, "job": "Nursing student, night shift", "from": "Miami Gardens, FL",
       "tag": "She sees everything. Except the road.",
       "reason": "Her sister is in labor in Fort Lauderdale and the whole family is in the group chat.",
       "standing": "points", "phoneTickets": 2, "record": ["Two tickets for texting, 3 points", "Backed into a mailbox, 2024"],
@@ -31,7 +31,7 @@
       "texts": ["MOM|WHERE ARE YOU", "KEISHA|7 centimeters!!! hurry UP", "MOM|are you driving. do NOT text me if you are driving", "UNCLE DRE|who is bringing the ice", "KEISHA|she says if you miss this shes naming it after me"]
     },
     {
-      "id": "nico", "name": "NICO VARGA", "short": "Nico", "age": 29, "job": "Owns a window tint shop", "from": "Hialeah, FL",
+      "id": "nico", "size": 0.6, "name": "NICO VARGA", "short": "Nico", "age": 29, "job": "Owns a window tint shop", "from": "Hialeah, FL",
       "tag": "The best driver you'll ever regret riding with.",
       "reason": "He says it's dinner. It's never just dinner.",
       "standing": "suspended", "record": ["Reckless driving, twice", "Racing on a highway, 2025", "License suspended until June"],
@@ -45,7 +45,7 @@
       "snap": ["Nope. Can't do it. Hold on.", "Somebody had to."]
     },
     {
-      "id": "walt", "name": "WALT PRUITT", "short": "Walt", "age": 71, "job": "Retired mail carrier", "from": "Homestead, FL",
+      "id": "walt", "size": 0.4, "name": "WALT PRUITT", "short": "Walt", "age": 71, "job": "Retired mail carrier", "from": "Homestead, FL",
       "tag": "54 years. Not one ticket. Not one hurry.",
       "reason": "He told her he'd be there at dinnertime, so he will be.",
       "standing": "clean", "record": ["No tickets. None. Ever."],
@@ -57,7 +57,7 @@
       "ask": [], "fed": [], "snap": []
     },
     {
-      "id": "carla", "name": "CARLA WHITFIELD", "short": "Carla", "age": 44, "job": "Divorce attorney", "from": "Coral Gables, FL",
+      "id": "carla", "size": 0.4, "name": "CARLA WHITFIELD", "short": "Carla", "age": 44, "job": "Divorce attorney", "from": "Coral Gables, FL",
       "tag": "She bills by the hour. You are wasting it.",
       "reason": "She has never been late to anything and she isn't starting with you people.",
       "standing": "points", "record": ["Five speeding tickets, all dismissed", "Asked to leave a parking garage, 2023"],
@@ -71,7 +71,7 @@
       "snap": ["MOVE!", "Are you KIDDING me?"]
     },
     {
-      "id": "eddie", "name": "EDDIE BASCOMBE", "short": "Eddie", "age": 36, "job": "Line cook, home three weeks", "from": "Opa-locka, FL",
+      "id": "eddie", "size": 0.6, "name": "EDDIE BASCOMBE", "short": "Eddie", "age": 36, "job": "Line cook, home three weeks", "from": "Opa-locka, FL",
       "tag": "Doing everything right. It has never helped.",
       "reason": "First dinner invitation in fourteen months. He bought a pie.",
       "standing": "warrant", "record": ["14 months, burglary, served", "Open warrant in Broward (nobody told him)"],
@@ -85,7 +85,7 @@
       "snap": []
     },
     {
-      "id": "roxy", "name": "ROXANNE VALE", "short": "Roxy", "age": 29, "job": "Headliner at a Miami club", "from": "North Miami, FL",
+      "id": "roxy", "size": 0.5, "name": "ROXANNE VALE", "short": "Roxy", "age": 29, "job": "Headliner at a Miami club", "from": "North Miami, FL",
       "tag": "Everybody underestimates her once.",
       "reason": "She owns two condos and is about to own the club. The papers get signed tonight.",
       "standing": "points", "record": ["Three speeding stops, one ticket", "Threw a drink at a promoter, 2024 (dropped)"],

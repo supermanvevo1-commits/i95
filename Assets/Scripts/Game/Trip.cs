@@ -49,15 +49,35 @@ namespace SurviveI95.Game
         /// <summary>Driving for a company: it pays for the fuel, and you don't see the bill.</summary>
         [NonSerialized] public bool CompanyFuel;
         public void Earn(float dollars) => Extra += dollars;
+        /// <summary>What's in the trunk, by its id in goods.json: an errand's shopping, or something for a breakdown.</summary>
+        public readonly List<string> Trunk = new List<string>();
+        /// <summary>What somebody asked you to pick up on the way, or null.</summary>
+        public Errand Task { get; private set; } float askAt;
+        /// <summary>Still needed for the errand.</summary>
+        public bool Wants(string id) { if (Task == null || !Task.Told || Task.Outcome != 0) return false; int need = 0, have = 0; foreach (var i in Task.items) if (i == id) need++; foreach (var i in Trunk) if (i == id) have++; return have < need; }
+        void Ask(string who, string line) { if (car.Phone != null && !car.IsBike) car.Phone.Alert(who, line); else car.Flash(who + ": " + line, 7f); }
+        /// <summary>Tests: ask now, or give this one.</summary>
+        public string TestTask(string id) { if (id != "") { for (int i = 0; i < 400 && (Task == null || Task.id != id); i++) Task = Errand.For(who != null ? who.id : "", new System.Random(i)); } if (Task == null) return "no errand"; askAt = elapsed; Task.Told = false; return Task.id + " from " + Task.who + ": " + Task.List; }
+        /// <summary>At the door with the shopping, or without it.</summary>
+        void HandOver()
+        {
+            if (Task == null || !Task.Told || Task.Outcome != 0) return; bool all = Task.Have(Trunk) == Task.items.Length; Task.Outcome = all ? 1 : -1; if (!all) return; foreach (var i in Task.items) Trunk.Remove(i); if (Task.tip > 0f) Earn(Mathf.Ceil(Task.Worth) + Task.tip);
+        }
+
         /// <summary>The yard tops the truck up between loads.</summary>
         public void Refuel(float share) => Gallons = Mathf.Max(Gallons, TankGal * share);
         /// <summary>Puts gas in at the pump. False when the tank is full or the money's gone.</summary>
-        public bool Fill(float gallons, float price)
+        public bool Fill(float gallons, float price, Fuel kind = Fuel.Regular)
         {
             float g = Mathf.Min(gallons, TankGal - Gallons); if (!CompanyFuel) g = Mathf.Min(g, Mathf.Max(0f, Money) / price);
             if (g < .0005f) return false;
-            Gallons += g; Filled += g; if (!CompanyFuel) FuelPaid += g * price; if (Gallons > .05f) car.OutOfGas = false; return true;
+            if (car.Trouble != null && car.Trouble.Care != null) car.Trouble.Care.Pour(kind, g, Gallons); Gallons += g; Filled += g; if (!CompanyFuel) FuelPaid += g * price; if (Gallons > .05f) car.OutOfGas = false; return true;
         }
+        /// <summary>Gas somebody gave you, or that is on another bill; and the tank emptied but for this much that is good.</summary>
+        public void Gift(float gallons) { Gallons = Mathf.Min(TankGal, Gallons + gallons); Filled += gallons; if (Gallons > .05f) car.OutOfGas = false; }
+        public void Drained(float leaves) { float was = Gallons; Gallons = leaves; Filled -= Mathf.Max(0f, was - leaves); car.OutOfGas = false; }
+        /// <summary>The clock moves on this many minutes: a tow truck, a garage.</summary>
+        public void Wait(float minutes) => elapsed += minutes * 60f;
         /// <summary>95 Express tolls billed to the plate this trip (6.4).</summary>
         public float Tolls { get; private set; }
         public void PayToll(float amount) => Tolls += amount;
@@ -138,6 +158,7 @@ namespace SurviveI95.Game
             var hm = Plan.leave.Split(':'); leaveMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + (who != null ? who.lateMin : 0f);
             countyDone = exitSoonDone = lowFuelDone = lateDone = false; pace = 1f; etaMinutes = Plan.dueMinutes * .8f;
             Gallons = TankGal * (who != null ? who.startFuel : Plan.startFuel); GallonsUsed = 0f; Tolls = Extra = FuelPaid = Filled = 0f; CompanyFuel = false; car.OutOfGas = false;
+            Trunk.Clear(); Task = Errand.For(who != null ? who.id : "", new System.Random(UnityEngine.Random.Range(1, 1000000))); askAt = UnityEngine.Random.Range(70f, 130f); // once you're settled on the road
             said.Clear(); lastSaid = -99f; Line = null; lastImpacts = car.Sim.ImpactCount; lastS = car.Sim.S;
             dest = FindExit(Plan.exit, 0f);
             Aim(); if (car.Phone != null) car.Phone.Begin(); // everyone in it starts over too (M7e)
@@ -189,7 +210,7 @@ namespace SurviveI95.Game
             if (car.Hud != null) etaMinutes = elapsed / 60f + car.Hud.MetersLeft() / 1609.34f / (62f * Mathf.Max(.35f, pace)) * 60f;
 
             // The partner's lines, when something happens.
-            if (elapsed > 6f) Say("start");
+            if (elapsed > 6f) Say("start"); if (Task != null && !Task.Told && elapsed > askAt && !(car.Haul != null && car.Haul.On)) { Task.Told = true; Ask(Task.who, Task.ask); }
             float limit = car.LimitMph, over = limit > 0f ? mph - limit : 0f;
             overFor = over >= 6f ? overFor + dt : 0f;
             if (over >= 25f && overFor > 3f) Say("wayover", 45f);
@@ -220,7 +241,7 @@ namespace SurviveI95.Game
             // Arrived: well along the destination's ramp.
             if (dest != null && s.Current != null && s.CurrentJunction == dest && !s.InLot && s.S > 300f)
             {
-                Arrived = true; ArriveMinutes = elapsed / 60f;
+                Arrived = true; ArriveMinutes = elapsed / 60f; HandOver();
                 float late = MinutesLate;
                 Say(late < -2f ? "early" : late <= 2f ? "ontime" : "lateArrive", 0f, true);
                 LineUntil = float.MaxValue;
@@ -241,6 +262,7 @@ namespace SurviveI95.Game
             float power = throttle > .02f ? c.mass * Mathf.Max(0f, Mathf.Max(car.Sim.LongAccel, 0f) + drag) * v : 0f;
             float gph = (v < 4f || throttle > .02f ? idle : 0f) + k * power;
             if (car.Climate != null && car.Climate.Has) gph += car.Climate.Air.Gph;
+            if (car.Trouble != null && car.Trouble.Care != null) gph *= car.Trouble.EngineDead ? 0f : car.Trouble.Care.Thirst;
             float used = Mathf.Min(Gallons, gph * dt / 3600f);
             Gallons -= used; GallonsUsed += used;
             if (Gallons <= 0f && !car.OutOfGas) { car.OutOfGas = true; car.Flash("Out of gas", 4f); }

@@ -11,8 +11,8 @@ namespace SurviveI95.Game
     /// The car radio (M7d): plays whatever the stations (RadioSim) have on the air through this car's own speakers, and takes the
     /// player's keys. N is the next station, Shift + N the one before, holding N opens the list (move the mouse, let go), comma and
     /// period turn the volume, slash turns it off. On a gamepad, hold the left bumper and use the d-pad.
-    /// Songs come from Resources/Radio (kept out of the public repository); one with no recording yet is played by RadioTunes, and a line with
-    /// no voice yet is mumbled. The dashboard's picture is in CarRadio.Face.cs, the player's own songs in CarRadio.Mine.cs.
+    /// Songs come from Resources/Radio (kept out of the public repository); one whose recording is missing is skipped, never made up, and a line with
+    /// no voice yet is mumbled (RadioTunes). The dashboard's picture is in CarRadio.Face.cs, the player's own songs in CarRadio.Mine.cs.
     /// </summary>
     public partial class CarRadio : MonoBehaviour
     {
@@ -52,8 +52,8 @@ namespace SurviveI95.Game
         /// <summary>Every station on the dial. The creator's own (Tools/make_my_stations.py; their songs are kept out of the repository) come first, when they are here and "Safe for streaming" is off.</summary>
         public static RadioFile LoadStations()
         {
-            var asset = Resources.Load<TextAsset>("Data/radio"); if (asset == null) return null; var all = JsonUtility.FromJson<RadioFile>(asset.text); var own = StreamSafe ? null : Resources.Load<TextAsset>("Radio/my_stations"); if (own == null) return all;
-            var more = JsonUtility.FromJson<RadioFile>(own.text); var list = new List<RadioStationDef>(more.stations); list.AddRange(all.stations); all.stations = list.ToArray(); if (more.drivers != null && more.drivers.Length > 0) { var who = new List<RadioDriver>(more.drivers); if (all.drivers != null) who.AddRange(all.drivers); all.drivers = who.ToArray(); /* the first line about a driver counts */ } return all;
+            var asset = Resources.Load<TextAsset>("Data/radio"); if (asset == null) return null; var own = StreamSafe ? null : Resources.Load<TextAsset>("Radio/my_stations");
+            return JsonUtility.FromJson<RadioFile>(asset.text).With(own != null ? JsonUtility.FromJson<RadioFile>(own.text) : null);
         }
         bool loadedSafe;
 
@@ -66,9 +66,13 @@ namespace SurviveI95.Game
             Sim = new RadioSim(file, seed) { VoiceLength = id => voiceSeconds.TryGetValue(id, out float s) ? s : 0f }; Road.Crashes.Clear(); Road.Fires.Clear(); fireIds.Clear(); crossedAt = duskAt = -9999f; wasS = float.NaN; wasNight = 1f; lastHitAt = -99f; Seat();
         }
 
+        // A Cannonball run keeps its own station, whoever drives: it starts on the creator's electro-punk (2026-12-30), and remembers a change.
+        const string RunRadio = "cannonball", RunStation = "feral";
+        string WhoseRadio() => car.Cannon != null && car.Cannon.On ? RunRadio : car.Life != null && car.Life.Who != null ? car.Life.Who.id : "";
+
         void Seat()
         {
-            driverId = car.Life != null && car.Life.Who != null ? car.Life.Who.id : ""; string want = PlayerPrefs.GetString("radioStation." + driverId, Sim.StationOf(driverId)); int at = want == "mine" && HasMine ? Sim.Stations.Count : Sim.IndexOf(want); Station = at < 0 ? 0 : at; Quiet();
+            driverId = WhoseRadio(); string want = PlayerPrefs.GetString("radioStation." + driverId, driverId == RunRadio ? RunStation : Sim.StationOf(driverId)); int at = want == "mine" && HasMine ? Sim.Stations.Count : Sim.IndexOf(want); Station = at < 0 ? 0 : at; Quiet();
         }
 
         // ---------------------------------------------------------------- what the player does
@@ -119,13 +123,13 @@ namespace SurviveI95.Game
         }
 
         /// <summary>One click of the volume knob: a thirtieth.</summary>
-        public void Louder(int step) { if (!On) { if (step > 0) Power(true); return; } SetVolume(Mathf.Round(Volume * 30f + step) / 30f); Reach(true, .7f); }
+        public void Louder(int step) { if (!On) { if (step > 0) Power(true); return; } SetVolume(Mathf.Round(Volume * 30f + step) / 30f); Reach(true, .95f); }
         public void SetVolume(float v) { Volume = Mathf.Clamp01(v); PlayerPrefs.SetFloat("radioVolume", Volume); Changed(); }
-        public void Power(bool on) { if (On == on) return; On = on; PlayerPrefs.SetInt("radioOn", on ? 1 : 0); Reach(true, .7f); Changed(); }
+        public void Power(bool on) { if (On == on) return; On = on; PlayerPrefs.SetInt("radioOn", on ? 1 : 0); Reach(true, .95f); Changed(); }
         void Changed() { ChangedAt = Time.unscaledTime; car.Dash?.Dirty(); }
 
         // The right hand goes to the knob, if the phone hasn't got it: the station changes either way.
-        void Reach(bool volume, float seconds) { if (car.HandBy != "radio" || HandOnVolume != volume) turnAt = Time.time + .28f; HandOnVolume = volume; if (car.TakeHand("radio")) handUntil = Time.time + seconds; }
+        void Reach(bool volume, float seconds) { if (car.HandBy != "radio" || HandOnVolume != volume) turnAt = Time.time + .34f; HandOnVolume = volume; if (car.TakeHand("radio")) handUntil = Time.time + seconds; }
 
         // ---- quieter while someone is talking
         readonly HashSet<string> ducks = new HashSet<string>();
@@ -179,7 +183,7 @@ namespace SurviveI95.Game
 
         // ---------------------------------------------------------------- the sound
         const int Rate = 32000; AudioSource[] decks; AudioSource voice, air; AudioLowPassFilter low; AudioHighPassFilter high; int deck; string deckSong = "", voiceLine = ""; float hiss, cut, wake, gain; int shownImpacts;
-        class Sound { public AudioClip Clip; public bool Made; public Task<float[]> Making; public ResourceRequest Loading; public float Used; }
+        class Sound { public AudioClip Clip; public bool Made, Missing; public Task<float[]> Making; public ResourceRequest Loading; public float Used; }
         readonly Dictionary<string, Sound> sounds = new Dictionary<string, Sound>();
 
         void BuildSpeakers()
@@ -195,9 +199,9 @@ namespace SurviveI95.Game
         Sound Get(string id, string path, Func<float[]> make, string spare = null)
         {
             if (sounds.TryGetValue(id, out var s)) { s.Used = Time.unscaledTime; return s; }
-            s = new Sound { Used = Time.unscaledTime, Loading = Resources.LoadAsync<AudioClip>(path) }; sounds[id] = s; s.Loading.completed += _ => { s.Clip = s.Loading.asset as AudioClip; if (s.Clip != null) return; if (spare == null) { s.Making = Task.Run(make); return; } var second = Resources.LoadAsync<AudioClip>(spare); second.completed += __ => { s.Clip = second.asset as AudioClip; if (s.Clip == null) s.Making = Task.Run(make); }; }; Forget(); return s;
+            s = new Sound { Used = Time.unscaledTime, Loading = Resources.LoadAsync<AudioClip>(path) }; sounds[id] = s; s.Loading.completed += _ => { s.Clip = s.Loading.asset as AudioClip; if (s.Clip != null) return; if (make == null) { s.Missing = true; return; } if (spare == null) { s.Making = Task.Run(make); return; } var second = Resources.LoadAsync<AudioClip>(spare); second.completed += __ => { s.Clip = second.asset as AudioClip; if (s.Clip == null) s.Making = Task.Run(make); }; }; Forget(); return s;
         }
-        Sound SongSound(RadioSong song) => Get(song.id, "Radio/" + song.id, () => RadioTunes.Song(song, Rate));
+        Sound SongSound(RadioSong song) => Get(song.id, "Radio/" + song.id, null);
         Sound LineSound(RadioLine l) { string id = RadioSim.VoiceId(l.Who, l.Text); return Get(id, "Radio/Voices/" + id, () => RadioTunes.Mumble(l.Who, l.Text, l.Length - .2f, Rate), "Radio/Voices/temp_" + id); } // a temporary computer voice, while building only (RadioCheck keeps them out of the finished game)
 
         /// <summary>The clip, once it has loaded or been made (a blink or two; never on the main thread).</summary>
@@ -221,7 +225,7 @@ namespace SurviveI95.Game
         void Update()
         {
             if (Sim == null) return; float dt = Time.deltaTime, real = Time.unscaledDeltaTime;
-            if (trip != null) { if (trip.Elapsed < tripWas - 1f) NewDrive(UnityEngine.Random.Range(1, 1000000)); tripWas = trip.Elapsed; } string who = car.Life != null && car.Life.Who != null ? car.Life.Who.id : ""; if (who != driverId) Seat();
+            if (trip != null) { if (trip.Elapsed < tripWas - 1f) NewDrive(UnityEngine.Random.Range(1, 1000000)); tripWas = trip.Elapsed; } if (WhoseRadio() != driverId) Seat();
             bool driving = !car.InMenu && Time.timeScale > 0f; if (!driving) { if (ListOpen) CloseList(false); heldSince = -1f; } else Keys();
             if (ListOpen && car.HandBy == "phone") { ListOpen = false; heldSince = -1f; Changed(); }
             if (!ListOpen && Time.time > handUntil) car.FreeHand("radio"); if (car.Dash != null && Time.time >= turnAt) car.Dash.Turn(On ? Volume : 0f, clicks);
@@ -234,7 +238,7 @@ namespace SurviveI95.Game
             // A hard hit knocks it out for a second.
             if (car.Sim.ImpactCount != shownImpacts) { shownImpacts = car.Sim.ImpactCount; if (car.Sim.LastImpact > 8f) { cut = 1f; hiss = Mathf.Max(hiss, .9f); } } cut = Mathf.MoveTowards(cut, 0f, dt / 1.1f); bool gone = cut > .05f && Mathf.PerlinNoise(Time.time * 19f, 2f) < .3f + .5f * cut;
             float want = On ? Volume * (Ducked ? .22f : 1f) * wake * (car.Cockpit ? 1f : .8f) * (gone ? 0f : 1f) : 0f; gain = Mathf.MoveTowards(gain, want, real / (gone ? .02f : Ducked ? .25f : .4f)); hiss = Mathf.MoveTowards(hiss, 0f, real);
-            var (from, to) = Speakers(car.VehicleId); if (!car.Cockpit) to *= .8f; high.cutoffFrequency = Opening || !OnMine && Sim.Stations[Station].Def.nonstop ? Mathf.Min(from, 40f) : from; /* the opening song and the creator's stations keep their bass in any car */ low.cutoffFrequency = Mathf.Lerp(low.cutoffFrequency, to, 1f - Mathf.Exp(-real * 6f));
+            var (from, to) = Speakers(car.VehicleId); if (!car.Cockpit) to *= .8f; high.cutoffFrequency = Opening || !OnMine && Sim.Stations[Station].Now.Song != null ? Mathf.Min(from, 40f) : from; /* the opening song and the creator's records keep their bass in any car, on any station */ low.cutoffFrequency = Mathf.Lerp(low.cutoffFrequency, to, 1f - Mathf.Exp(-real * 6f));
             Play(real); Air();
         }
         float tripWas, menuAskAt;
@@ -250,7 +254,8 @@ namespace SurviveI95.Game
                 var s = Sim.Stations[Station]; line = s.Line;
                 if (s.Now.Song != null)
                 {
-                    var song = s.Now.Song; var clip = Ready(song.id, SongSound(song)); songGain = Db(song.gainDb) * (song.placeholder ? 1f : 1.4f) /* a real record has to stand over the road */ * (s.Over != null ? .16f : 1f) * (hiss > .06f && cut <= 0f ? .15f : 1f);
+                    var song = s.Now.Song; var sound = SongSound(song); var clip = Ready(song.id, sound); if (sound.Missing) s.Skip(s.Now.Length); // no recording: on to the next thing
+                    songGain = Db(song.gainDb) * (song.placeholder ? 1f : 1.4f) /* a real record has to stand over the road */ * (s.Over != null ? .16f : 1f) * (hiss > .06f && cut <= 0f ? .15f : 1f);
                     if (s.Now.Length - s.At < 9f && s.NextSong != null) SongSound(s.NextSong); // the next one is ready when this one ends
                     if (clip != null)
                     {

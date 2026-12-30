@@ -39,8 +39,8 @@ namespace SurviveI95.Game
                 person.Follow(fall); return;
             }
             falling = null;
-            bool riding = !car.Sim.Down && car.ThrownRider == null && !car.InMenu; if (person.gameObject.activeSelf != riding) person.gameObject.SetActive(riding);
-            foreach (var r in on.GetComponentsInChildren<Renderer>(true)) if (r.enabled == riding) r.enabled = !riding; if (!riding || Time.deltaTime <= 0f) return;
+            bool riding = !car.Sim.Down && car.ThrownRider == null && !car.InMenu, off = car.OnFoot && !car.Sim.Down && car.ThrownRider == null; if (off) riding = false; /* you got off: nobody on it */ if (person.gameObject.activeSelf != riding) person.gameObject.SetActive(riding);
+            foreach (var r in on.GetComponentsInChildren<Renderer>(true)) { bool seen = !riding && !off; if (r.enabled != seen) r.enabled = seen; } if (!riding || Time.deltaTime <= 0f) return;
             float dt = Time.deltaTime, t = Time.time, mph = Mathf.Abs(car.Sim.Speed) * DriveSim.MetersPerSecondToMph; var input = car.LastInput; float Ease(float rate) => 1f - Mathf.Exp(-dt * rate);
             person.HideHead(car.Cockpit && !car.LookingBack); lean = car.LeanShown; bool still = car.FootDown;
             throttle = Mathf.Lerp(throttle, input.Throttle, Ease(9f)); brake = Mathf.Lerp(brake, input.Brake > .03f ? 1f : 0f, Ease(14f)); clutch = Mathf.Lerp(clutch, still ? 1f : 0f, Ease(8f)); foot = Mathf.MoveTowards(foot, still ? 1f : 0f, dt / .32f);

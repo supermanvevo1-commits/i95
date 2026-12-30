@@ -11,7 +11,7 @@ namespace SurviveI95.Sim
         public bool Complete => song && recording && clips && streams && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(signed);
     }
 
-    /// <summary>A song. A placeholder has no recording yet: the game makes one up (RadioTunes) from its style, speed and name.</summary>
+    /// <summary>A song. A placeholder has no recording yet, so it is never played: the game makes no music up (the creator, 2026-12-30).</summary>
     [Serializable] public class RadioSong { public string id, title, artist, style; public float bpm, seconds, gainDb; public bool placeholder; public RadioLicense license; }
 
     /// <summary>Something said on air: lines as WHO|what they say. When is empty, or evening, rush or broward for a moment on the road.</summary>
@@ -25,12 +25,28 @@ namespace SurviveI95.Sim
         public bool talkShow;
         /// <summary>One song after another: no host, no ads, and no news over the music (the creator's own stations).</summary>
         public bool nonstop;
+        /// <summary>The creator's station this one's host plays records from (RadioFile.With): they have none of their own.</summary>
+        public string songsFrom;
         public RadioSong[] songs; public RadioTalk[] idents, links, ads, bulletins;
         public string Label => band == "AM" ? dial + " AM" : dial;
     }
     [Serializable] public class RadioDriver { public string driver, station; }
     /// <summary>Resources/Data/radio.json, written by Tools/make_radio.py.</summary>
-    [Serializable] public class RadioFile { public int songsPerBreak = 3; public float trafficMinutes = 10f; public RadioDriver[] drivers; public RadioStationDef[] stations; }
+    [Serializable] public class RadioFile { public int songsPerBreak = 3; public float trafficMinutes = 10f; public RadioDriver[] drivers; public RadioStationDef[] stations;
+
+        /// <summary>The whole dial: the creator's own stations first, then the ones with hosts, who play the creator's songs too. Without
+        /// those songs (own is null: they aren't here, or "Safe for streaming" is on) only the talk station is left, since a music host with nothing to play has two minutes to say.</summary>
+        public RadioFile With(RadioFile own)
+        {
+            var dial = new List<RadioStationDef>(); if (own != null) dial.AddRange(own.stations);
+            foreach (var s in stations)
+            {
+                var from = own == null || string.IsNullOrEmpty(s.songsFrom) ? null : Array.Find(own.stations, o => o.id == s.songsFrom); s.songs = Array.FindAll(from != null ? from.songs : s.songs ?? new RadioSong[0], x => !x.placeholder);
+                if (s.songs.Length > 0 || s.talkShow) dial.Add(s);
+            }
+            stations = dial.ToArray(); if (own != null && own.drivers != null) { var who = new List<RadioDriver>(own.drivers); if (drivers != null) who.AddRange(drivers); drivers = who.ToArray(); /* the first line about a driver counts */ } return this;
+        }
+    }
 
     public enum RadioKind { Song, Talk, Ad, Ident, Traffic, News }
 
@@ -62,7 +78,7 @@ namespace SurviveI95.Sim
         /// <summary>A bulletin read over the song: big news doesn't wait for the song to end.</summary>
         public RadioItem Over { get; internal set; }
         public float OverAt { get; internal set; }
-        internal readonly Queue<RadioItem> Queue = new Queue<RadioItem>(); internal readonly List<RadioSong> Order = new List<RadioSong>(); internal readonly HashSet<string> Used = new HashSet<string>();
+        internal readonly Queue<RadioItem> Queue = new Queue<RadioItem>(); internal readonly List<RadioSong> Order = new List<RadioSong>(); internal readonly HashSet<string> Used = new HashSet<string>(); internal readonly List<string> Said = new List<string>();
         internal int SongAt, SinceBreak; internal float TrafficAt; internal Random Dice; internal int TalkTurn;
         /// <summary>For tests: how many things have gone out.</summary>
         public int Aired;
@@ -80,7 +96,7 @@ namespace SurviveI95.Sim
     /// <summary>
     /// The stations (M7d.1): what plays on each and what comes next. Music stations play three songs, then half a minute of the host and
     /// one ad; the news station talks, with traffic every ten minutes. Songs go round in an order drawn for each drive, so none comes
-    /// back until all the others have played. A line is said once a drive; when a host has said everything, there's just more music.
+    /// back until all the others have played. A line is said once a drive; when a host has said everything, there's just more music, and a station with no music starts again with what it said longest ago.
     /// Plain C# with its own dice, so it can be tested without graphics and shared between two players (M13).
     /// </summary>
     public class RadioSim
@@ -108,7 +124,7 @@ namespace SurviveI95.Sim
                 // The first traffic is within a few minutes: a driver who has just set off should hear what's ahead.
                 s.TrafficAt = s.Def.talkShow ? 45f + (float)s.Dice.NextDouble() * 60f : 150f + (float)s.Dice.NextDouble() * 200f;
                 // They were on the air before you got in: start somewhere in the middle of a song.
-                s.Now = s.Def.songs.Length > 0 ? SongItem(s) : Next(s, null); s.At = s.Now.Length * (.1f + .5f * (float)s.Dice.NextDouble());
+                s.Now = s.Order.Count > 0 && !s.Def.talkShow ? SongItem(s) : Next(s, null); s.At = s.Now.Length * (.1f + .5f * (float)s.Dice.NextDouble());
                 Stations.Add(s);
             }
         }
@@ -145,8 +161,17 @@ namespace SurviveI95.Sim
             // Planned a minute ago, and heard on another station since: skip it.
             while (s.Queue.Count > 0) { var item = s.Queue.Dequeue(); if (item.Song != null || !heard.Contains(item.Lines[0].Id)) return item; }
             if (s.Def.nonstop) return SongItem(s); if (s.Def.talkShow) PlanTalk(s, road); else PlanMusic(s, road);
-            return s.Queue.Count > 0 ? s.Queue.Dequeue() : SongItem(s);
+            return s.Queue.Count > 0 ? s.Queue.Dequeue() : s.Order.Count > 0 ? SongItem(s) : Again(s, road);
         }
+
+        /// <summary>Everything has been said and there is no music: the older half may be said again, the oldest first forgotten.</summary>
+        RadioItem Again(RadioStation s, RadioFacts road)
+        {
+            int half = (s.Said.Count + 1) / 2; for (int i = 0; i < half; i++) { s.Used.Remove(s.Said[i]); heard.Remove(s.Said[i] + ".0"); } s.Said.RemoveRange(0, half);
+            return Pick(s, s.Def.links, road) ?? Pick(s, s.Def.bulletins, road) ?? Pick(s, s.Def.ads, road, RadioKind.Ad) ?? Pick(s, s.Def.idents, road, RadioKind.Ident) ?? Quiet(s);
+        }
+        /// <summary>Nothing at all to say: the station's name, so there is never silence.</summary>
+        RadioItem Quiet(RadioStation s) { var item = new RadioItem { Kind = RadioKind.Ident, Id = "name" }; Add(item, Reader(s), s.Def.name + ".", "name", false); return item; }
 
         RadioItem SongItem(RadioStation s)
         {
@@ -169,10 +194,10 @@ namespace SurviveI95.Sim
         void PlanTalk(RadioStation s, RadioFacts road)
         {
             if (Clock >= s.TrafficAt) { var t = Traffic(s, road, 3); if (t != null) { s.Queue.Enqueue(t); return; } }
-            // A caller or the two of them, a caller, the news, an ad, and a little music while Hal finds the traffic.
-            int turn = s.TalkTurn++ % 5; RadioItem item = null;
+            // A caller or the two of them, a caller, the news, an ad; and every other time round one whole song while Hal finds the traffic.
+            bool song = s.TalkTurn % 10 == 9; int turn = s.TalkTurn++ % 5; RadioItem item = null;
             if (turn == 0 || turn == 1 || turn == 3) item = Pick(s, s.Def.links, road); else if (turn == 2) item = Pick(s, s.Def.bulletins, road); else { item = Pick(s, s.Def.ads, road, RadioKind.Ad); var name = Pick(s, s.Def.idents, road, RadioKind.Ident); if (name != null) { if (item != null) s.Queue.Enqueue(item); item = name; } }
-            if (item != null) s.Queue.Enqueue(item); if (item == null || turn == 4) s.Queue.Enqueue(SongItem(s));
+            if (item != null) s.Queue.Enqueue(item); if (s.Order.Count > 0 && (song || item == null)) s.Queue.Enqueue(SongItem(s));
         }
 
         RadioItem Traffic(RadioStation s, RadioFacts road, int most)
@@ -196,7 +221,7 @@ namespace SurviveI95.Sim
                 if (s.Used.Contains(t.id) || heard.Contains(t.id + ".0")) continue; bool moment = !string.IsNullOrEmpty(t.when); if (moment && (road == null || !road.Is(t.when))) continue;
                 if (moment && !now) { now = true; fits.Clear(); } if (moment == now) fits.Add(t);
             }
-            if (fits.Count == 0) return null; var pick = fits[s.Dice.Next(fits.Count)]; s.Used.Add(pick.id); var item = new RadioItem { Kind = kind, Id = pick.id };
+            if (fits.Count == 0) return null; var pick = fits[s.Dice.Next(fits.Count)]; s.Used.Add(pick.id); s.Said.Add(pick.id); var item = new RadioItem { Kind = kind, Id = pick.id };
             for (int i = 0; i < pick.say.Length; i++) { int bar = pick.say[i].IndexOf('|'); Add(item, pick.say[i].Substring(0, bar), pick.say[i].Substring(bar + 1), pick.id + "." + i, false); }
             return item;
         }

@@ -31,6 +31,8 @@ namespace SurviveI95.Sim
         public float freeMph, pull;
         /// <summary>Fuel: tank size in US gallons and the EPA city and highway ratings.</summary>
         public float tankGal, mpgCity, mpgHwy;
+        /// <summary>The octane it asks for (0 = 87), and 1 if it is flex-fuel: takes E85.</summary>
+        public float octane, flex;
         /// <summary>The real figures the sheet is tuned to (7.1): 0-60 mph in seconds and 60-0 mph in feet; and (7.3) the 50-70 mph
         /// pass in seconds, floored from a steady 50 with the gearbox kicking down, as road testers time it (0 = not tuned to one).</summary>
         public float test060, test600, test5070;
@@ -570,6 +572,8 @@ namespace SurviveI95.Sim
             return (Car.rolling > 0f ? Car.rolling : RollingResistance) * G + .6f * Car.dragArea * speed * speed / Car.mass;
         }
 
+        /// <summary>How much of its power the engine has: the gas in it, the heat, the wear (CarCare). 1 in every bench.</summary>
+        [System.NonSerialized] public float Engine = 1f;
         void UpdateSpeed(DriveInput input, float grip, float dt)
         {
             float top = OffRoad ? Mathf.Min(TopSpeed, 22f) : TopSpeed;
@@ -617,9 +621,9 @@ namespace SurviveI95.Sim
                 // Grip and torque set the pull at low speed; above that the engine's power does (pull = power / speed), and the
                 // air and the tires take their share all the way.
                 float pullNow = Mathf.Min(Car.accel, Car.power / Mathf.Max(1f, Mathf.Abs(Speed)));
-                a = Traction(pullNow * (1f - 0.4f * Damage) * throttleNow, grip) - drag - EngineBraking * (1f - throttleNow);
+                a = Traction(pullNow * Engine * (1f - 0.4f * Damage) * throttleNow, grip) - drag - EngineBraking * (1f - throttleNow);
             }
-            else if (throttle && Speed < top) a = Traction(Car.accel * (1f - 0.4f * Damage) * throttleNow * (1f - Mathf.Pow(ratio, pull)), grip) - drag * (1f - throttleNow) - FlatDrag * throttleNow;
+            else if (throttle && Speed < top) a = Traction(Car.accel * Engine * (1f - 0.4f * Damage) * throttleNow * (1f - Mathf.Pow(ratio, pull)), grip) - drag * (1f - throttleNow) - FlatDrag * throttleNow;
             else if (Speed > top) a = -14f;
             if (input.Handbrake) a -= Mathf.Sign(Speed) * 5f;
 

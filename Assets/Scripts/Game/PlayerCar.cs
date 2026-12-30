@@ -435,6 +435,7 @@ namespace SurviveI95.Game
                 if (mirrorL != null) mirrors.AddMirror(mirrorL, rigBody, 384, 768, 4f, 30f);
                 if (mirrorR != null) mirrors.AddMirror(mirrorR, rigBody, 384, 768, -4f, 30f);
             }
+            rigDoor = CarDoor.Cut(this, tow.transform, "semi");
             mirrorParts = new[] { mirrorL, null, mirrorR }; mirrorHalfWidth = new[] { .14f, .12f, .14f };
             rigBrake = new GameObject("RigBrake"); rigBrake.transform.SetParent(rigTrailer, false);
             rigBrake.AddComponent<MeshFilter>().sharedMesh = brake;
@@ -560,7 +561,7 @@ namespace SurviveI95.Game
             int roads = Sim.RoadSwitches;
             BrakeLights = TestBrakeLights ?? (input.Brake > .02f && Sim.Speed > -.3f);
             if (Held || OnFoot) input = new DriveInput { Handbrake = true }; // choosing a load, or paying inside (10.5d)
-            if (OutOfGas) input.Throttle = 0f; // the engine has quit; the car coasts
+            if (OutOfGas || Trouble != null && (Trouble.EngineDead || Trouble.Busy)) input.Throttle = 0f; if (Trouble != null && Trouble.Busy) input = new DriveInput { Handbrake = true }; // the engine has quit; the car coasts
             LastInput = input;
             Sim.Step(Path, input, Time.fixedDeltaTime);
             if (Mathf.Abs(Sim.S - prevS) > 20f || roads != Sim.RoadSwitches) StorePrevious(); // respawned or changed road
@@ -647,7 +648,7 @@ namespace SurviveI95.Game
             lamps?.Update(Signal, Hazards, BrakeLights, HighBeams, LightsOn);
             UpdateHeadlightBeams();
             // The cabin light fills shadow in daylight; at night the cabin is dark but for the gauges.
-            if (cabinLight != null) cabinLight.intensity = dayNight != null ? Mathf.Lerp(.4f, .03f, dayNight.Night) : .4f;
+            if (cabinLight != null) { cabinLight.intensity = dayNight != null ? Mathf.Lerp(.42f, .03f, dayNight.Night) : .42f; cabinLight.transform.localPosition = cockpitEye + new Vector3(.30f, -.20f, .24f); } // by the driver in any car: nearer the dashboard it burns a white spot on the trim
             if (Sim.BrokenCount != shownBroken) { shownBroken = Sim.BrokenCount; KnockDownSign(); }
         }
 
@@ -677,7 +678,7 @@ namespace SurviveI95.Game
         static readonly string[] DetentName = { "P", "R", "N", "D" };
         /// <summary>Overrides where the lever is sent. Used by live tests to inspect each position.</summary>
         public char? LeverOverride;
-        float leverPause;
+        float leverPause; char leverWas;
 
         static float NodeDistance(int node)
         {
@@ -690,7 +691,8 @@ namespace SurviveI95.Game
         {
             char want = LeverOverride ?? Sim.Gear;
             float target = NodeDistance(DetentNode[Mathf.Max(0, Array.IndexOf(DetentName, want.ToString()))]);
-            leverPause -= Time.deltaTime;
+            if (want != leverWas) { leverWas = want; if (Mathf.Abs(target - shifterTravel) > .001f) leverPause = .30f; } // the hand gets there first
+            leverPause -= Time.deltaTime; LeverMoving = Mathf.Abs(target - shifterTravel) > .001f;
             if (leverPause <= 0f)
             {
                 float next = Mathf.MoveTowards(shifterTravel, target, 0.3f * Time.deltaTime);
@@ -712,6 +714,7 @@ namespace SurviveI95.Game
             if (shifter) shifter.localPosition = shifterHome + new Vector3(pos.x, 0, pos.y);
             int best = 0;
             for (int i = 1; i < DetentNode.Length; i++) if (Mathf.Abs(NodeDistance(DetentNode[i]) - shifterTravel) < Mathf.Abs(NodeDistance(DetentNode[best]) - shifterTravel)) best = i;
+            if (Lever != null) { Lever.Fit(); float g = 0f; for (int i = 0; i < 3; i++) g += Mathf.InverseLerp(NodeDistance(DetentNode[i]), NodeDistance(DetentNode[i + 1]), shifterTravel); Lever.Move(g, DetentName[best][0]); }
             return DetentName[best];
         }
 
@@ -722,7 +725,7 @@ namespace SurviveI95.Game
 
         void SetupDamageVisuals()
         {
-            if (model == null) return;
+            if (model == null) return; if (Application.isPlaying) sceneDoor = CarDoor.Cut(this, model, "sedan"); // before the dents take note of the panels
             foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (!r.name.Contains("_body_") && !r.name.Contains("frontlights")) continue;
@@ -1065,7 +1068,7 @@ namespace SurviveI95.Game
             {
                 // The head rides the body as it leans and dives; the eyes hold on to the horizon a little.
                 var body = Quaternion.Euler(pitch, 0, roll);
-                var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, 0)) + Vector3.up * (heave + Sim.CabinHeave * RoadBody));
+                var head = transform.TransformPoint(body * (cockpitEye + new Vector3(Mathf.Sin(lookYaw * Mathf.Deg2Rad) * 0.1f, 0, SeatForward) + ReachLean) + Vector3.up * (heave + Sim.CabinHeave * RoadBody));
                 var rot = transform.rotation * Quaternion.Slerp(Quaternion.identity, body, .6f) * Quaternion.Euler(1.5f - lookPitch + EyesDown * 30f + GazePitch, lookYaw + EyesDown * 11f + GazeYaw, 0);
                 if (Glance > 0f && mirrorParts != null && mirrorParts[glanceMirror] != null)
                 {

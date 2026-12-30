@@ -48,7 +48,7 @@ namespace SurviveI95.Game
         /// <summary>What the mouse wheel does while the driver looks at the radio, and the air conditioning; the second also for a moment after it changes.</summary>
         void Knobs(CarRadio radio, float s)
         {
-            var air = car.Climate; bool at = car.AtKnob && !radio.ListOpen, aired = air != null && air.Has && Time.unscaledTime - air.ChangedAt < 2.5f; if (Event.current.type == EventType.Repaint) knobShown = Mathf.MoveTowards(knobShown, at || aired && !radio.ListOpen ? 1f : 0f, Time.unscaledDeltaTime / .15f); if (knobShown <= .01f) return;
+            var air = car.Climate; bool at = (car.AtKnob || car.AtFan) && !radio.ListOpen, aired = air != null && air.Has && Time.unscaledTime - air.ChangedAt < 2.5f; if (Event.current.type == EventType.Repaint) knobShown = Mathf.MoveTowards(knobShown, at || aired && !radio.ListOpen ? 1f : 0f, Time.unscaledDeltaTime / .15f); if (knobShown <= .01f) return;
             float k = Mathf.SmoothStep(0f, 1f, knobShown), w = 420f * s, h = 92f * s; var r = new Rect(Screen.width * .5f - w * .5f, Screen.height * .68f, w, h); Panel(r, new Color(.04f, .05f, .06f, .84f * k), 12f * s);
             void Row(float y, string name, string value, float share, Color c, string how)
             {
@@ -56,7 +56,7 @@ namespace SurviveI95.Game
                 Text(new Rect(r.x + 254f * s, y, 74f * s, 32f * s), value, Left(label, 20, s), Lifted(c, k), false); Text(new Rect(r.x + 330f * s, y, 84f * s, 32f * s), how, Left(tiny, 16, s), new Color(.75f, .78f, .82f, k), false);
             }
             Row(r.y + 10f * s, "VOLUME", radio.On ? Mathf.RoundToInt(radio.Volume * 30f).ToString() : "OFF", radio.On ? radio.Volume : 0f, radio.Show(radio.Station).Color, car.AtKnob ? "SCROLL" : ",  and  .");
-            if (air != null) Row(r.y + 48f * s, "AC", (air.Air.Fan == 0 ? "OFF" : air.Air.Fan.ToString()) + "  " + Mathf.RoundToInt(air.Air.Temp) + "°", air.Air.Fan / (float)CabinAir.Most, new Color(.45f, .75f, 1f), "U  and  I");
+            if (air != null) Row(r.y + 48f * s, "AC", (air.Air.Fan == 0 ? "OFF" : air.Air.Fan.ToString()) + "  " + Mathf.RoundToInt(air.Air.Temp) + "°", air.Air.Fan / (float)CabinAir.Most, new Color(.45f, .75f, 1f), car.AtFan ? "SCROLL" : "U  and  I");
         }
 
         float wheelOpen; readonly System.Collections.Generic.List<float> wheelGrow = new System.Collections.Generic.List<float>();
