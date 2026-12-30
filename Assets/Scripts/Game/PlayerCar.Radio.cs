@@ -20,7 +20,21 @@ namespace SurviveI95.Game
         /// <summary>The mouse is choosing a station, so it doesn't turn the head.</summary>
         bool MouseTaken => Radio != null && Radio.ListOpen;
 
-        void AddDash() { Dash = gameObject.AddComponent<DashScreen>(); Dash.Init(this); Radio = gameObject.AddComponent<CarRadio>(); Radio.Init(this); }
+        void AddDash() { Dash = gameObject.AddComponent<DashScreen>(); Dash.Init(this); Radio = gameObject.AddComponent<CarRadio>(); Radio.Init(this); Climate = gameObject.AddComponent<CabinClimate>(); Climate.Init(this); }
+        /// <summary>The air conditioning.</summary>
+        public CabinClimate Climate { get; private set; }
+
+        /// <summary>From the driver's seat, looking down at the radio: the mouse wheel is on the volume knob instead of the cruise control.</summary>
+        public bool AtKnob
+        {
+            get
+            {
+                if (!Cockpit || InMenu || OnFoot || Glance > .3f || LookingBack || Dash == null || Radio == null || Sim.IsBike || chaseCamera == null) return false; var eye = chaseCamera.transform;
+                bool Near(Vector3 at, float within) => Vector3.Angle(eye.forward, Dash.InWorld(at) - eye.position) < within; return Near(Dash.VolumeKnob, 11f) || Near(Dash.ScreenAt, 9f);
+            }
+        }
+        /// <summary>A turn of the mouse wheel goes to the volume when the station wheel is open or the driver is looking at the knob. True if it did.</summary>
+        public bool ScrollKnob(int notches) { if (Radio == null || !Radio.ListOpen && !AtKnob) return false; Radio.Louder(notches); lookIdle = 0f; return true; }
 
         // ---- the eyes
         readonly Dictionary<string, (float amount, Vector3 at)> looks = new Dictionary<string, (float, Vector3)>();

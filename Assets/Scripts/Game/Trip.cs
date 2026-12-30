@@ -240,6 +240,7 @@ namespace SurviveI95.Game
             float throttle = car.LastInput.Throttle;
             float power = throttle > .02f ? c.mass * Mathf.Max(0f, Mathf.Max(car.Sim.LongAccel, 0f) + drag) * v : 0f;
             float gph = (v < 4f || throttle > .02f ? idle : 0f) + k * power;
+            if (car.Climate != null && car.Climate.Has) gph += car.Climate.Air.Gph;
             float used = Mathf.Min(Gallons, gph * dt / 3600f);
             Gallons -= used; GallonsUsed += used;
             if (Gallons <= 0f && !car.OutOfGas) { car.OutOfGas = true; car.Flash("Out of gas", 4f); }

@@ -8,7 +8,8 @@ How it works, how a real song or voice goes in, and what is still a stand-in. Th
 | Next station | N | LB + d-pad right (or the wheel's "Next station" button) |
 | Station before | Shift + N | LB + d-pad left |
 | Station wheel | hold N, move the mouse toward a station, let go | |
-| Volume | , and . | LB + d-pad down and up |
+| Volume | , and . ; or look at the radio, or hold N, and turn the mouse wheel; or the pause page | LB + d-pad down and up |
+| Air conditioning | I up, U down | |
 | On and off | / | |
 
 - Pause page: which words show on screen (off, traffic news, everything), and "My Music" on or hidden for streaming.

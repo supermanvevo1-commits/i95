@@ -129,6 +129,7 @@ namespace SurviveI95.EditorTools
                 case "playstyle": return PhoneCommands.Style(a); // [easy|medium|hard|n]
                 case "driverbench": return DriverBench.Run(a.Length > 2 ? a[2] : "sedan"); // [car]: what each playable person does to a drive (7b.3, no Play mode)
                 case "radiobench": return SurviveI95.Sim.RadioBench.Run(CarRadio.LoadStations(), a.Length > 2 ? (int)F(a, 2) : 100, 120f); // [drives]: two hours of every station each (M7d, no Play mode)
+                case "airbench": return SurviveI95.Sim.CabinAir.Bench(); // the cabin's heat and the air conditioning (no Play mode)
                 case "radiocheck": return RadioCheck.Report(); // which songs and voices may ship (M7d, no Play mode)
                 case "bikebench": return BikeBench.Run(a.Length > 2 ? a[2] : "all"); // [bike|all]: how each motorcycle rides (7.5, no Play mode)
                 case "biketrace": return BikeBench.Trace(a[2], F(a, 3)); // bike mph: a held key step by step
@@ -634,6 +635,8 @@ namespace SurviveI95.EditorTools
                     }
                     return rad.Status();
                 }
+                case "ac": if (a.Length > 3 && a[2] == "later") car.Climate.Later(F(a, 3)); else if (a.Length > 2) car.Climate.Set((int)F(a, 2)); return car.Climate.Status(); // [0-3 | later <s>]
+                case "scroll": return "knob " + car.ScrollKnob((int)F(a, 2)) + ", at it " + car.AtKnob + ", volume " + Mathf.RoundToInt(car.Radio.Volume * 30f); // the mouse wheel, as notches
                 case "lookback": car.TestLookBack = a[2] == "on"; return "look back " + a[2];
                 case "cannon": return CannonBench.Command(a, car); // start | end | status | feel <mph> (0 = the car's own) | dial on|off | record forget (M10)
                 case "haul": // truck jobs (10.5d): haul start | take n | door n | enter | above on|off | end | status

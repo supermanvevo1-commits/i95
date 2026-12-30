@@ -98,6 +98,8 @@ namespace SurviveI95.Sim
         public float Pull = 1f;
         /// <summary>Extra seconds for the foot to reach the brake: half a mind on a call.</summary>
         public float ExtraLag;
+        /// <summary>A hot car (CabinAir), 0 to 1: the hands slip a little and the foot is slower.</summary>
+        public float Hot;
         /// <summary>Talking to someone keeps a tired driver awake, and winds up an angry one.</summary>
         public bool OnCall;
         /// <summary>A message has come in: harder to leave it alone.</summary>
@@ -166,7 +168,7 @@ namespace SurviveI95.Sim
         {
             get
             {
-                float w = Mathf.Lerp(.11f, 0f, Who.hands) + .06f * Shock;
+                float w = Mathf.Lerp(.11f, 0f, Who.hands) + .06f * Shock + .035f * Hot;
                 if (Who.need == "smoke") w += .055f * Mathf.InverseLerp(1f, SnapAt, Level);
                 if (Who.need == "tired") w += .045f * Mathf.InverseLerp(.9f, SnapAt, Level);
                 if (EyesShut) w += .07f; else if (EyesDown) w += .05f; else if (Busy > 0f && ByKey) w += .025f; // one hand on the wheel
@@ -178,7 +180,7 @@ namespace SurviveI95.Sim
         public DriveInput Drive(DriveInput input, DriveSim car, float dt)
         {
             // The foot: it takes a moment to get all the way down, none to come off.
-            brake = input.Brake <= brake ? input.Brake : Mathf.Lerp(brake, input.Brake, 1f - Mathf.Exp(-dt / Mathf.Max(.005f, Who.FootDelay + ExtraLag)));
+            brake = input.Brake <= brake ? input.Brake : Mathf.Lerp(brake, input.Brake, 1f - Mathf.Exp(-dt / Mathf.Max(.005f, Who.FootDelay + ExtraLag + .05f * Hot)));
             input.Brake = brake;
             // The hands: a little lag, and the wheel wandering slowly (about once every three seconds; shaking is quicker).
             float lag = Mathf.Lerp(.09f, .008f, Who.hands);

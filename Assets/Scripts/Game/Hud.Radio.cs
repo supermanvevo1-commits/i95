@@ -1,3 +1,4 @@
+using SurviveI95.Sim;
 using UnityEngine;
 
 namespace SurviveI95.Game
@@ -16,7 +17,7 @@ namespace SurviveI95.Game
         void DrawRadio()
         {
             var radio = car.Radio; if (radio == null || radio.Sim == null || car.InMenu) return; float s = scale;
-            Wheel(radio, s);
+            Wheel(radio, s); Knobs(radio, s);
             // The card: whenever the station changes, and for the volume and the switch when there is no dashboard to read them on.
             bool show = !radio.ListOpen && (Time.unscaledTime - radio.TunedAt < 3.5f || !RadioOnDash && Time.unscaledTime - radio.ChangedAt < 3f); radioCard = Mathf.MoveTowards(radioCard, show ? 1f : 0f, Time.unscaledDeltaTime / .22f);
             if (radioCard > .01f)
@@ -43,6 +44,21 @@ namespace SurviveI95.Game
             }
         }
 
+        float knobShown;
+        /// <summary>What the mouse wheel does while the driver looks at the radio, and the air conditioning; the second also for a moment after it changes.</summary>
+        void Knobs(CarRadio radio, float s)
+        {
+            var air = car.Climate; bool at = car.AtKnob && !radio.ListOpen, aired = air != null && air.Has && Time.unscaledTime - air.ChangedAt < 2.5f; if (Event.current.type == EventType.Repaint) knobShown = Mathf.MoveTowards(knobShown, at || aired && !radio.ListOpen ? 1f : 0f, Time.unscaledDeltaTime / .15f); if (knobShown <= .01f) return;
+            float k = Mathf.SmoothStep(0f, 1f, knobShown), w = 420f * s, h = 92f * s; var r = new Rect(Screen.width * .5f - w * .5f, Screen.height * .68f, w, h); Panel(r, new Color(.04f, .05f, .06f, .84f * k), 12f * s);
+            void Row(float y, string name, string value, float share, Color c, string how)
+            {
+                Text(new Rect(r.x + 18f * s, y, 110f * s, 32f * s), name, Left(label, 20, s), new Color(1f, 1f, 1f, k), false); Fill(new Rect(r.x + 112f * s, y + 14f * s, 130f * s, 5f * s), new Color(1f, 1f, 1f, .18f * k)); Fill(new Rect(r.x + 112f * s, y + 14f * s, 130f * s * share, 5f * s), new Color(c.r, c.g, c.b, k));
+                Text(new Rect(r.x + 254f * s, y, 74f * s, 32f * s), value, Left(label, 20, s), Lifted(c, k), false); Text(new Rect(r.x + 330f * s, y, 84f * s, 32f * s), how, Left(tiny, 16, s), new Color(.75f, .78f, .82f, k), false);
+            }
+            Row(r.y + 10f * s, "VOLUME", radio.On ? Mathf.RoundToInt(radio.Volume * 30f).ToString() : "OFF", radio.On ? radio.Volume : 0f, radio.Show(radio.Station).Color, car.AtKnob ? "SCROLL" : ",  and  .");
+            if (air != null) Row(r.y + 48f * s, "AC", (air.Air.Fan == 0 ? "OFF" : air.Air.Fan.ToString()) + "  " + Mathf.RoundToInt(air.Air.Temp) + "°", air.Air.Fan / (float)CabinAir.Most, new Color(.45f, .75f, 1f), "U  and  I");
+        }
+
         float wheelOpen; readonly System.Collections.Generic.List<float> wheelGrow = new System.Collections.Generic.List<float>();
 
         /// <summary>The wheel of stations, while N is held: every station's picture in a ring, the one the mouse is on larger and lit, and in the middle what it is and what's playing on it right now.</summary>
@@ -61,6 +77,7 @@ namespace SurviveI95.Game
             float hole = 2f * (R - size * .6f - 44f * s); Panel(new Rect(mid.x - hole * .5f, mid.y - hole * .5f, hole, hole), new Color(.03f, .035f, .05f, .8f * k), hole * .5f); // words need a quiet ground
             var pick = radio.Show(at); float w = 2f * (R - size * .5f) - 90f * s; var box = new Rect(mid.x - w * .5f, mid.y - 100f * s, w, 200f * s);
             Middle(new Rect(box.x, box.y, w, 30f * s), pick.Dial + (pick.Band != "" ? " " + pick.Band : ""), 24, new Color(1f, 1f, 1f, .75f * k), s); Middle(new Rect(box.x, box.y + 30f * s, w, 54f * s), pick.Name, 44, Lifted(pick.Color, k), s); Middle(new Rect(box.x, box.y + 84f * s, w, 26f * s), pick.Genre, 19, new Color(.82f, .85f, .88f, k), s);
+            float vol = radio.Volume; var bar = new Rect(mid.x - 80f * s, box.y + 206f * s, 160f * s, 4f * s); Fill(bar, new Color(1f, 1f, 1f, .2f * k)); Fill(new Rect(bar.x, bar.y, bar.width * vol, bar.height), new Color(1f, 1f, 1f, .9f * k)); Middle(new Rect(box.x, bar.y + 6f * s, w, 22f * s), "SCROLL  ·  VOLUME " + Mathf.RoundToInt(vol * 30f), 15, new Color(.8f, .83f, .87f, k), s);
             Middle(new Rect(box.x, box.y + 128f * s, w, 32f * s), pick.Title, 25, new Color(1f, 1f, 1f, k), s); Middle(new Rect(box.x, box.y + 160f * s, w, 26f * s), pick.Under, 19, new Color(.82f, .85f, .88f, k), s);
         }
 

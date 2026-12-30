@@ -143,14 +143,14 @@ namespace SurviveI95.Game
                     if (dy != 0) { row = 1 - row; Moved(); }
                     else if (dx != 0) { if (row == 0) vehicle = Wrap(vehicle + dx, Vehicles.Length); else paint = Wrap(paint + dx, CarPaint.Colors.Length); ShowVehicle(); Moved(); }
                     break;
-                case Page.Pause: if (dy != 0) { pauseItem = Wrap(pauseItem + dy, 7); Moved(); } else if (dx != 0 && pauseItem > 3) RadioSetting(dx); break;
+                case Page.Pause: if (dy != 0) { pauseItem = Wrap(pauseItem + dy, 8); Moved(); } else if (dx != 0 && pauseItem > 3) RadioSetting(dx); break;
                 case Page.Style: MoveStyle(dx, dy); break;
             }
         }
 
         void ToggleRude() { PlayerCar.Rude = !PlayerCar.Rude; Moved(); }
-        /// <summary>The small settings on the pause page: the radio's two (M7d: whose words are shown, and whether the player's own songs are on the dial) and the graphics.</summary>
-        void RadioSetting(int d) { if (pauseItem == 6) GfxQuality.Level += d; else if (pauseItem == 4) CarRadio.Captions = Wrap(CarRadio.Captions + d, 3); else CarRadio.StreamSafe = !CarRadio.StreamSafe; Moved(); }
+        /// <summary>The small settings on the pause page: the radio's three (M7d: whose words are shown, whether the player's own songs are on the dial, and how loud it is) and the graphics.</summary>
+        void RadioSetting(int d) { if (pauseItem == 7) { var r = car.Radio; if (r != null) { if (!r.On) r.Power(true); r.SetVolume(Mathf.Round(r.Volume * 30f + 2f * d) / 30f); } } else if (pauseItem == 6) GfxQuality.Level += d; else if (pauseItem == 4) CarRadio.Captions = Wrap(CarRadio.Captions + d, 3); else CarRadio.StreamSafe = !CarRadio.StreamSafe; Moved(); }
         void ToggleSoft() { PlayerPrefs.SetInt("softFlashes", Soft ? 0 : 1); Moved(); }
 
         void Pick()

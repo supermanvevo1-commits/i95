@@ -290,7 +290,7 @@ namespace SurviveI95.Game
             {
                 // Windows reports 120 per notch; newer input settings report 1.
                 float y = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(y) > .01f) ScrollCruise((int)Mathf.Sign(y) * Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(y) >= 10f ? Mathf.Abs(y) / 120f : Mathf.Abs(y))));
+                if (Mathf.Abs(y) > .01f) { int notches = (int)Mathf.Sign(y) * Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(y) >= 10f ? Mathf.Abs(y) / 120f : Mathf.Abs(y))); if (!ScrollKnob(notches)) ScrollCruise(notches); }
                 if (mouse.middleButton.wasPressedThisFrame)
                 {
                     if (cruiseOn) CruiseOff();

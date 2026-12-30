@@ -68,6 +68,7 @@ One highway on one night, and who you are changes what you see. Every scenario s
 - The map can be on the phone or on the car's dashboard screen, CarPlay-style but with our own name (none chosen yet).
 - Easy, medium and hard presets, each setting changeable, plus the player's own custom presets.
 - The creator's own 97 songs are six stations on the car radio, with round pictures on a wheel like GTA 5's (hold N; asked for 2026-12-28). The sorting, names and pictures are Claude's; the creator asked for pictures from Pinterest or similar, and Claude drew them instead so they are ours to keep. None of the songs is cleared: they stay off GitHub and must come out before the game is sold.
+- Volume: the creator asked for a knob or setting (2026-12-28). Both are in: the mouse wheel while looking at the radio, and the pause page. The air conditioning was a "maybe", so it is a simple one: a hot cabin makes the driver a little worse, the fan costs a little gas. The creator said it looks pretty good (2026-12-30), but noticed that the driver's hand doesn't reach the console to turn the knobs: that is to be built.
 - Radio hosts will be voiced by real people, not computer voices. Songs need written licenses. "Life Is Real" by Dj Johnny By opens the Road Trip (the creator's song, Claude's pick of scenario). It is a released record, so it needs a license before the game is sold.
 
 ## Police and law

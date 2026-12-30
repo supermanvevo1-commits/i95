@@ -60,6 +60,8 @@ namespace SurviveI95.Game
         /// <summary>The volume and station knobs in car space, for the hand.</summary>
         public Vector3 VolumeKnob => volumeAt;
         public Vector3 TuneKnob => tuneAt;
+        /// <summary>A point in the car as it stands now, leaning with it.</summary>
+        public Vector3 InWorld(Vector3 at) => car.IsRig && car.RigBody != null ? car.RigBody.TransformPoint(at) : car.BodySpace.MultiplyPoint3x4(at);
         /// <summary>The way the dashboard faces there, in car space.</summary>
         public Vector3 Facing { get; private set; } = Vector3.back;
         /// <summary>The page on the screen now, or null when the radio has it to itself.</summary>
@@ -185,6 +187,13 @@ namespace SurviveI95.Game
                 if (Radio != null) { var r = new Rect(0f, all.height - strip, all.width, strip); p.Fill(r, Strip); Radio.DrawStrip(p, r); }
             }
             else Radio?.DrawFull(p, all);
+            // The air conditioning, small: under the station's picture, or in the corner of the map.
+            if (!Broken && car.Climate != null && !(Radio != null && Radio.ListOpen))
+            {
+                float u = Mathf.Min(all.width, all.height) / 360f; int size = Mathf.RoundToInt(26f * u); string said = car.Climate.Label; float w = p.Wide(said, size) + 24f * u, h = 38f * u; bool map = Showing != null, wide = all.width >= all.height;
+                var r = map ? new Rect(12f * u, 12f * u, w, h) : wide ? new Rect(all.width - 24f * u - w, 228f * u, w, h) : new Rect(all.width - 20f * u - w, 26f * u, w, h);
+                p.Fill(r, Strip, 9f * u); p.Label(new Rect(r.x + 12f * u, r.y, w, h), said, size, car.Climate.Air.Heat > 0f ? new Color(1f, .62f, .36f) : new Color(.62f, .86f, 1f));
+            }
             p.End();
         }
 
